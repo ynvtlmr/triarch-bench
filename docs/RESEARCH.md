@@ -39,7 +39,18 @@ Bandwidth ratios driving RQ1: H200/A100 = **2.35×**, H200/L40S = **5.56×**, A1
 | Storage | `/scratch/y.talmor` (VAST, 308 T free); all caches relocated from home (quota) | 2026-07-03 |
 | Apptainer | 1.4.5-3.el9 on login | 2026-07-02 |
 
-**Hard constraint:** cu130 wheels will not run (driver caps CUDA at 12.8) → entire GPU stack pinned **cu128**.
+**Stack constraint (revised at M2):** drivers are CUDA-12.x-class (570.86.15) and 13-class (580.126.20)
+on different nodes. CUDA **minor-version compatibility** lets a cu129 runtime run on ALL 12.x+ drivers →
+pin = `vllm/vllm-openai:v0.24.0-x86_64-cu129-ubuntu2404@sha256:3de11aaf1d2aa1c6245a93e9279cc10af6d0b9f5eb3b34704fbd099a8ac42c7d`.
+cu130 (major 13) would break the 570 nodes and stays excluded.
+
+**Preemption semantics (probed 2026-07-07):** `PreemptMode=OFF`, `PreemptType=(null)` cluster-wide —
+`lowpriority` QoS affects queue order only; **running jobs are never preempted**. Only walltime kills
+apply (controlled via session packing). Crash-safe write path retained as belt-and-braces.
+
+**Scratch purge:** no on-disk policy doc found; NEU RC documents periodic purge of inactive scratch
+files. Treated as purgeable: watchdog rsyncs `raw/` + `markers/` to home + commits validated rows
+to a data branch after every session (DESIGN.md §7).
 
 ## 3. Model list (final, D7) — all ungated, redistribution-safe
 
