@@ -133,6 +133,15 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
 5. **Order of collection = scarcity order** — L40S first (tightest walltime, preemptible), A100 second (3 nodes only),
    H200 last (4×8 GPUs, plentiful).
 
+## Repo / pre-registration substrate (amendment #1, executed 2026-07-07)
+
+- Initial commit `5799544` pushed to **github.com/ynvtlmr/triarch-bench** (private for now, per user call).
+- **Private-repo caveat:** GitHub retains authoritative commit/push timestamps, so the falsification trail
+  survives the later flip to public — but for the strongest attestation, the M2 seal commit gets an
+  **OpenTimestamps hash attestation** (or a GitHub release tag) at seal time, and the repo goes public
+  no later than M8. M5 entry gate reads: "seal commit is on the GitHub remote (attested)."
+- CI (ruff + pytest + prediction-table regen, `uv sync --frozen`) runs on push.
+
 ## Non-design blockers (tracked)
 
 - ✅ **Home-quota fix COMPLETE** (verified 2026-07-03): HF cache (14G) + apptainer cache (→38G incl. benign
