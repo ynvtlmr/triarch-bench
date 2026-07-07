@@ -1,0 +1,23 @@
+# GPU on-demand price snapshot (PLAN_REVIEW #18). Median across providers is what
+# tokens/$ uses; min/max bands feed the RQ2 robustness check. Verify live at publish (M8).
+snapshot_date: "2026-07-02"
+method: median of listed on-demand rates; spot/reserved out of scope (see report limitations)
+gpus:
+  a100:
+    median_usd_hr: 1.99
+    observed: [{provider: RunPod, usd_hr: 1.29, url: "https://www.runpod.io/pricing"},
+               {provider: Lambda, usd_hr: 1.99, url: "https://lambda.ai/pricing"},
+               {provider: CoreWeave, usd_hr: 2.21, url: "https://www.coreweave.com/pricing"}]
+  h200:
+    median_usd_hr: 3.69
+    n_providers_caveat: "n=2 firm quotes; least consistent across sources"
+    observed: [{provider: RunPod, usd_hr: 3.39, url: "https://www.runpod.io/pricing"},
+               {provider: Lambda, usd_hr: 3.99, url: "https://lambda.ai/pricing"}]
+  l40s:
+    median_usd_hr: 1.04
+    observed: [{provider: RunPod, usd_hr: 0.79, url: "https://www.runpod.io/pricing"},
+               {provider: Lambda, usd_hr: 1.04, url: "https://lambda.ai/pricing"},
+               {provider: CoreWeave, usd_hr: 1.25, url: "https://www.coreweave.com/pricing"}]
+  a6000:  # Tier-D confirmation GPU only
+    median_usd_hr: 0.79
+    observed: [{provider: RunPod, usd_hr: 0.79, url: "https://www.runpod.io/pricing"}]

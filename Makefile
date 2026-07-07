@@ -1,7 +1,10 @@
-.PHONY: predict test lint ci
+.PHONY: predict manifest test lint type ci
 
 predict:
 	uv run python -m predictor --write-exclusions
+
+manifest:
+	uv run python -m predictor.manifest
 
 test:
 	uv run pytest
@@ -9,4 +12,7 @@ test:
 lint:
 	uv run ruff check . && uv run ruff format --check .
 
-ci: lint test predict
+type:
+	uv run ty check
+
+ci: lint type test predict manifest

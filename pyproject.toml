@@ -5,12 +5,17 @@ description = "Cross-accelerator LLM inference benchmark + first-principles roof
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-dependencies = []
+dependencies = [
+    "pyyaml>=6.0.3",
+    "scipy>=1.17.1",
+]
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.156.1",
     "pytest>=8.0",
     "ruff>=0.8",
+    "ty>=0.0.56",
 ]
 
 [tool.pytest.ini_options]

@@ -73,7 +73,10 @@ slice (data with no thesis).
 **Gates:**
 - [ ] ≥ 95% of non-pruned Tier-A cells green (remainder annotated with cause — preemption/OOM/anomaly).
 - [ ] CI schema-validates every raw CSV; zero silent drops (every failed cell has an annotation row).
-- [ ] **Budget check at 50% completion: projected total ≤ 60 GPU-hr**, else trim Sobol density (documented) — not the OFAT axes.
+- [ ] **Budget check at 50% completion: projected total ≤ 130 GPU-hr**, else trim Sobol density (documented) —
+      never the OFAT axes. (Manifest models ~99 GPU-hr for 3 trials; Explorer is free, so the binding
+      constraints are per-cell walltime — gated at seal — and calendar time, which parallel arrays across
+      32 H200 + 32 L40S + the A100 pool hold to ~1–2 days. The old "≤60" figure predates the duration model.)
 - [ ] Throughput-monotonicity + p99≥p50 + power-window invariants pass across the set; violations logged + explained.
 
 ### M6 — Predictor validated (THE contribution) *(no cluster)*

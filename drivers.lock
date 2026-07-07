@@ -1,0 +1,9 @@
+# Locked driver version per GPU venue (PLAN_REVIEW #11). Job prologue compares
+# `nvidia-smi --query-gpu=driver_version` against this file — mismatch exits WITHOUT writing.
+# Probed live on Explorer; dates in docs/RESEARCH.md §2.
+h200=570.86.15        # partition gpu (8h), nodes c2204-2207/d40xx — probed 2026-07-02
+l40s=570.86.15        # partition sharing (1h, lowpriority) — probed 2026-07-03
+a100=580.126.20       # partition sharing DGX (1h) = PRIMARY A100 venue — probed 2026-07-04
+# a100@80g gpu-partition nodes (d1028/d1029): drained at probe time; usable as bonus venue
+# ONLY if re-probed driver matches 580.126.20 exactly (else annotate + exclude).
+a6000=UNPROBED        # Tier-D; probe at M7 before the confirmation run

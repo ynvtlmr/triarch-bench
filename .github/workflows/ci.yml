@@ -11,7 +11,11 @@ jobs:
         run: uv sync --frozen
       - name: lint (ruff)
         run: uv run ruff check . && uv run ruff format --check .
-      - name: unit tests (predictor math, KV accounting, invariants, VRAM pruning)
+      - name: type check (ty)
+        run: uv run ty check
+      - name: unit tests (predictor math, KV accounting, invariants, VRAM pruning, schema)
         run: uv run pytest
       - name: prediction table + exclusion manifest regenerate
         run: uv run python -m predictor --write-exclusions
+      - name: sweep manifest deterministic + walltime gate
+        run: uv run python -m predictor.manifest
