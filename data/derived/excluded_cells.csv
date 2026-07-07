@@ -2,6 +2,7 @@ model,hw,dtype,batch,seq_in,seq_out,status,reason
 qwen3-14b,l40s,bf16,32,2048,512,pruned-vram,needs 45.0 GB > 43 GB usable
 qwen3-14b,l40s,bf16,64,2048,128,pruned-vram,needs 54.4 GB > 43 GB usable
 qwen3-14b,l40s,bf16,64,2048,512,pruned-vram,needs 58.4 GB > 43 GB usable
+qwen3-14b,l40s,fp8,64,2048,512,pruned-vram,needs 43.6 GB > 43 GB usable
 qwen3-32b,a100,bf16,8,2048,128,pruned-vram,needs 72.1 GB > 72 GB usable
 qwen3-32b,a100,bf16,8,2048,512,pruned-vram,needs 72.9 GB > 72 GB usable
 qwen3-32b,a100,bf16,16,2048,128,pruned-vram,needs 76.6 GB > 72 GB usable

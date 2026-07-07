@@ -12,16 +12,20 @@ class Hardware:
     name: str
     mem_bw_gbs: float  # GB/s, datasheet peak
     bf16_tflops: float  # dense
-    fp8_tflops: float | None  # dense; None = no FP8 datapath
+    fp8_tflops: float | None  # dense datasheet number, kept for reference/reporting only
+    # Effective FP8 compute the serving stack actually achieves (PLAN_REVIEW #5):
+    # Hopper runs native FP8 tensor cores (= datasheet); Ada blockwise-FP8 falls back to
+    # Marlin W8A16, so effective compute is bf16-class. None = no FP8 datapath.
+    fp8_effective_compute_tflops: float | None
     mem_gb: float
     tdp_w: float
     price_hr: float  # median on-demand $/hr, snapshot 2026-07-02 (RESEARCH.md §5)
 
 
 HARDWARE: dict[str, Hardware] = {
-    "a100": Hardware("A100-80GB SXM", 2039.0, 312.0, None, 80.0, 400.0, 1.99),
-    "h200": Hardware("H200 SXM", 4800.0, 989.5, 1979.0, 141.0, 700.0, 3.69),
-    "l40s": Hardware("L40S", 864.0, 362.05, 733.0, 48.0, 350.0, 1.04),
+    "a100": Hardware("A100-80GB SXM", 2039.0, 312.0, None, None, 80.0, 400.0, 1.99),
+    "h200": Hardware("H200 SXM", 4800.0, 989.5, 1979.0, 1979.0, 141.0, 700.0, 3.69),
+    "l40s": Hardware("L40S", 864.0, 362.05, 733.0, 362.05, 48.0, 350.0, 1.04),
 }
 
 

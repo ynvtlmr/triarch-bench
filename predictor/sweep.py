@@ -56,8 +56,8 @@ def enumerate_cells() -> list[Cell]:
                                         f"{hw.name}: no FP8 datapath",
                                     )
                                 )
-                            elif not vram_fits(MODELS[mk], hw, dtype, b, ctx):
-                                need = vram_required_gb(MODELS[mk], dtype, b, ctx)
+                            elif not vram_fits(MODELS[mk], hw, dtype, b, ctx, kv_dtype="bf16"):
+                                need = vram_required_gb(MODELS[mk], dtype, b, ctx, kv_dtype="bf16")
                                 cells.append(
                                     Cell(
                                         mk,
@@ -76,7 +76,12 @@ def enumerate_cells() -> list[Cell]:
 
 
 def summary_table() -> str:
-    """Baseline-config prediction table + feasibility counts (the `make predict` output)."""
+    """Baseline-config prediction table + feasibility counts (the `make predict` output).
+
+    Throughput shown is composite_tok_s — the closed-loop steady-state output rate including
+    continuous-batching re-prefill work, i.e. what `vllm bench serve` measures (PLAN_REVIEW #3).
+    decode_tok_s (pure decode) validates against per-step engine telemetry instead.
+    """
     lines = []
     hdr = (
         f"{'model':<14}{'gpu':<6}{'dtype':<6}"
@@ -91,14 +96,14 @@ def summary_table() -> str:
                     continue
                 preds = []
                 for b in (1, 8, 32, 64):
-                    if vram_fits(model, HARDWARE[hk], dtype, b, 640):
-                        p = predict(mk, hk, dtype, b, 512, 128)
-                        preds.append(f"{p.decode_tok_s:>9,.0f}")
+                    if vram_fits(model, HARDWARE[hk], dtype, b, 640, kv_dtype="bf16"):
+                        p = predict(mk, hk, dtype, b, 512, 128, kv_dtype="bf16")
+                        preds.append(f"{p.composite_tok_s:>9,.0f}")
                     else:
                         preds.append(f"{'OOM':>9}")
                 bmax = 0
                 for b in BATCHES:
-                    if vram_fits(model, HARDWARE[hk], dtype, b, 2048 + 512):
+                    if vram_fits(model, HARDWARE[hk], dtype, b, 2048 + 512, kv_dtype="bf16"):
                         bmax = b
                 lines.append(f"{mk:<14}{hk:<6}{dtype:<6}{''.join(preds)}  {bmax:>13}")
     cells = enumerate_cells()
@@ -112,6 +117,10 @@ def summary_table() -> str:
     )
     lines.append(
         "predictions = rung-3 structured roofline with PRIOR constants (fit at M6, train only)"
+    )
+    lines.append(
+        "throughput = composite_tok_s (closed-loop incl. re-prefill — what `vllm bench serve` "
+        "measures); decode_tok_s validates against per-step engine telemetry"
     )
     return "\n".join(lines)
 

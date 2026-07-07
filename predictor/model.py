@@ -27,35 +27,71 @@ ENGINE_OVERHEAD_GB = 2.0  # CUDA context + engine + activation slack
 
 @dataclass(frozen=True)
 class Prediction:
-    decode_tok_s: float
+    decode_tok_s: float  # pure decode; validates against per-step engine telemetry (/metrics)
+    composite_tok_s: float  # closed-loop window incl. re-prefill; what `vllm bench serve` sees
     prefill_s: float
     ttft_s: float
-    bound: str  # "memory" | "compute"
+    bound: str  # "memory" | "compute" (decode regime)
 
 
 def _weight_bytes(model: Model, dtype: str) -> float:
+    """Full parameter footprint — VRAM sizing and the prefill weight-read floor."""
     return model.n_params * DTYPE_BYTES[dtype]
 
 
-def vram_required_gb(model: Model, dtype: str, batch: int, ctx_len: int) -> float:
-    """Weights + KV cache for `batch` sequences at full context + engine overhead."""
-    kv_total = batch * ctx_len * model.kv_bytes_per_token(DTYPE_BYTES[dtype])
+def _decode_weight_bytes(model: Model, dtype: str) -> float:
+    """Per-decode-step weight-byte traffic (PLAN_REVIEW #6).
+
+    Untied models: the input-embedding table is NOT streamed during decode (one embedding row
+    per token is negligible) while lm_head IS read every step — exclude the embedding table.
+    Tied models: the single shared table is read once by the lm_head matmul — keep it.
+    VRAM sizing keeps the FULL param count (see _weight_bytes).
+    """
+    params = model.n_params
+    if not model.tied_embeddings:
+        params -= model.vocab * model.hidden
+    return params * DTYPE_BYTES[dtype]
+
+
+def _attn_flops_step(model: Model, batch: int, s_ctx: int) -> int:
+    """Attention dot-product FLOPs per decode step: 4 * B * s_ctx * L * n_heads * head_dim.
+
+    QUERY heads from arch params (PLAN_REVIEW #6) — never back-derived from KV bytes, which
+    undercounts GQA models by the n_heads / n_kv_heads ratio (8x on Qwen3).
+    """
+    return 4 * batch * s_ctx * model.n_layers * model.n_heads * model.head_dim
+
+
+def vram_required_gb(
+    model: Model, dtype: str, batch: int, ctx_len: int, kv_dtype: str = "bf16"
+) -> float:
+    """Weights + KV cache for `batch` sequences at full context + engine overhead.
+
+    Weight bytes follow the weight dtype; KV bytes follow `kv_dtype` (default bf16, matching
+    vLLM `--kv-cache-dtype auto`) — PLAN_REVIEW #5.
+    """
+    kv_total = batch * ctx_len * model.kv_bytes_per_token(DTYPE_BYTES[kv_dtype])
     return (_weight_bytes(model, dtype) + kv_total) / 1e9 + ENGINE_OVERHEAD_GB
 
 
-def vram_fits(model: Model, hw: Hardware, dtype: str, batch: int, ctx_len: int) -> bool:
-    return vram_required_gb(model, dtype, batch, ctx_len) <= hw.mem_gb * GPU_MEM_UTIL
+def vram_fits(
+    model: Model, hw: Hardware, dtype: str, batch: int, ctx_len: int, kv_dtype: str = "bf16"
+) -> bool:
+    return vram_required_gb(model, dtype, batch, ctx_len, kv_dtype) <= hw.mem_gb * GPU_MEM_UTIL
 
 
 def supports(hw: Hardware, dtype: str) -> bool:
-    return dtype != "fp8" or hw.fp8_tflops is not None
+    return dtype != "fp8" or hw.fp8_effective_compute_tflops is not None
 
 
 def _peak_flops(hw: Hardware, dtype: str) -> float:
+    """Peak compute for `dtype`. FP8 uses fp8_effective_compute_tflops (PLAN_REVIEW #5):
+    Hopper = native FP8 tensor cores; Ada blockwise-FP8 falls back to Marlin W8A16, so the
+    effective compute is bf16-class. The datasheet fp8_tflops field is reference-only."""
     if dtype == "fp8":
-        if hw.fp8_tflops is None:
+        if hw.fp8_effective_compute_tflops is None:
             raise ValueError(f"{hw.name} has no FP8 datapath")
-        return hw.fp8_tflops * 1e12
+        return hw.fp8_effective_compute_tflops * 1e12
     return hw.bf16_tflops * 1e12
 
 
@@ -83,35 +119,58 @@ def predict(
     seq_in: int,
     seq_out: int,
     rung: int = 3,
+    kv_dtype: str = "bf16",
 ) -> Prediction:
-    """Predict decode throughput + prefill time for one sweep cell.
+    """Predict decode/composite throughput + prefill time for one sweep cell.
 
-    Decode step at batch B with mean context S: weights are read once per step (amortized over B);
-    KV is read per sequence. Compute per step ~ 2*N per token plus attention dot-products over KV.
+    Decode step at batch B with mean context S: decode weight bytes are read once per step
+    (amortized over B); KV is read per sequence at `kv_dtype` (default bf16 = vLLM
+    `--kv-cache-dtype auto`). Compute per step = 2*N per token + attention dot-products over
+    the context with QUERY heads.
+
+    Prefill (PLAN_REVIEW #15) is a roofline, not compute-only: weights are read at least once
+    during the prefill pass, so short prompts are memory-bound:
+      t_prefill = max(2*N*S_in*B / (peak_flops*MFU_eff), weight_bytes / (mem_bw*MBU_eff))
+                  + overhead (rung 3 only).
+    TTFT prediction is only claimed valid at C=1 (single in-flight request); at higher
+    concurrency, closed-loop TTFT is dominated by queue wait, not silicon.
+
+    composite_tok_s (PLAN_REVIEW #3) is the closed-loop steady-state output throughput
+    including continuous-batching re-prefill work — the quantity `vllm bench serve` measures:
+      composite = B*S_out / (t_prefill_amortized + S_out*t_step),
+    with t_prefill_amortized the serialized-work prefill time for the B prompts (the #15
+    formula at batch B). decode_tok_s remains the pure-decode rate, mapping to
+    engine-telemetry-extracted decode.
     """
     model, hw = MODELS[model_key], HARDWARE[hw_key]
     if not supports(hw, dtype):
         raise ValueError(f"{hw.name} has no FP8 datapath")
 
-    w_bytes = _weight_bytes(model, dtype)
-    kv_pt = model.kv_bytes_per_token(DTYPE_BYTES[dtype])
+    kv_pt = model.kv_bytes_per_token(DTYPE_BYTES[kv_dtype])
     s_ctx = seq_in + seq_out // 2  # mean context length during decode
 
+    bw = hw.mem_bw_gbs * 1e9 * _mbu_eff(rung, batch)
+    flops = _peak_flops(hw, dtype) * _mfu_eff(rung)
+
     # --- decode ---
-    bytes_step = w_bytes + batch * s_ctx * kv_pt
-    t_mem = bytes_step / (hw.mem_bw_gbs * 1e9 * _mbu_eff(rung, batch))
-    flops_step = 2 * model.n_params * batch + 2 * batch * s_ctx * (kv_pt // DTYPE_BYTES[dtype])
-    t_cmp = flops_step / (_peak_flops(hw, dtype) * _mfu_eff(rung))
+    bytes_step = _decode_weight_bytes(model, dtype) + batch * s_ctx * kv_pt
+    t_mem = bytes_step / bw
+    flops_step = 2 * model.n_params * batch + _attn_flops_step(model, batch, s_ctx)
+    t_cmp = flops_step / flops
     t_step = max(t_mem, t_cmp) + _t_overhead(rung)
     decode_tok_s = batch / t_step
     bound = "memory" if t_mem >= t_cmp else "compute"
 
-    # --- prefill (compute-bound) ---
-    prefill_flops = 2 * model.n_params * seq_in * batch
-    prefill_s = prefill_flops / (_peak_flops(hw, dtype) * _mfu_eff(rung))
-    ttft_s = prefill_s + _t_overhead(rung)
+    # --- prefill roofline (#15): weight-read floor makes short prompts memory-bound ---
+    pf_cmp = 2 * model.n_params * seq_in * batch / flops
+    pf_mem = _weight_bytes(model, dtype) / bw
+    prefill_s = max(pf_cmp, pf_mem) + _t_overhead(rung)
+    ttft_s = prefill_s  # valid at C=1 only (see docstring)
 
-    return Prediction(decode_tok_s, prefill_s, ttft_s, bound)
+    # --- composite closed-loop throughput (#3) ---
+    composite_tok_s = batch * seq_out / (prefill_s + seq_out * t_step)
+
+    return Prediction(decode_tok_s, composite_tok_s, prefill_s, ttft_s, bound)
 
 
 def tokens_per_dollar(decode_tok_s: float, hw: Hardware) -> float:
