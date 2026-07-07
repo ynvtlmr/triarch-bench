@@ -135,11 +135,12 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
 
 ## Repo / pre-registration substrate (amendment #1, executed 2026-07-07)
 
-- Initial commit `5799544` pushed to **github.com/ynvtlmr/triarch-bench** (private for now, per user call).
-- **Private-repo caveat:** GitHub retains authoritative commit/push timestamps, so the falsification trail
-  survives the later flip to public — but for the strongest attestation, the M2 seal commit gets an
-  **OpenTimestamps hash attestation** (or a GitHub release tag) at seal time, and the repo goes public
-  no later than M8. M5 entry gate reads: "seal commit is on the GitHub remote (attested)."
+- **github.com/ynvtlmr/triarch-bench — PUBLIC as of 2026-07-07** (flipped early for the Zenodo GitHub
+  integration, which only archives public repos). Commit authors normalized to Yaniv Talmor pre-flip.
+- Pre-registration is now fully public-remote: the M2 seal + every M3+ prediction land in publicly
+  visible, GitHub-timestamped history before their runs. M2 seal additionally gets a **GitHub release →
+  Zenodo versioned DOI** (stronger, human-readable attestation; replaces the OpenTimestamps plan).
+  M5 entry gate: "seal commit visible on the public remote."
 - CI (ruff + pytest + prediction-table regen, `uv sync --frozen`) runs on push.
 
 ## Non-design blockers (tracked)
