@@ -1,0 +1,156 @@
+# triarch-bench — Milestone Ladder (with GO/NO-GO gates)
+
+> Predictor-first, incremental. Each milestone is **verifiable**, **standalone-useful**, and **small** —
+> no multi-hour blind waits. The only collection milestones (M5/M7) are streams of resumable,
+> minute-scale cells. Supersedes an earlier coarse M0–M6 ladder.
+>
+> **Gate discipline:** a milestone is DONE only when every gate condition is objectively checkable
+> (a command, a committed file, a number). No gate may rest on an unverifiable claim.
+
+## Chosen implementation pathway
+
+**Predictor-first (theory-first), fused with vertical thin-slice.** Build the analytical roofline predictor
+from datasheet specs *before touching the cluster* — it is the research contribution, the highest-risk piece,
+and needs zero GPU time. Every subsequent GPU run is a **pre-registered falsification test**: predicted value
+committed to git *before* the run executes. Rejected: horizontal (predictor last = blog-risk); pure vertical
+slice (data with no thesis).
+
+---
+
+## Ladder with gates
+
+### M0 — Research locked *(no cluster)*
+**Deliverable:** `docs/RESEARCH.md` (consolidate PREFLIGHT §1–§5, §14 + sources).
+**Gates (all must pass):**
+- [ ] Spec table filled, every number carries a datasheet citation.
+- [ ] All 8 model HF repos pinned to **exact revision hashes** (commit SHAs recorded).
+- [ ] Explorer facts (partitions, walltimes, driver 570.86.15/CUDA 12.8, power.draw OK) recorded with probe dates.
+- [ ] Price snapshot (3 providers, dated) recorded.
+- [ ] **arXiv cs.PF endorsement status checked**; if needed, endorser contact initiated (long-lead item — do NOT discover at M8).
+
+### M1 — Predictor v0 + VRAM-fit calculator *(no cluster; shippable artifact)*
+**Deliverable:** `predictor/model.py` — `(model, batch, seq, dtype, hw)` → predicted decode tok/s, prefill time,
+**and VRAM footprint** (weights + KV + overhead).
+**Gates:**
+- [ ] `make predict` prints prediction table for the full 8-model × 3-GPU × sweep space.
+- [ ] Unit tests green: FLOP/byte accounting, KV-bytes vs §14 table (incl. Phi MHA/dim-96 case), invariants MFU/MBU ≤ 1.
+- [ ] **VRAM-fit calculator prunes infeasible cells** (e.g. 32B@A100 batch64×ctx2048 → KV ≈ 32GB > headroom → flagged).
+      Pruned cells listed in an **annotated exclusion manifest** — no silent caps.
+- [ ] Ladder rung #1 (naive, MBU=1) produces finite, monotone-in-batch predictions for every feasible cell.
+
+### M2 — Scaffold + schema + stack pin *(no cluster)*
+**Deliverable:** repo scaffold (uv lock, Makefile, CI), `bench/schema.py`, provenance capture, `docs/DESIGN.md`
+(consolidates D8–D18: sweep manifest, metric formulas, power protocol, held-out battery, RQ list).
+**Gates:**
+- [ ] CI green on push: ruff + ty + pytest + schema-validate (synthetic CSV row passes; corrupted row fails).
+- [ ] **Exact vLLM image tag + digest resolved (CUDA ≤ 12.8)** and pulled to Apptainer `.sif` on Explorer login node.
+- [ ] `ENV.md` generator produces fingerprint from a fake/local input.
+- [ ] **Sweep manifest generated**: every cell enumerated (OFAT + crossover + Sobol), each tagged
+      {train | held-out-random | LOGO-fold | pruned-VRAM}. Committed.
+- [ ] **Pre-registration seal**: held-out manifest + Sobol seed + fold definitions committed; content hash recorded.
+
+### M3 — One real cell (walking skeleton) *(~5 min GPU)*
+**Deliverable:** H200 × Qwen3-0.6B × baseline config through the FULL pipe.
+**Entry gate:** 🔴 home-quota fix applied (caches → /scratch); Qwen3-0.6B staged to /scratch.
+**Gates:**
+- [ ] **Predicted value for this cell committed to git BEFORE the job runs** (falsification discipline starts here).
+- [ ] `make bench GPU=h200 MODEL=qwen3-0.6b` → one validated CSV row + ENV.md fingerprint + energy delta.
+- [ ] Schema validator passes on the real row; MBU computed and ≤ 1; power ∈ [idle, 700W].
+- [ ] Predicted-vs-measured delta printed and logged (any gap size OK at this gate — it's calibration data).
+- [ ] Driver/CUDA + power.draw re-verified on **A100 and L40S** nodes (one-line nvidia-smi each; parity with H200 confirmed or divergence documented).
+
+### M4 — First cross-silicon result *(~15 min GPU)*
+**Deliverable:** Qwen3-0.6B × 3 GPUs × baseline config; RQ1 first light.
+**Gates:**
+- [ ] 3 validated rows; all guardrail invariants pass.
+- [ ] H200/A100 measured throughput ratio computed and compared against 2.35× BW ratio (number logged, deviation noted).
+- [ ] L40S cell completed inside the 1h `sharing` walltime including model load (proves the per-cell design).
+- [ ] Resume test: re-running the array skips completed cells (done-marker logic verified).
+
+### M5 — Tier-A sweep collected *(minute-scale cells, resumable)*
+**Deliverable:** full Tier-A dataset in `data/raw/`.
+**Entry gate:** pre-registration seal (M2) committed BEFORE any M5 cell runs — checked by timestamp/hash.
+**Gates:**
+- [ ] ≥ 95% of non-pruned Tier-A cells green (remainder annotated with cause — preemption/OOM/anomaly).
+- [ ] CI schema-validates every raw CSV; zero silent drops (every failed cell has an annotation row).
+- [ ] **Budget check at 50% completion: projected total ≤ 60 GPU-hr**, else trim Sobol density (documented) — not the OFAT axes.
+- [ ] Throughput-monotonicity + p99≥p50 + power-window invariants pass across the set; violations logged + explained.
+
+### M6 — Predictor validated (THE contribution) *(no cluster)*
+**Deliverable:** fitted ladder (#1→#2→#3), MAPE battery, cost/energy tables.
+**Gates:**
+- [ ] Constants fit on train split ONLY (checked: fit code never reads held-out rows).
+- [ ] MAPE reported for all battery slices: random-20%, LOGO×3 (headline = **LOGO-L40S**), Phi-LOMO, Mistral-LOMO.
+- [ ] **Structured (#3) beats naive (#1) AND bandwidth-ratio baseline** on every slice.
+- [ ] **GO:** LOGO-L40S MAPE < 15% → headline claim stands.
+      **PIVOT (pre-decided, not failure):** 15–25% → report as "where first-principles rooflines strain on GDDR6" with
+      term-by-term error attribution; > 25% → the error decomposition BECOMES the paper's finding. Either way M6 exits.
+- [ ] tokens/$ + tokens/W tables generated from raw by `make plots` (no hand edits).
+
+### M7 — FP8 + 32B + the crossover finding *(minute-scale cells)*
+**Deliverable:** Tier-B (32B 2-way) + Tier-C (FP8) data; RQ2/RQ3/RQ4 resolved.
+**Gates:**
+- [ ] RQ2 crossover point identified: "L40S wins tok/s/$ below size X / concurrency Y" — **robust across the ±20% price band**.
+- [ ] RQ4 answered: energy winner named; cost-winner ≠ energy-winner checked (either outcome is a finding).
+- [ ] ≥ 1 counterintuitive finding written up with its roofline explanation **and the predictor reproduces the
+      qualitative effect** (not just post-hoc prose).
+- [ ] FP8-on-Ada result characterized (memory-win vs compute-win decomposition) — finding, not assumption.
+
+### M8 — Repro + publish
+**Deliverable:** public repo + report + preprint.
+**Gates:**
+- [ ] **Clean-checkout test on a machine without the data pipeline**: `git clone && make plots && make predict`
+      regenerates every figure + MAPE table from committed CSVs, bit-identical (CI repro-job green).
+- [ ] README claim table filled with real numbers (best GPU by tok/s, tok/s/$, tok/s/W per model + MAPE).
+- [ ] `report/paper.md` 6–8 pp complete; limitations section lists every exclusion (pruned cells, deferred RQs, walltime caps).
+- [ ] Repo public (MIT), arXiv (cs.PF) submitted (endorsement resolved at M0), blog + LessWrong posted, workshop target noted.
+
+---
+
+## Kill / pivot criteria (pre-decided — no mid-project improvisation)
+
+| Trigger | Response |
+|---|---|
+| LOGO-L40S MAPE 15–25% | Pivot narrative: "limits of first-principles prediction on GDDR6" + error attribution. Still ships. |
+| LOGO-L40S MAPE > 25% | Error decomposition becomes the finding. Still ships. |
+| L40S preemption makes Tier-A-on-L40S < 80% complete after 2 days of retries | Drop to reduced L40S grid (OFAT only, documented); V100 fallback ONLY if L40S fully unusable. |
+| H200 queue starvation > 2 days | A100+L40S become the 2-way spine; H200 completes later (rolling). |
+| vLLM cu128 image FP8-on-Ada broken | FP8 becomes H200-only; RQ3 reframed as "FP8 availability is itself arch-dependent" (finding). |
+| GPU-hr projection > 60 at M5 midpoint | Trim Sobol density, never OFAT axes; document trim. |
+
+## Queue-availability hardening (the one uncontrollable risk, made structurally survivable)
+
+Explorer availability is nobody's to promise. The plan is made **indifferent to it** rather than dependent on it:
+
+1. **Dual-partition submission** — every A100/H200 cell submitted to `gpu` (8h) AND `gpu-short` (2h) with a
+   shared done-marker; first to run wins, the other exits as no-op. Halves median queue wait.
+2. **L40S requeue-on-preempt** — `sharing` is `lowpriority`; every L40S array task uses `--requeue` + idempotent
+   cells (done-marker check on start). Preemption costs the cell, never the sweep.
+3. **Start collection the moment M3 passes** — M5 cells trickle-submitted continuously (fire-and-forget arrays),
+   not batched at "Day 2". Calendar time absorbs queue variance; wall-clock GPU time stays ~40 hr.
+4. **Rolling completeness, not blocking completeness** — analysis (M6) starts on whatever fraction is green;
+   MAPE recomputed as cells land. No milestone *waits* for 100% of another GPU's data (M5 gate is 95%, annotated).
+5. **Order of collection = scarcity order** — L40S first (tightest walltime, preemptible), A100 second (3 nodes only),
+   H200 last (4×8 GPUs, plentiful).
+
+## Non-design blockers (tracked)
+
+- ✅ **Home-quota fix COMPLETE** (verified 2026-07-03): HF cache (14G) + apptainer cache (→38G incl. benign
+  double-copy duplication; regenerable cache, `apptainer cache clean` optional) both on /scratch with symlinks
+  back; env vars persisted in `~/.bashrc`; **home write test passes (34G freed)**.
+- ✅ **Qwen3-0.6B staged** to scratch; revision pinned `c1899de2…` → **M3 entry gate MET**.
+- ✅ **L40S driver parity confirmed** (570.86.15 = H200; power.draw OK) — M3 gate item pre-cleared.
+- ✅ **A100-80GB confirmed** via `sharing` DGX d3204 (SXM4-80GB, power.draw OK) — **hidden 80GB pool** beyond the
+  2 drained `a100@80g` nodes → availability red→yellow. Driver there = 580.126.20 (≠570.86.15) → **heterogeneous
+  drivers**: cu128 pin unaffected; per-run driver provenance + per-GPU driver-homogeneity rule added.
+- 🔴 **arXiv cs.PF endorsement REQUIRED** (confirmed via form) — user requesting code + endorser (NEU faculty);
+  fallback primary-cs.LG pending dropdown test. License at submission: CC BY 4.0, NOT CC0.
+- 📝 Ops lesson recorded: heavy copies + long work on Explorer go through **sbatch/detached**, never bare ssh/login-node.
+
+## Decision index
+
+All design decisions D1–D18 locked; full rationale in `PREFLIGHT.md` §6 (log) + §11–§16 (specs).
+D1 hardware · D2 resumable cells · D3/D7 8-model ungated list · D4 predictor-first · D5 Stack-1A cu128 ·
+D6 probe-then-stage · D8 hybrid sweep · D9 LOGO battery · D10 closed-loop metrics · D11 NVML energy ·
+D12 predictor ladder · D13 RQs · D14 image digest pin · D15 median-of-3 price · D16 fixed-length workload ·
+D17 SGLang buffer subset · D18 CI + repro-assert.
