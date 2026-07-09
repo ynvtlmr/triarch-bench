@@ -42,22 +42,28 @@ slice (data with no thesis).
 **Deliverable:** repo scaffold (uv lock, Makefile, CI), `bench/schema.py`, provenance capture, `docs/DESIGN.md`
 (consolidates D8–D18: sweep manifest, metric formulas, power protocol, held-out battery, RQ list).
 **Gates:**
-- [ ] CI green on push: ruff + ty + pytest + schema-validate (synthetic CSV row passes; corrupted row fails).
-- [ ] **Exact vLLM image tag + digest resolved (CUDA ≤ 12.8)** and pulled to Apptainer `.sif` on Explorer login node.
+- [x] CI green on push: ruff + ty + pytest + schema-validate (synthetic CSV row passes; corrupted row fails).
+- [x] **Exact vLLM image tag + digest resolved (CUDA ≤ 12.8)** and pulled to Apptainer `.sif` on Explorer login node (11.2 GB → /scratch, 2026-07-07).
 - [ ] `ENV.md` generator produces fingerprint from a fake/local input.
 - [ ] **Sweep manifest generated**: every cell enumerated (OFAT + crossover + Sobol), each tagged
       {train | held-out-random | LOGO-fold | pruned-VRAM}. Committed.
-- [ ] **Pre-registration seal**: held-out manifest + Sobol seed + fold definitions committed; content hash recorded.
+- [x] **Pre-registration seal**: held-out manifest + Sobol seed + fold definitions committed; content hash recorded. **GitHub release v0.2-seal published** (manifest sha256 `37b9d8ca537af760ed50de26f5fa9c2bbbb404b64bcfa369b1b7fc4c5a37c356`).
+- [x] **PreemptMode=OFF probed**: no preemption of running jobs — `lowpriority` is queue-order only.
+- [x] **drivers.lock committed**: CUDA/driver versions pinned.
+
+**M2 SEALED 2026-07-07**
 
 ### M3 — One real cell (walking skeleton) *(~5 min GPU)*
 **Deliverable:** H200 × Qwen3-0.6B × baseline config through the FULL pipe.
-**Entry gate:** 🔴 home-quota fix applied (caches → /scratch); Qwen3-0.6B staged to /scratch.
+**Entry gate:** ✅ home-quota fix applied (caches → /scratch, verified 2026-07-03); Qwen3-0.6B staged to /scratch; L40S + A100 driver parity recorded (570.86.15 = H200, 580.126.20 on A100 heterogeneous-driver rule added).
 **Gates:**
 - [ ] **Predicted value for this cell committed to git BEFORE the job runs** (falsification discipline starts here).
 - [ ] `make bench GPU=h200 MODEL=qwen3-0.6b` → one validated CSV row + ENV.md fingerprint + energy delta.
 - [ ] Schema validator passes on the real row; MBU computed and ≤ 1; power ∈ [idle, 700W].
 - [ ] Predicted-vs-measured delta printed and logged (any gap size OK at this gate — it's calibration data).
 - [ ] Driver/CUDA + power.draw re-verified on **A100 and L40S** nodes (one-line nvidia-smi each; parity with H200 confirmed or divergence documented).
+- [ ] **m3_probe results**: energy counter monotone across x3 GPUs (H200, A100, L40S); STREAM bandwidth measured as spec input; ECC mode confirmed.
+- [ ] **run_cell implemented**: idempotent cell runner with done-marker + stderr/stdout capture + ENV.md generation.
 
 ### M4 — First cross-silicon result *(~15 min GPU)*
 **Deliverable:** Qwen3-0.6B × 3 GPUs × baseline config; RQ1 first light.
