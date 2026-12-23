@@ -124,7 +124,7 @@ Rungs 2 and 3 are fit by soft-L1 least squares on log(predicted / measured) comp
 
 ## Use of AI tools
 
-[AUTHOR TO CONFIRM]{.slot} The author designed the study. Claude, an AI model by Anthropic, was used to write and review analysis and benchmark code and to draft text, under the author's direction and review.
+The author designed the study. Claude, an AI model by Anthropic, was used to write and review analysis and benchmark code and to draft text, under the author's direction and review.
 
 # Pre-registration and amendments
 
@@ -307,7 +307,7 @@ Before measuring, we published a falsifiable claim. Four global constants and a 
 
 # Acknowledgments {.unnumbered}
 
-We thank Northeastern University Research Computing for access to the Explorer cluster. [AUTHOR TO CONFIRM]{.slot}
+This work was completed in part using the Explorer Cluster, supported by Northeastern University's Research Computing team.
 
 # References {.unnumbered}
 
