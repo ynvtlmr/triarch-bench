@@ -129,6 +129,17 @@ def _small_raw(raw: Path) -> None:
         w.writeheader()
         w.writerow(bad)
     write(make_row(picked[0] | {"concurrency": "3"}, 1), raw)  # not a sealed cell
+    # A7: daily L40S sentinel at 100, 101 and 90 tok/s: spread 12% > 5%, and 2026-12-22, the day
+    # every synthetic row is stamped with, is off by 10% from the median, so each l40s cell is due
+    # trials 4 and 5. The sentinel rows never count as trials of their sweep cell.
+    sentinel = next(c for c in picked if c["hw"] == "l40s" and c["concurrency"] == "16")
+    (raw / "sentinel").mkdir()
+    for day, tok in (("20", 100.0), ("21", 101.0), ("22", 90.0)):
+        row = make_row(sentinel, int(f"202612{day}"))
+        window = row["window_s"] * row["output_tok_s"] / tok  # same tokens, slower window
+        row |= {"timestamp_utc": f"2026-12-{day}T12:00:00+00:00", "output_tok_s": tok}
+        row["window_s"] = window
+        run_cell.write_row(row, raw / "sentinel" / f"{cell_id(row)}.csv", None, 350.0)
     (raw / "annotations.tsv").write_text(
         "2026-12-22T00:00:00Z\tqwen3-8b_l40s_bf16_c1_i512_o128_t3\tnode\t1\trc=1 server died\n"
         f"2026-12-22T00:00:00Z\t{cell_id(make_row(sup, 3))}\tnode\t1\tanomaly-discarded try 3/3 "
@@ -174,6 +185,19 @@ def test_pipeline_lists_every_drop_and_writes_outputs(tmp_path):
     assert "M6 VERDICT: LOGO-l40s rung-3 MAPE" in summary
     assert "a100 500 W (datasheet 400 W)" in summary  # A1 enforced limit from .env.md
     assert "FP8 vs BF16" in summary and "qwen3-8b l40s: median speedup" in summary
+    assert "  a100: LOGO-a100 rung-3 tok/s MAPE " in summary and "vs noise floor n/a\n" in summary
+    floor = "vs noise floor 5.1% (sentinel CV over 3 days; spread 12.2%; off days 2026-12-22)"
+    assert floor in summary
+    n_l40s = sum(1 for c in csv.DictReader((out / "cells.csv").open()) if c["hw"] == "l40s")
+    assert f"cells measured on a sentinel off day {{'l40s': {n_l40s}}}" in summary
+    assert "  second measure, median trial CV of output tok/s: " in summary
+    with (out / "sentinel.csv").open(newline="") as f:
+        assert [(r["day"], r["off_day"]) for r in csv.DictReader(f)] == [
+            ("2026-12-20", "False"),
+            ("2026-12-21", "False"),
+            ("2026-12-22", "True"),
+        ]
+    assert not any(r["source"].startswith("sentinel") for r in status)
     names = {p.name for p in plots.iterdir()}
     assert names == {
         "mape_battery.png",

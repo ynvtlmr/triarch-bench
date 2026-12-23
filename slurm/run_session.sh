@@ -8,7 +8,7 @@
 # compute-node host python3 has neither. Host python3 only reads CSVs (stdlib + bench.schema).
 #
 # Usage (via sbatch wrapper or array):
-#   run_session.sh <model_key> <hw_key> <dtype> <trial_id>
+#   run_session.sh <model_key> <hw_key> <dtype> <trial_id>   (trial 1-5, or a yyyymmdd sentinel)
 # Env (from triarch.env or sbatch --export):
 #   TRIARCH_ROOT      repo checkout on cluster
 #   TRIARCH_SCRATCH   e.g. /scratch/y.talmor/triarch
@@ -27,6 +27,9 @@ MANIFEST=${TRIARCH_MANIFEST:-data/manifest.csv}
 LOCK=${TRIARCH_DRIVERS_LOCK:-drivers.lock}
 
 RAW="$TRIARCH_SCRATCH/raw"; MARK="$TRIARCH_SCRATCH/markers"; LOGS="$TRIARCH_SCRATCH/logs/cells"
+# A7: a trial id that is a UTC date (bench.sentinel.SENTINEL_MIN_TRIAL) is the daily sentinel;
+# its rows and markers stay out of the sweep's raw/ and markers/
+if (( TRIAL >= 10000000 )); then RAW="$RAW/sentinel"; MARK="$MARK/sentinel"; fi
 mkdir -p "$RAW" "$MARK" "$LOGS"
 cell_id() { echo "${MODEL}_${HW}_${DTYPE}_c${1}_i${2}_o${3}_t${TRIAL}"; }
 # every failed cell gets an annotation line (MILESTONES M5: zero silent drops)

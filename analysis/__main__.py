@@ -15,6 +15,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
+from bench.sentinel import SENTINEL, dispersion, extra_trial_cells, off_days, sentinel_days
 from predictor.model import PRIOR
 
 from . import tables
@@ -66,12 +67,6 @@ def main(argv: list[str] | None = None) -> int:
     write_csv(
         a.out / "cell_status.csv", [{**asdict(i), "key": "/".join(map(str, i.key))} for i in issues]
     )
-    cvs = [c.trial_cv for c in cells if c.n_trials >= 2]
-    floor = (
-        f"{100 * statistics.median(cvs):.1f}% (median trial CV, {len(cvs)} cells)" if cvs else "n/a"
-    )
-    out.append(f"  noise floor: {floor}")
-
     # --- M6: fit on train only, MAPE battery, verdict ----------------------------------------
     results = {name: run_slice(name, cells) for name in SLICES}
     (a.out / "constants.json").write_text(
@@ -87,6 +82,42 @@ def main(argv: list[str] | None = None) -> int:
         nums = "".join(f"{_pct(t[c]):>8}" for c in ("mape_r1", "mape_r2", "mape_r3"))
         bw = "".join(f"{_pct(t[c]):>8}" for c in ("mape_bw", "mape_r3_on_bw"))
         out.append(f"  {t['slice']:<14}{t['metric']:<9}{t['n_eval']:>5}{nums}{t['n_bw']:>8}{bw}")
+
+    # --- noise floor beside the MAPE table (DESIGN §4, amendment A7) ---------------------------
+    days, sentinel_rows = sentinel_days(a.raw), []
+    s = SENTINEL
+    out.append(
+        f"== noise floor: daily sentinel {s['model']} {s['dtype']} C{s['concurrency']} "
+        f"{s['seq_in']}/{s['seq_out']}, CV and max/min spread of output tok/s across days"
+    )
+    for t in (t for t in table if t["metric"] == "tok_s" and t["slice"].startswith("LOGO-")):
+        hw = t["slice"].removeprefix("LOGO-")
+        tok = days.get(hw, {})
+        off = off_days(tok)
+        floor = "n/a"
+        if len(tok) >= 2:
+            cv, spread = dispersion(list(tok.values()))
+            floor = f"{100 * cv:.1f}% (sentinel CV over {len(tok)} days; spread {100 * spread:.1f}%"
+            floor += f"; off days {', '.join(off) or 'none'})"
+        elif tok:
+            floor += " (1 sentinel day)"
+        out.append(
+            f"  {hw}: {t['slice']} rung-3 tok/s MAPE {_pct(t['mape_r3'])}% vs noise floor {floor}"
+        )
+        med = statistics.median(tok.values()) if tok else math.nan
+        sentinel_rows += [
+            {"hw": hw, "day": d, "output_tok_s": v, "vs_median": v / med - 1, "off_day": d in off}
+            for d, v in tok.items()
+        ]
+    write_csv(a.out / "sentinel.csv", sentinel_rows)
+    cvs = [c.trial_cv for c in cells if c.n_trials >= 2]
+    floor = f"{100 * statistics.median(cvs):.1f}% over {len(cvs)} cells" if cvs else "n/a"
+    out.append(f"  second measure, median trial CV of output tok/s: {floor}")
+    extra = Counter(key[1] for key in extra_trial_cells(a.raw))
+    out.append(
+        f"  +2 trials (spread > 5%): cells measured on a sentinel off day "
+        f"{dict(sorted(extra.items()))}"
+    )
     fit_all = results["random-20%"]  # fits every train cell: the constants frozen for Tier-D
     out.append(f"== constants: prior vs fitted on all train cells (n={fit_all.n_train})")
     for rung, k in ((2, fit_all.k2), (3, fit_all.k3)):

@@ -3,7 +3,8 @@
 Nothing is dropped silently: every row or manifest cell that does not reach the analysis becomes
 an Issue (kind + cause), written to data/derived/cell_status.csv. Anomaly-discarded tries kept in
 data/raw/discarded/ (DESIGN §5) are listed one Issue per try, and the pre-A6 clock-only tries in
-discarded/pre-A6/ one "superseded" Issue per try (amendment A6).
+discarded/pre-A6/ one "superseded" Issue per try (amendment A6). The daily sentinel rows in
+data/raw/sentinel/ are never trials; bench.sentinel reads them (amendment A7).
 """
 
 from __future__ import annotations

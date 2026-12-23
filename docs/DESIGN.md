@@ -65,6 +65,24 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
   lock mismatches and then pending while they hold `sharing` slots.
 - **Sentinel:** one daily Qwen3-8B baseline cell per GPU through M5; dispersion published beside the
   MAPE table ("MAPE X% vs noise floor Y%"); sentinel spread > 5% → +2 trials on affected cells.
+  Amendment A7 fills in the details. The sentinel is the sealed OFAT cell Qwen3-8B bf16, C = 16,
+  S_in = 512, S_out = 128, on each of the three GPUs. Its trial id is the UTC submission date as
+  yyyymmdd (e.g. 20261223): the row schema types `trial` as a number, and a date cannot collide
+  with trials 1 to 5. `run_session.sh` files sentinel rows, tries and markers under `raw/sentinel/`
+  and `markers/sentinel/`, which the trial aggregation never reads. The watchdog's submitter puts
+  each GPU's sentinel ahead of the sweep sessions of its partition, so the sentinel takes that
+  partition's next free QOS slot of the day. At most one sentinel per GPU waits in the queue, and a
+  GPU with no sweep cells left gets none. Sentinels obey the lock and node-health exclusions but
+  not the distinct-node rule. The noise floor Y of GPU g is the CV of g's daily sentinel output
+  tok/s across measurement days (UTC date of `timestamp_utc`). The summary prints it beside the
+  LOGO-g rung-3 tok/s MAPE, with the max/min spread, and keeps the median trial CV as a second
+  measure. Affected cells: once g's spread (max/min − 1) exceeds 5%, every cell of g with an ok row
+  measured on a day whose sentinel deviates more than 5% from g's sentinel median gets trials 4
+  and 5, which enter the median like any other trial. A day without an ok sentinel affects no
+  cell. This reading spends the extra trials on the days the sentinel shows the GPU away from its
+  usual throughput: cells measured on normal days, and GPUs whose spread stays within 5%, get
+  none. The submitter recomputes the set every pass, so a later sentinel can move the median and
+  change which days count; extra trials already measured stay in the median.
 - Clock/thermal invariants on the D11 trace: SM clock CV ≤ 3%, no rising temperature slope in-window.
   Amendment A4 sets the slope bar before any trace data exists: the least-squares GPU temperature
   slope over the window must not exceed **3 °C/min**, else the try is

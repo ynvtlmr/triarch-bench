@@ -231,6 +231,17 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
   one. (4) Pre-A6 clock-only discards move to `raw/discarded/pre-A6/`, stop counting toward the 3-try
   limit and are listed as superseded. (5) The submitter excludes a node for a GPU type after 2 or more
   slowdown-bit discards. (6) `run_cell` writes the discard annotation itself.
+- **A7 (2026-12-23): sentinel and the +2 trials rule.** Decided by the orchestrator during M5, before
+  any sentinel ran. DESIGN §4 named the daily sentinel but left its cell, its scheduling and "affected
+  cells" undefined. Changes (DESIGN §4): (1) one Qwen3-8B bf16 C16 512/128 session per GPU per UTC day
+  while that GPU has sweep cells left, trial id yyyymmdd, rows under `raw/sentinel/`, submitted ahead
+  of the sweep sessions of its partition. (2) The analysis prints each GPU's sentinel CV and max/min
+  spread across days beside its LOGO MAPE and writes `sentinel.csv`; the median trial CV stays as a
+  second noise measure. (3) Once a GPU's sentinel spread exceeds 5%, each of its cells with an ok row
+  from a day whose sentinel deviates more than 5% from the GPU's sentinel median gets trials 4 and 5
+  (`submit_sessions.py --extra-trials`), and those trials enter the median. (4) The watchdog runs the
+  submitter every pass, also after trials 1-3 are complete, and counts only trials 1-3 toward the
+  expected total.
 
 ## Decision index
 

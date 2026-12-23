@@ -28,6 +28,14 @@ hardware slowdown bit (amendment A6 rule a). Each exclusion is printed with its 
 --exclude-nodes, trials 2 and 3 also exclude the trial-1 node, but only when another node of that
 GPU is known to match the lock (kept rows in raw/ and slurm/known_nodes.txt; DESIGN §4).
 
+Amendment A7 (DESIGN §4). --sentinel submits the day's one-cell sentinel session per GPU
+(bench.sentinel: Qwen3-8B bf16 C=16 512/128, trial id = UTC date yyyymmdd, 45 min walltime)
+ahead of the sweep sessions of its partition, so it takes that partition's next free slot. It is
+submitted while the GPU has sweep cells left, once per UTC day (done or final ends the day), at
+most one per GPU in the queue, with the lock and node-health exclusions but no distinct-node rule.
+--extra-trials adds trials 4 and 5 for the cells bench.sentinel.extra_trial_cells finds measured on
+a sentinel off day; those sessions read a manifest subset written to build/extra_trials.csv.
+
 Dry-run by default (prints the sbatch lines; with TRIARCH_* env set they are copy-pasteable —
 unset env leaves quoted `$VAR` placeholders that will NOT expand if pasted). --submit to sbatch.
 """
@@ -43,6 +51,7 @@ import shutil
 import subprocess
 import sys
 from collections import Counter
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -51,6 +60,15 @@ if str(REPO_ROOT) not in sys.path:
 
 from bench.a6 import rule_a_bits  # noqa: E402  (needs REPO_ROOT on sys.path)
 from bench.schema import cell_done  # noqa: E402
+from bench.sentinel import (  # noqa: E402
+    EXTRA_TRIALS,
+    KEY_COLS,
+    SENTINEL,
+    SENTINEL_DIR,
+    SENTINEL_MIN_TRIAL,
+    extra_trial_cells,
+    sentinel_trial,
+)
 
 TRIALS = (1, 2, 3)
 HW_ORDER = ("l40s", "a100", "h200")  # scarcity order
@@ -75,6 +93,8 @@ PARTITION = {
 CAP_S = {"h200": 8 * 3600, "a100": 8 * 3600, "l40s": 3600}
 GPU_PARTITIONS = {spec["partition"] for spec in PARTITION.values()}
 KNOWN_NODES = REPO_ROOT / "slurm" / "known_nodes.txt"
+BUILD = REPO_ROOT / "build"  # manifest subsets for sentinel and extra-trial sessions (gitignored)
+SENTINEL_TIME = "00:45:00"  # boot + 300 s first-cell warmup cap + one ~7 min cell
 ENV_VARS = ("TRIARCH_ROOT", "TRIARCH_SCRATCH", "TRIARCH_IMAGE", "TRIARCH_IMAGE_DIGEST")
 
 
@@ -94,6 +114,10 @@ def group_est_s(cells: list[dict]) -> float:
     return sum(float(c["est_trial_duration_s"]) for c in cells)
 
 
+def _key(group: tuple[str, str, str], cell: dict) -> tuple[str, ...]:
+    return (*group, *(str(cell[k]) for k in KEY_COLS[3:]))
+
+
 def _cell_id(group: tuple[str, str, str], cell: dict, trial: int) -> str:
     model, hw, dtype = group
     return (
@@ -105,7 +129,8 @@ def missing_cells(
     scratch: Path, group: tuple[str, str, str], cells: list[dict], trial: int
 ) -> list[dict]:
     """Cells neither done (valid marker + row + hash) nor final (3 anomaly-discarded tries)."""
-    raw, markers = scratch / "raw", scratch / "markers"
+    sub = SENTINEL_DIR if trial >= SENTINEL_MIN_TRIAL else ""  # where run_session.sh files it
+    raw, markers = scratch / "raw" / sub, scratch / "markers" / sub
     return [c for c in cells if not cell_done(raw, markers, _cell_id(group, c, trial))]
 
 
@@ -158,7 +183,8 @@ def known_good_nodes(scratch: Path, lock: Path) -> dict[str, set[str]]:
     want = lock_values(lock)
     seen = [line.split()[:3] for line in KNOWN_NODES.read_text().splitlines()]
     seen = [f for f in seen if len(f) == 3 and not f[0].startswith("#")]
-    for p in (scratch / "raw").glob("*.csv"):
+    raw = scratch / "raw"
+    for p in [*raw.glob("*.csv"), *raw.glob(f"{SENTINEL_DIR}/*.csv")]:
         with p.open(newline="") as f:
             row = next(csv.DictReader(f), None) or {}
         seen.append([row.get(k) or "" for k in ("hw", "node", "driver_version")])
@@ -241,6 +267,20 @@ def resolve_env(strict: bool) -> dict[str, str]:
     return env
 
 
+def utc_today() -> date:
+    return datetime.now(timezone.utc).date()  # noqa: UP017 (datetime.UTC needs 3.11; host has 3.9)
+
+
+def write_manifest(path: Path, rows: list[dict]) -> Path:
+    """A manifest subset for run_session.sh (TRIARCH_MANIFEST), rewritten every pass."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    return path
+
+
 def job_name(group: tuple[str, str, str], trial: int) -> str:
     return "tri_{}_{}_{}_t{}".format(*group, trial)
 
@@ -251,6 +291,7 @@ def build_sbatch(
     env: dict[str, str],
     exclude: str | None,
     manifest: Path,
+    time: str | None = None,
 ) -> list[str]:
     model, hw, dtype = group
     spec = PARTITION[hw]
@@ -265,7 +306,7 @@ def build_sbatch(
         spec["partition"],
         f"--gres={spec['gres']}",
         "-t",
-        spec["time"],
+        time or spec["time"],
         "--cpus-per-task=8",
         "--mem=64G",
         f"--chdir={env['TRIARCH_ROOT']}",
@@ -315,6 +356,16 @@ def main() -> int:
         choices=TRIALS,
         help="restrict to one or more trials (repeatable; default all three)",
     )
+    ap.add_argument(
+        "--sentinel",
+        action="store_true",
+        help="submit today's sentinel session per GPU first (amendment A7, DESIGN §4)",
+    )
+    ap.add_argument(
+        "--extra-trials",
+        action="store_true",
+        help="add trials 4 and 5 for cells measured on a sentinel off day (amendment A7)",
+    )
     args = ap.parse_args()
 
     if not args.manifest.is_file():
@@ -360,18 +411,56 @@ def main() -> int:
                 print(f"# exclude {hw} {node}: {'; '.join(reasons)}")
     good = known_good_nodes(scratch, lock) if args.exclude_nodes else {}
 
-    plan = sorted(
-        ((group, trial) for group in groups for trial in args.trial or TRIALS),
-        key=lambda gt: (HW_ORDER.index(gt[0][1]), gt[1], gt[0]),
-    )
+    sessions = [
+        (g, t, cells, args.manifest) for g, cells in groups.items() for t in args.trial or TRIALS
+    ]
+    if args.extra_trials:
+        affected = extra_trial_cells(scratch / "raw")
+        extra = {g: [c for c in cells if _key(g, c) in affected] for g, cells in groups.items()}
+        extra = {g: cells for g, cells in extra.items() if cells}
+        per_hw = Counter(g[1] for g, cells in extra.items() for _ in cells)
+        per_hw = dict(sorted(per_hw.items()))
+        print(f"# extra trials 4 and 5: cells measured on a sentinel off day {per_hw}")
+        if extra:
+            path = write_manifest(
+                BUILD / "extra_trials.csv", [c for cs in extra.values() for c in cs]
+            )
+            sessions += [(g, t, cells, path) for g, cells in extra.items() for t in EXTRA_TRIALS]
+    sessions.sort(key=lambda s: (HW_ORDER.index(s[0][1]), s[1], s[0]))
+    todo = {(g, t): missing_cells(scratch, g, cells, t) for g, t, cells, _ in sessions}
+    if args.sentinel:
+        sentinels = []
+        today = sentinel_trial(utc_today())
+        queued_hw = set()  # at most one sentinel per GPU in the queue, whatever its day
+        for name in in_queue:
+            f = name.split("_")
+            if len(f) == 5 and f[4][1:].isdigit() and int(f[4][1:]) >= SENTINEL_MIN_TRIAL:
+                queued_hw.add(f[2])
+        for hw in HW_ORDER:
+            group = (SENTINEL["model"], hw, SENTINEL["dtype"])
+            cell = next(
+                (c for c in groups.get(group, []) if _key(group, c) == _key(group, SENTINEL)), None
+            )
+            if cell is None:
+                continue
+            if not any(todo[g, t] for g, t, _, _ in sessions if g[1] == hw):
+                print(f"# sentinel {hw}: no sweep cells left on {hw}, none submitted")
+            elif hw in queued_hw:
+                print(f"# skip sentinel {hw}: a sentinel is already queued or running")
+            else:
+                sentinels.append((group, today, [cell]))
+        if sentinels:
+            path = write_manifest(BUILD / "sentinel.csv", [cells[0] for _, _, cells in sentinels])
+            sessions = [(g, t, cells, path) for g, t, cells in sentinels] + sessions
+            todo.update({(g, t): missing_cells(scratch, g, cells, t) for g, t, cells in sentinels})
+
     submitted, deferred = Counter(), Counter()
-    for group, trial in plan:
+    for group, trial, cells, manifest in sessions:
         model, hw, dtype = group
+        sentinel = trial >= SENTINEL_MIN_TRIAL
         part = PARTITION[hw]["partition"]
-        tag = f"{model}/{hw}/{dtype} t{trial}"
-        cells = groups[group]
-        todo = missing_cells(scratch, group, cells, trial)
-        if args.only_missing and not todo:
+        tag = f"{model}/{hw}/{dtype} " + (f"sentinel t{trial}" if sentinel else f"t{trial}")
+        if (args.only_missing or sentinel) and not todo[group, trial]:
             print(f"# skip {tag}: all {len(cells)} cells done or final")
             continue
         if job_name(group, trial) in in_queue:
@@ -380,15 +469,16 @@ def main() -> int:
         if free[part] <= 0:
             deferred[part] += 1
             continue
-        est, cap = group_est_s(todo), CAP_S[hw]
+        est, cap = group_est_s(todo[group, trial]), CAP_S[hw]
         if est > cap * SPLIT_FRACTION:
             print(
                 f"# split-note {tag}: est {est:.0f}s > cap*{SPLIT_FRACTION} "
                 f"({cap * SPLIT_FRACTION:.0f}s) -> run_session.sh clean-exits; watchdog "
-                f"resubmits via --only-missing ({len(todo)} cells missing)"
+                f"resubmits via --only-missing ({len(todo[group, trial])} cells missing)"
             )
         exclude = set(why.get(hw, ()))
-        node1 = trial1_node(scratch, group, cells) if args.exclude_nodes and trial != 1 else None
+        spread = args.exclude_nodes and 1 < trial < SENTINEL_MIN_TRIAL  # not for sentinels
+        node1 = trial1_node(scratch, group, groups[group]) if spread else None
         if node1 and good.get(hw, set()) - exclude - {node1}:
             exclude.add(node1)
             print(f"# {tag}: distinct-node exclusion applied: {node1}")
@@ -396,7 +486,8 @@ def main() -> int:
             print(
                 f"# {tag}: distinct-node exclusion skipped: no other lock-matching {hw} node known"
             )
-        argv = build_sbatch(group, trial, env, ",".join(sorted(exclude)) or None, args.manifest)
+        excl = ",".join(sorted(exclude)) or None
+        argv = build_sbatch(group, trial, env, excl, manifest, SENTINEL_TIME if sentinel else None)
         if not args.submit:
             print(" ".join(shlex.quote(a) for a in argv))
         else:

@@ -7,14 +7,18 @@
 # from $TRIARCH_ENV or $TRIARCH_ROOT/triarch.env (see triarch.env.example).
 #
 # Each pass, in order:
-#   1. count sealed manifest cell-trials that are done (marker + row + matching hash) or final
+#   1. count sealed manifest cell-trials 1-3 that are done (marker + row + matching hash) or final
 #      (3 anomaly-discarded tries, bench.schema.cell_done),
-#   2. top up the queue -> submit_sessions.py --submit --only-missing (QOS slot limit applies),
+#   2. top up the queue -> submit_sessions.py --submit --only-missing --sentinel --extra-trials
+#      (per-partition QOS slots apply). The submitter runs every pass, also after trials 1-3 are
+#      complete: extra trials 4 and 5 (amendment A7) may still be due, and each GPU's daily
+#      sentinel stops once that GPU has no sweep cells left,
 #   3. rsync raw/ (with discarded/) + markers/ + the two logs to $HOME/triarch_backup/
 #      (scratch is purgeable, RESEARCH.md §2),
 #   4. if the repo has a 'data' branch: commit done rows with their .env.md, .bench.json and
-#      .trace.csv, every discarded try (with discarded/pre-A6/, amendment A6) and annotations.tsv
-#      to it via a dedicated worktree, never touching the checked-out (main) working tree.
+#      .trace.csv, every discarded try (with discarded/pre-A6/, amendment A6), the sentinel rows
+#      and tries under raw/sentinel/ (A7) and annotations.tsv to it via a dedicated worktree,
+#      never touching the checked-out (main) working tree.
 set -euo pipefail
 
 export PATH="${PATH:+$PATH:}/usr/local/bin:/usr/bin:/bin"
@@ -46,13 +50,14 @@ import pathlib, sys
 from bench.schema import cell_done
 
 scratch = pathlib.Path(sys.argv[1])
-raw, mark = scratch / "raw", scratch / "markers"
-ids = {p.stem for p in mark.glob("*.done")}
-ids |= {p.name.split(".try")[0] for p in raw.glob("discarded/*.try*.csv")}
-for cid in sorted(ids):
-    state = cell_done(raw, mark, cid)
-    if state:
-        print(state, cid)
+for sub in ("", "sentinel/"):  # A7 sentinel ids print as sentinel/<id>
+    raw, mark = scratch / "raw" / sub, scratch / "markers" / sub
+    ids = {p.stem for p in mark.glob("*.done")}
+    ids |= {p.name.split(".try")[0] for p in raw.glob("discarded/*.try*.csv")}
+    for cid in sorted(ids):
+        state = cell_done(raw, mark, cid)
+        if state:
+            print(state, sub + cid)
 PY
 }
 
@@ -69,22 +74,22 @@ PY
 )
 STATES=$(mktemp)
 cell_states > "${STATES}"
-DONE_COUNT=$(grep -c '^done ' "${STATES}" || true)
-FINAL_COUNT=$(grep -c '^final ' "${STATES}" || true)
+# trials 1-3 only: extra trials (4, 5) and sentinels would inflate the count (amendment A7)
+DONE_COUNT=$(grep -cE '^done [^/]*_t[123]$' "${STATES}" || true)
+FINAL_COUNT=$(grep -cE '^final [^/]*_t[123]$' "${STATES}" || true)
 log "done ${DONE_COUNT} + final ${FINAL_COUNT} / expected ${EXPECTED} cell-trials"
 
 # --- 2. top up the queue -----------------------------------------------------------------------
-if (( DONE_COUNT + FINAL_COUNT < EXPECTED )); then
-  if [[ -z "${TRIARCH_IMAGE:-}" || -z "${TRIARCH_IMAGE_DIGEST:-}" ]]; then
-    log "SWEEP STALLED: TRIARCH_IMAGE(_DIGEST) unset — triarch.env missing? resubmit skipped"
-  elif ! command -v sbatch >/dev/null || ! command -v squeue >/dev/null; then
-    log "SWEEP STALLED: sbatch/squeue not on PATH (${PATH}) — resubmit skipped"
-  else
-    python3 slurm/submit_sessions.py --submit --only-missing --exclude-nodes || \
-      log "submit_sessions returned non-zero (continuing)"
-  fi
+if (( DONE_COUNT + FINAL_COUNT >= EXPECTED )); then
+  log "trials 1-3 complete; the submitter still tops up extra trials 4 and 5 (A7)"
+fi
+if [[ -z "${TRIARCH_IMAGE:-}" || -z "${TRIARCH_IMAGE_DIGEST:-}" ]]; then
+  log "SWEEP STALLED: TRIARCH_IMAGE(_DIGEST) unset — triarch.env missing? resubmit skipped"
+elif ! command -v sbatch >/dev/null || ! command -v squeue >/dev/null; then
+  log "SWEEP STALLED: sbatch/squeue not on PATH (${PATH}) — resubmit skipped"
 else
-  log "sweep complete; nothing to resubmit"
+  python3 slurm/submit_sessions.py --submit --only-missing --exclude-nodes --sentinel \
+    --extra-trials || log "submit_sessions returned non-zero (continuing)"
 fi
 
 # --- 3. backup to home (belt-and-braces; scratch is purgeable) --------------------------------
@@ -117,7 +122,8 @@ if git rev-parse --git-dir >/dev/null 2>&1 && \
         printf '%s\n' "raw/${cid}.csv" "raw/${cid}.env.md" "raw/${cid}.bench.json" \
           "raw/${cid}.trace.csv" "markers/${cid}.done"
       done < "${STATES}"
-      for try in "${RAW}"/discarded/*.try*.csv "${RAW}"/discarded/pre-A6/*.try*.csv; do
+      for try in "${RAW}"/discarded/*.try*.csv "${RAW}"/discarded/pre-A6/*.try*.csv \
+          "${RAW}"/sentinel/discarded/*.try*.csv; do
         [[ -f "${try}" && "${try}" != *.trace.csv ]] || continue
         b=raw/${try#"${RAW}/"}
         b=${b%.csv}
