@@ -1,0 +1,21 @@
+# ENV fingerprint (generated — do not edit)
+
+- **timestamp_utc**: 2026-12-23T22:51:23.660026+00:00
+- **node**: d4051
+- **host_cpu**: Intel(R) Xeon(R) Gold 6442Y
+- **kernel**: 5.14.0-362.13.1.el9_3.x86_64
+- **slurm_job_id**: 12863345
+- **slurm_cpus_per_task**: 8
+- **slurm_mem**: 65536
+- **image_digest**: sha256:3de11aaf1d2aa1c6245a93e9279cc10af6d0b9f5eb3b34704fbd099a8ac42c7d
+- **apptainer_version**: apptainer version 1.2.5-1.el9
+- **loadavg**: 5.22 5.62 5.59 4/1660 73734
+- **gpu_name**: NVIDIA L40S
+- **driver_version**: 570.86.15
+- **gpu_mem_mib**: 46068 MiB
+- **power_limit_w**: 350.00 W
+- **sm_clock_max_mhz**: 2520 MHz
+- **engine_flags**: `{"bench": ["--backend", "vllm", "--endpoint", "/v1/completions", "--dataset-name", "random", "--random-range-ratio", "0", "--request-rate", "inf", "--ignore-eos", "--temperature", "0", "--percentile-metrics", "ttft,tpot,itl", "--metric-percentiles", "50,90,99", "--disable-tqdm", "--save-result"], "serve": ["--host", "127.0.0.1", "--dtype", "bfloat16", "--kv-cache-dtype", "auto", "--gpu-memory-utilization", "0.90", "--max-model-len", "4096", "--max-num-seqs", "256", "--max-num-batched-tokens", "8192", "--enable-chunked-prefill", "--no-enable-prefix-caching", "--disable-uvicorn-access-log"]}`
+- **engine_flags_hash**: e8112862ac6df096
+- **vllm_version**: 0.24.0+cu129
+- **bench_argv**: vllm bench serve --port 23345 --model /scratch/y.talmor/hf/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --served-model-name Qwen/Qwen3-1.7B --max-concurrency 32 --num-prompts 1024 --seed 1774376817 --random-input-len 512 --random-output-len 128 --result-dir /scratch/y.talmor/triarch/raw --result-filename qwen3-1.7b_l40s_bf16_c32_i512_o128_t2.bench.json --backend vllm --endpoint /v1/completions --dataset-name random --random-range-ratio 0 --request-rate inf --ignore-eos --temperature 0 --percentile-metrics ttft,tpot,itl --metric-percentiles 50,90,99 --disable-tqdm --save-result
