@@ -80,10 +80,11 @@ from bench.sentinel import (  # noqa: E402
 TRIALS = (1, 2, 3)
 HW_ORDER = ("l40s", "a100", "h200", "a6000")  # scarcity order; a6000 = Tier-D only
 # A100 and H200 share the gpu partition's 8 submit slots; without a split, A100 sessions that
-# wait on 2 nodes fill all 8 and starve H200 and the sentinels (seen 2026-12-23)
-HW_SLOT_CAP = {"a100": 4, "h200": 4}
+# wait on 2 nodes fill all 8 and starve H200 and the sentinels (seen 2026-12-23). gpu-short runs
+# only 2 jobs per user, so it holds at most what it can run, the slower A100 first.
+HW_SLOT_CAP = {"gpu": {"a100": 4, "h200": 4}, "gpu-short": {"a100": 2, "h200": 1}}
 # MaxSubmitPU (queued + running jobs per user) per partition QOS, from sacctmgr on 2026-12-23
-QOS_SUBMIT_FALLBACK = {"sharing": 4, "gpu": 8}
+QOS_SUBMIT_FALLBACK = {"sharing": 4, "gpu": 8, "gpu-short": 8}
 SPLIT_FRACTION = 0.85
 NODE_HEALTH_MIN = 2  # A6: rule-(a) discards on one node before it is excluded for that GPU
 GONE_STATES = {"COMPLETING", "CANCELLED", "FAILED"}  # leaving the queue: not "already queued"
@@ -102,7 +103,11 @@ PARTITION = {
     "a6000": {"partition": "sharing", "gres": "gpu:a6000:1", "time": "01:00:00"},
 }
 CAP_S = {"h200": 8 * 3600, "a100": 8 * 3600, "l40s": 3600, "a6000": 3600}
-GPU_PARTITIONS = {spec["partition"] for spec in PARTITION.values()}
+# A3 addendum: gpu-short has its own QOS (2 running jobs) on the same A100/H200 nodes and
+# drivers, so sessions overflow there when the gpu partition is full
+OVERFLOW = {"a100": "gpu-short", "h200": "gpu-short"}
+OVERFLOW_TIME, OVERFLOW_CAP_S = "02:00:00", 2 * 3600
+GPU_PARTITIONS = {spec["partition"] for spec in PARTITION.values()} | set(OVERFLOW.values())
 KNOWN_NODES = REPO_ROOT / "slurm" / "known_nodes.txt"
 BUILD = REPO_ROOT / "build"  # manifest subsets for sentinel, extra-trial, Tier-D (gitignored)
 TIER_D_PREDICTIONS = REPO_ROOT / "data" / "tier_d" / "predictions.csv"
@@ -354,9 +359,12 @@ def build_sbatch(
     exclude: str | None,
     manifest: Path,
     time: str | None = None,
+    partition: str | None = None,
 ) -> list[str]:
     model, hw, dtype = group
     spec = PARTITION[hw]
+    if partition and partition != spec["partition"]:
+        spec = {**spec, "partition": partition, "time": OVERFLOW_TIME}
     # the job reads the same manifest this submitter grouped (e.g. a one-cell subset for M3)
     export = "ALL," + ",".join(f"{k}={env[k]}" for k in ENV_VARS)
     export += f",TRIARCH_MANIFEST={manifest.resolve()}"
@@ -460,11 +468,15 @@ def main() -> int:
     caps = qos_submit_caps()
     free = {part: cap - used[part] for part, (cap, _) in caps.items()}
     hw_used = Counter(
-        f[2]
-        for _, name, state in queued
+        (part, f[2])
+        for parts, name, state in queued
         if state not in GONE_STATES and len(f := name.split("_")) == 5 and f[0] == "tri"
+        for part in parts
     )
-    in_scope = sorted({PARTITION[g[1]]["partition"] for g in groups})
+    in_scope = sorted(
+        {PARTITION[g[1]]["partition"] for g in groups}
+        | {OVERFLOW[g[1]] for g in groups if g[1] in OVERFLOW}
+    )
     for part in in_scope:
         print(
             f"# qos {part}: {used[part]} of {caps[part][0]} submit slots in use ({caps[part][1]})"
@@ -539,7 +551,6 @@ def main() -> int:
     for group, trial, cells, manifest in sessions:
         model, hw, dtype = group
         sentinel = trial >= SENTINEL_MIN_TRIAL
-        part = PARTITION[hw]["partition"]
         tag = f"{model}/{hw}/{dtype} " + (f"sentinel t{trial}" if sentinel else f"t{trial}")
         if (args.only_missing or sentinel) and not todo[group, trial]:
             print(f"# skip {tag}: all {len(cells)} cells done or final")
@@ -547,10 +558,20 @@ def main() -> int:
         if job_name(group, trial) in in_queue:
             print(f"# skip {tag}: already queued or running")
             continue
-        if free[part] <= 0 or (hw in HW_SLOT_CAP and hw_used[hw] >= HW_SLOT_CAP[hw]):
-            deferred[part] += 1
+        venues = [p for p in (PARTITION[hw]["partition"], OVERFLOW.get(hw)) if p]
+        part = next(
+            (
+                p
+                for p in venues
+                if free[p] > 0 and hw_used[p, hw] < HW_SLOT_CAP.get(p, {}).get(hw, float("inf"))
+            ),
+            None,
+        )
+        if part is None:
+            deferred[venues[0]] += 1
             continue
-        est, cap = group_est_s(todo[group, trial]), CAP_S[hw]
+        est = group_est_s(todo[group, trial])
+        cap = CAP_S[hw] if part == PARTITION[hw]["partition"] else OVERFLOW_CAP_S
         if est > cap * SPLIT_FRACTION:
             print(
                 f"# split-note {tag}: est {est:.0f}s > cap*{SPLIT_FRACTION} "
@@ -568,7 +589,9 @@ def main() -> int:
                 f"# {tag}: distinct-node exclusion skipped: no other lock-matching {hw} node known"
             )
         excl = ",".join(sorted(exclude)) or None
-        argv = build_sbatch(group, trial, env, excl, manifest, SENTINEL_TIME if sentinel else None)
+        argv = build_sbatch(
+            group, trial, env, excl, manifest, SENTINEL_TIME if sentinel else None, part
+        )
         if not args.submit:
             print(" ".join(shlex.quote(a) for a in argv))
         else:
@@ -582,7 +605,7 @@ def main() -> int:
             print(f"submitted {tag} -> job {res.stdout.strip()}")
         submitted[part] += 1
         free[part] -= 1
-        hw_used[hw] += 1
+        hw_used[part, hw] += 1
 
     verb = "submitted" if args.submit else "would submit"
     n, d = sum(submitted.values()), sum(deferred.values())

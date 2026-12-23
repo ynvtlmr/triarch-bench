@@ -53,14 +53,20 @@ def test_fills_free_qos_slots_per_partition_in_scarcity_order(tmp_path, monkeypa
     jobs = [line for line in out if line.startswith("sbatch")]
     l40s = [j for j in jobs if " -p sharing " in j]
     gpu = [j for j in jobs if " -p gpu " in j]
-    assert (len(l40s), len(gpu), len(jobs)) == (2, 7, 9)
+    short = [j for j in jobs if " -p gpu-short " in j]
+    assert (len(l40s), len(gpu), len(short), len(jobs)) == (2, 7, 3, 12)
+    # gpu full: overflow holds what gpu-short can run, 2 A100 then 1 H200, on its 2 h limit
+    assert [("gpu:a100" in j, " -t 02:00:00 " in j) for j in short] == [(True, True)] * 2 + [
+        (False, True)
+    ]
+    assert all("--constraint=a100@80g" in j for j in short if "gpu:a100" in j)
     for job in l40s:
         assert "--gres=gpu:l40s:1" in job and "_t1 " in job and "--exclude=d4050 " in job
         assert f"--job-name={queued} " not in job
     a100 = [j for j in gpu if "--gres=gpu:a100:1" in j]
     assert (len(a100), len(gpu) - len(a100)) == (4, 3)  # A100 first, capped at 4 of 8
     assert gpu[:4] == a100
-    assert out[-1].startswith("# 9 session(s) would submit;")
+    assert out[-1].startswith("# 12 session(s) would submit;")
 
 
 def test_a_qos_rejection_stops_that_partition_for_the_pass(tmp_path, monkeypatch, capsys):
@@ -76,7 +82,8 @@ def test_a_qos_rejection_stops_that_partition_for_the_pass(tmp_path, monkeypatch
     out = _run(monkeypatch, capsys, tmp_path, [], "--submit", "--trial", "1")
     assert sum("sharing" in a for a in calls) == 1
     assert sum("gpu" in a for a in calls) == 8
-    assert out[-1].startswith("# 8 session(s) submitted;")
+    assert sum("gpu-short" in a for a in calls) == 3
+    assert out[-1].startswith("# 11 session(s) submitted;")
     assert "sharing: 0 submitted" in out[-1]
 
 
@@ -86,7 +93,11 @@ def test_qos_caps_come_from_sacctmgr_where_it_sets_them(monkeypatch):
     monkeypatch.setattr(
         sub.subprocess, "run", lambda argv, **_: subprocess.CompletedProcess(argv, 0, out, "")
     )
-    assert sub.qos_submit_caps() == {"sharing": (3, "sacctmgr"), "gpu": (8, "fallback")}
+    assert sub.qos_submit_caps() == {
+        "sharing": (3, "sacctmgr"),
+        "gpu": (8, "fallback"),
+        "gpu-short": (8, "fallback"),
+    }
 
 
 def test_distinct_node_exclusion_needs_another_lock_matching_node(tmp_path, monkeypatch, capsys):

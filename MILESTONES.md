@@ -194,7 +194,12 @@ existed when it was decided.
   limits are per partition QOS (`sharing` 4 submitted, 2 running; `gpu` 8 submitted, 4 running), so the
   submitter now counts and fills each partition separately and stops a partition after its first QOS
   rejection in a pass. The submitter also caps A100 and H200 at 4 `gpu` slots each (`HW_SLOT_CAP`), so
-  one GPU type cannot hold every slot and starve the other and its sentinel.
+  one GPU type cannot hold every slot and starve the other and its sentinel. Addendum (2026-12-23, M5 at
+  661 of 2031 trials): `gpu-short` has its own QOS (2 running jobs and 2 GPUs per user, 2 h limit,
+  priority 2000 vs 1000) on the same A100 and H200 nodes. When `gpu` is full, sessions overflow there,
+  at most 2 A100 and 1 H200 at a time. Nodes, drivers and the lock are unchanged, so measurement is
+  unchanged; this restores queue hardening #1 in the form the per-partition QOS allows. `multigpu` and
+  `lowpriority` are not open to the account (sbatch: invalid qos).
 - **A4 (2026-12-23): power trace file and temperature slope.** Every measured try, ok or discarded, saves its
   100 ms NVML trace (power, SM clock, throttle reasons, GPU temperature) for the window plus 3 s each side as
   `<cell>.trace.csv` beside its row, written before the row and marker. DESIGN §4's "no rising temperature
