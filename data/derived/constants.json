@@ -1,0 +1,41 @@
+{
+  "fits": {
+    "LOGO-a100": {
+      "n_train_cells": 0,
+      "rung2": null,
+      "rung3": null
+    },
+    "LOGO-h200": {
+      "n_train_cells": 0,
+      "rung2": null,
+      "rung3": null
+    },
+    "LOGO-l40s": {
+      "n_train_cells": 0,
+      "rung2": null,
+      "rung3": null
+    },
+    "LOMO-mistral": {
+      "n_train_cells": 0,
+      "rung2": null,
+      "rung3": null
+    },
+    "LOMO-phi": {
+      "n_train_cells": 0,
+      "rung2": null,
+      "rung3": null
+    },
+    "random-20%": {
+      "n_train_cells": 0,
+      "rung2": null,
+      "rung3": null
+    }
+  },
+  "note": "Fit on sealed-train cells only (analysis.fit.TrainSet). Rung 1 has no constants.",
+  "prior": {
+    "b_half": 2.0,
+    "mbu_max": 0.75,
+    "mfu_eff": 0.5,
+    "t_overhead_s": 2.5e-05
+  }
+}

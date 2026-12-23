@@ -20,6 +20,20 @@ MFU_EFF = 0.50  # achieved fraction of peak dense FLOP/s
 B_HALF = 2.0  # batch at which the BW ramp reaches half of MBU_MAX's headroom
 T_OVERHEAD_S = 25e-6  # fixed per-decode-step overhead (scheduler/kernel-launch), seconds
 
+
+@dataclass(frozen=True)
+class Constants:
+    """The fittable global constants. Defaults are the sealed priors above; M6 fits live in
+    data/derived/constants.json (analysis.fit), never in this file."""
+
+    mbu_max: float = MBU_MAX
+    mfu_eff: float = MFU_EFF
+    b_half: float = B_HALF
+    t_overhead_s: float = T_OVERHEAD_S
+
+
+PRIOR = Constants()
+
 # --- VRAM model ---
 GPU_MEM_UTIL = 0.90  # vLLM default gpu_memory_utilization
 ENGINE_OVERHEAD_GB = 2.0  # CUDA context + engine + activation slack
@@ -95,20 +109,20 @@ def _peak_flops(hw: Hardware, dtype: str) -> float:
     return hw.bf16_tflops * 1e12
 
 
-def _mbu_eff(rung: int, batch: int) -> float:
+def _mbu_eff(rung: int, batch: int, k: Constants) -> float:
     if rung == 1:
         return 1.0
     if rung == 2:
-        return MBU_MAX
-    return MBU_MAX * batch / (batch + B_HALF)
+        return k.mbu_max
+    return k.mbu_max * batch / (batch + k.b_half)
 
 
-def _mfu_eff(rung: int) -> float:
-    return 1.0 if rung == 1 else MFU_EFF
+def _mfu_eff(rung: int, k: Constants) -> float:
+    return 1.0 if rung == 1 else k.mfu_eff
 
 
-def _t_overhead(rung: int) -> float:
-    return T_OVERHEAD_S if rung == 3 else 0.0
+def _t_overhead(rung: int, k: Constants) -> float:
+    return k.t_overhead_s if rung == 3 else 0.0
 
 
 def predict(
@@ -120,6 +134,7 @@ def predict(
     seq_out: int,
     rung: int = 3,
     kv_dtype: str = "bf16",
+    k: Constants = PRIOR,
 ) -> Prediction:
     """Predict decode/composite throughput + prefill time for one sweep cell.
 
@@ -141,6 +156,8 @@ def predict(
     with t_prefill_amortized the serialized-work prefill time for the B prompts (the #15
     formula at batch B). decode_tok_s remains the pure-decode rate, mapping to
     engine-telemetry-extracted decode.
+
+    `k` = the rung-2/3 global constants (default: sealed priors; rung 1 ignores them).
     """
     model, hw = MODELS[model_key], HARDWARE[hw_key]
     if not supports(hw, dtype):
@@ -149,22 +166,22 @@ def predict(
     kv_pt = model.kv_bytes_per_token(DTYPE_BYTES[kv_dtype])
     s_ctx = seq_in + seq_out // 2  # mean context length during decode
 
-    bw = hw.mem_bw_gbs * 1e9 * _mbu_eff(rung, batch)
-    flops = _peak_flops(hw, dtype) * _mfu_eff(rung)
+    bw = hw.mem_bw_gbs * 1e9 * _mbu_eff(rung, batch, k)
+    flops = _peak_flops(hw, dtype) * _mfu_eff(rung, k)
 
     # --- decode ---
     bytes_step = _decode_weight_bytes(model, dtype) + batch * s_ctx * kv_pt
     t_mem = bytes_step / bw
     flops_step = 2 * model.n_params * batch + _attn_flops_step(model, batch, s_ctx)
     t_cmp = flops_step / flops
-    t_step = max(t_mem, t_cmp) + _t_overhead(rung)
+    t_step = max(t_mem, t_cmp) + _t_overhead(rung, k)
     decode_tok_s = batch / t_step
     bound = "memory" if t_mem >= t_cmp else "compute"
 
     # --- prefill roofline (#15): weight-read floor makes short prompts memory-bound ---
     pf_cmp = 2 * model.n_params * seq_in * batch / flops
     pf_mem = _weight_bytes(model, dtype) / bw
-    prefill_s = max(pf_cmp, pf_mem) + _t_overhead(rung)
+    prefill_s = max(pf_cmp, pf_mem) + _t_overhead(rung, k)
     ttft_s = prefill_s  # valid at C=1 only (see docstring)
 
     # --- composite closed-loop throughput (#3) ---

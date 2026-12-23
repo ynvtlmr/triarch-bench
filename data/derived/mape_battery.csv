@@ -1,0 +1,13 @@
+slice,metric,n_eval,mape_r1,mape_r2,mape_r3,n_bw,mape_bw,mape_r3_on_bw,r3_beats_r1,r3_beats_bw
+random-20%,tok_s,0,,,,0,,,n/a,n/a
+random-20%,tpot_ms,0,,,,0,,,n/a,n/a
+LOGO-a100,tok_s,0,,,,0,,,n/a,n/a
+LOGO-a100,tpot_ms,0,,,,0,,,n/a,n/a
+LOGO-h200,tok_s,0,,,,0,,,n/a,n/a
+LOGO-h200,tpot_ms,0,,,,0,,,n/a,n/a
+LOGO-l40s,tok_s,0,,,,0,,,n/a,n/a
+LOGO-l40s,tpot_ms,0,,,,0,,,n/a,n/a
+LOMO-phi,tok_s,0,,,,0,,,n/a,n/a
+LOMO-phi,tpot_ms,0,,,,0,,,n/a,n/a
+LOMO-mistral,tok_s,0,,,,0,,,n/a,n/a
+LOMO-mistral,tpot_ms,0,,,,0,,,n/a,n/a

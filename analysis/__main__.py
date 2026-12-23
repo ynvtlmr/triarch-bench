@@ -1,0 +1,143 @@
+"""`make analyze` / `make plots`: data/raw/*.csv -> data/derived/* (+ plots/*.png).
+
+Deterministic: sorted inputs, fixed fit starts, rounded constants, 6-significant-digit CSVs,
+no timestamps. `make repro` regenerates everything and diffs against the committed outputs.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import statistics
+from collections import Counter
+from dataclasses import asdict
+from pathlib import Path
+
+from predictor.model import PRIOR
+
+from . import tables
+from .data import load
+from .fit import HEADLINE, PARAMS, SLICES, constants_doc, run_slice, verdict
+
+
+def _fmt(v):
+    if isinstance(v, float):
+        return "" if math.isnan(v) else f"{v:.6g}"
+    return v
+
+
+def _pct(v: float) -> str:
+    return "-" if math.isnan(v) else f"{v:.1f}"
+
+
+def write_csv(path: Path, rows: list[dict]) -> None:
+    with path.open("w", newline="") as f:
+        if rows:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows({k: _fmt(v) for k, v in r.items()} for r in rows)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="python -m analysis")
+    p.add_argument("--raw", type=Path, default=Path("data/raw"))
+    p.add_argument("--manifest", type=Path, default=Path("data/manifest.csv"))
+    p.add_argument("--prices", type=Path, default=Path("data/prices.yaml"))
+    p.add_argument("--out", type=Path, default=Path("data/derived"))
+    p.add_argument("--plots", type=Path, default=Path("plots"))
+    p.add_argument("--no-plots", action="store_true")
+    a = p.parse_args(argv)
+    a.out.mkdir(parents=True, exist_ok=True)
+    out: list[str] = []
+
+    # --- data: validate, join manifest, median of trials; list everything that drops out ----
+    cells, issues = load(a.raw, a.manifest)
+    kinds = Counter(i.kind for i in issues)
+    out.append(
+        f"== data: {len(cells)} cells with >= 1 ok trial | issues {dict(sorted(kinds.items()))}"
+    )
+    for i in issues:
+        if i.kind != "missing":
+            out.append(
+                f"  {i.kind:<16}{'/'.join(map(str, i.key))} t{i.trial} [{i.source}] {i.cause}"
+            )
+    write_csv(
+        a.out / "cell_status.csv", [{**asdict(i), "key": "/".join(map(str, i.key))} for i in issues]
+    )
+    cvs = [c.trial_cv for c in cells if c.n_trials >= 2]
+    floor = (
+        f"{100 * statistics.median(cvs):.1f}% (median trial CV, {len(cvs)} cells)" if cvs else "n/a"
+    )
+    out.append(f"  noise floor: {floor}")
+
+    # --- M6: fit on train only, MAPE battery, verdict ----------------------------------------
+    results = {name: run_slice(name, cells) for name in SLICES}
+    (a.out / "constants.json").write_text(
+        json.dumps(constants_doc(results), indent=2, sort_keys=True) + "\n"
+    )
+    table = [t for r in results.values() for t in r.table]
+    write_csv(a.out / "mape_battery.csv", table)
+    write_csv(a.out / "residuals.csv", [row for r in results.values() for row in r.rows])
+    out.append("== M6 MAPE battery (%; bw columns over cells another GPU also measured)")
+    cols = ("r1", "r2", "r3", "n_bw", "bw", "r3@bw")
+    out.append(f"  {'slice':<14}{'metric':<9}{'n':>5}" + "".join(f"{c:>8}" for c in cols))
+    for t in table:
+        nums = "".join(f"{_pct(t[c]):>8}" for c in ("mape_r1", "mape_r2", "mape_r3"))
+        bw = "".join(f"{_pct(t[c]):>8}" for c in ("mape_bw", "mape_r3_on_bw"))
+        out.append(f"  {t['slice']:<14}{t['metric']:<9}{t['n_eval']:>5}{nums}{t['n_bw']:>8}{bw}")
+    fit_all = results["random-20%"]  # fits every train cell: the constants frozen for Tier-D
+    out.append(f"== constants: prior vs fitted on all train cells (n={fit_all.n_train})")
+    for rung, k in ((2, fit_all.k2), (3, fit_all.k3)):
+        for n in PARAMS[rung]:
+            got = (
+                "insufficient data"
+                if k is None
+                else f"{getattr(k, n):.4g} ({getattr(k, n) / getattr(PRIOR, n):.3g}x prior)"
+            )
+            out.append(f"  rung {rung} {n:<13} prior {getattr(PRIOR, n):<8.4g} fitted {got}")
+    out += [f"== {line}" for line in verdict(results)]
+    out.append(f"   headline slice = {HEADLINE}; thresholds from MILESTONES M6 / kill-pivot table")
+
+    # --- cost / energy tables + M7 -------------------------------------------------------------
+    prices = tables.load_prices(a.prices)
+    write_csv(a.out / "cells.csv", tables.cell_table(cells, prices))
+    best, lines = tables.best_gpu(cells, prices)
+    write_csv(a.out / "best_gpu.csv", best)
+    out += ["== best GPU per model (batch profile, best over C at S_in=512 S_out=128)", *lines]
+    rq2, lines = tables.rq2_crossover(cells, prices)
+    write_csv(a.out / "rq2_crossover.csv", rq2)
+    out += ["== RQ2 L40S tok/$ crossover (R > 1.5 = robust win across +-20% prices)", *lines]
+    rq4, lines = tables.rq4_energy_vs_cost(best, cells)
+    write_csv(a.out / "rq4_energy_vs_cost.csv", rq4)
+    out += ["== RQ4 energy winner vs cost winner", *lines]
+    fp8, lines = tables.fp8_decomposition(cells, fit_all.k3 or PRIOR)
+    write_csv(a.out / "fp8_decomposition.csv", fp8)
+    k_src = "fitted all-train" if fit_all.k3 else "prior (no fit yet)"
+    out += [f"== FP8 vs BF16 decomposition (rung-3 constants: {k_src})", *lines]
+
+    if not a.no_plots:
+        from . import plots
+
+        a.plots.mkdir(parents=True, exist_ok=True)
+        plots.mape_battery(table, a.plots / "mape_battery.png")
+        plots.pred_vs_measured(
+            [row for r in results.values() for row in r.rows], a.plots / "pred_vs_measured.png"
+        )
+        for name, label in (
+            ("tok_s", "output tok/s"),
+            ("tok_per_usd", "tokens per $"),
+            ("tok_per_j", "tokens per J"),
+        ):
+            plots.metric_vs_concurrency(cells, prices, name, label, a.plots / f"{name}.png")
+        plots.rq2_breakeven(rq2, a.plots / "rq2_breakeven.png")
+
+    text = "\n".join(out) + "\n"
+    (a.out / "summary.txt").write_text(text)
+    print(text, end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

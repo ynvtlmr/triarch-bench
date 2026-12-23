@@ -1,0 +1,157 @@
+"""M6 analysis tests on synthetic rows with planted constants (never touches data/raw)."""
+
+import csv
+import dataclasses
+from pathlib import Path
+
+import pytest
+from synthetic import TRUE, make_row, manifest_cells, write, write_raw
+
+from analysis import tables
+from analysis.__main__ import main
+from analysis.data import load
+from analysis.fit import SLICES, SliceResult, TrainSet, fit, train_set, verdict
+from predictor.manifest import write_manifest
+from predictor.specs import HARDWARE
+
+MANIFEST = Path("data/manifest.csv")
+
+
+@pytest.fixture(scope="session")
+def cells(tmp_path_factory):
+    raw = tmp_path_factory.mktemp("raw")
+    write_raw(raw, MANIFEST)
+    cells, issues = load(raw, MANIFEST)
+    assert issues == []
+    return cells
+
+
+@pytest.fixture(scope="session")
+def fits(cells):
+    return {name: fit(train_set(cells, fold), 3) for name, (fold, _) in SLICES.items()}
+
+
+def test_planted_constants_recovered(fits):
+    for name, k in fits.items():
+        assert k is not None
+        for f in dataclasses.fields(TRUE):
+            assert getattr(k, f.name) == pytest.approx(getattr(TRUE, f.name), rel=0.03), name
+
+
+def test_fit_refuses_held_out_cells(cells):
+    held = next(c for c in cells if c.split == "holdout")
+    with pytest.raises(ValueError, match="held-out"):
+        TrainSet((held,))
+    with pytest.raises(TypeError):
+        fit(tuple(cells), 3)  # ty: ignore[invalid-argument-type]
+    assert all(c.split == "train" for c in train_set(cells, lambda c: True).cells)
+
+
+def test_held_out_measurements_cannot_move_any_fit(cells, fits):
+    """Poison every held-out cell (x50): no slice's constants change. Poisoning L40S train cells
+    leaves the LOGO-l40s fit alone but moves the all-train fit (the poison has teeth)."""
+    held = [
+        dataclasses.replace(c, output_tok_s=c.output_tok_s * 50) if c.split == "holdout" else c
+        for c in cells
+    ]
+    for name, (fold, _) in SLICES.items():
+        assert fit(train_set(held, fold), 3) == fits[name], name
+    l40s = [
+        dataclasses.replace(c, output_tok_s=c.output_tok_s * 50) if c.hw == "l40s" else c
+        for c in cells
+    ]
+    assert fit(train_set(l40s, SLICES["LOGO-l40s"][0]), 3) == fits["LOGO-l40s"]
+    assert fit(train_set(l40s, SLICES["random-20%"][0]), 3) != fits["random-20%"]
+
+
+def _result(name: str, mape_r3: float, beats: str = "True") -> SliceResult:
+    row = {"slice": name, "metric": "tok_s", "n_eval": 10, "mape_r3": mape_r3}
+    row |= {"r3_beats_r1": beats, "r3_beats_bw": beats}
+    return SliceResult(name, 10, TRUE, TRUE, [], [row])
+
+
+@pytest.mark.parametrize(
+    ("mape", "word"), [(9.0, "GO"), (15.0, "PIVOT"), (25.0, "PIVOT"), (25.1, "ERROR DECOMPOSITION")]
+)
+def test_verdict_thresholds(mape, word):
+    lines = verdict(
+        {"LOGO-l40s": _result("LOGO-l40s", mape), "LOMO-phi": _result("LOMO-phi", 1.0, "False")}
+    )
+    assert f"-> {word}" in lines[0]
+    assert "NO | fails: LOMO-phi" in lines[1]
+
+
+def _small_raw(raw: Path) -> None:
+    """Two models' rows plus one row or note per drop-out path the pipeline must list."""
+    picked = [c for c in manifest_cells(MANIFEST) if c["model"] in ("qwen3-0.6b", "qwen3-8b")]
+    for cell in picked:
+        for t in (1, 2, 3):
+            if (cell["model"], cell["hw"], cell["concurrency"], t) != ("qwen3-8b", "l40s", "1", 3):
+                write(make_row(cell, t), raw)
+    thrash = next(c for c in picked if c["hw"] == "h200")
+    write(make_row(thrash, 4, preemptions=2), raw)  # status kv-thrash, valid row
+    bad = make_row(picked[0], 5) | {"image_digest": "", "concurrency": "abc"}
+    with (raw / "corrupt.csv").open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(bad))
+        w.writeheader()
+        w.writerow(bad)
+    write(make_row(picked[0] | {"concurrency": "3"}, 1), raw)  # not a sealed cell
+    (raw / "annotations.tsv").write_text(
+        "2026-12-22T00:00:00Z\tqwen3-8b_l40s_bf16_c1_i512_o128_t3\tnode\t1\trc=1 server died\n"
+    )
+
+
+def test_pipeline_lists_every_drop_and_writes_outputs(tmp_path):
+    raw, out, plots = tmp_path / "raw", tmp_path / "derived", tmp_path / "plots"
+    raw.mkdir()
+    _small_raw(raw)
+    assert main(["--raw", str(raw), "--out", str(out), "--plots", str(plots)]) == 0
+    with (out / "cell_status.csv").open(newline="") as f:
+        kinds = {r["kind"]: r["cause"] for r in csv.DictReader(f)}
+    assert kinds["annotated"].startswith("kv-thrash")
+    assert "image_digest" in kinds["invalid"]
+    assert kinds["not-in-manifest"] == "no sealed cell"
+    assert kinds["failed"] == "rc=1 server died"
+    assert kinds["missing"] == "no ok row yet"
+    summary = (out / "summary.txt").read_text()
+    assert "M6 VERDICT: LOGO-l40s rung-3 MAPE" in summary
+    assert "a100 500 W (datasheet 400 W)" in summary  # A1 enforced limit from .env.md
+    assert "FP8 vs BF16" in summary and "qwen3-8b l40s: median speedup" in summary
+    names = {p.name for p in plots.iterdir()}
+    assert names == {
+        "mape_battery.png",
+        "pred_vs_measured.png",
+        "tok_s.png",
+        "tok_per_usd.png",
+        "tok_per_j.png",
+        "rq2_breakeven.png",
+    }
+
+    out2, plots2 = tmp_path / "derived2", tmp_path / "plots2"
+    main(["--raw", str(raw), "--out", str(out2), "--plots", str(plots2)])
+    for a, b in ((out, out2), (plots, plots2)):
+        for p in sorted(a.iterdir()):
+            assert p.read_bytes() == (b / p.name).read_bytes(), f"{p.name} differs across reruns"
+
+
+def test_empty_raw_degrades_to_insufficient_data(tmp_path):
+    (tmp_path / "raw").mkdir()
+    assert main(["--raw", str(tmp_path / "raw"), "--out", str(tmp_path / "d"), "--no-plots"]) == 0
+    summary = (tmp_path / "d" / "summary.txt").read_text()
+    assert "M6 VERDICT: INSUFFICIENT DATA" in summary
+    assert summary.count("insufficient data:") >= 4  # best GPU, RQ2, RQ4, FP8
+
+
+def test_prices_median_of_quotes(tmp_path):
+    prices = tables.load_prices(Path("data/prices.yaml"))
+    assert {g: prices[g] for g in HARDWARE} == {g: h.price_hr for g, h in HARDWARE.items()}
+    bad = tmp_path / "p.yaml"
+    bad.write_text("gpus: {l40s: {median_usd_hr: 1.0, observed: [{usd_hr: 0.79}, {usd_hr: 1.25}]}}")
+    with pytest.raises(ValueError, match="median"):
+        tables.load_prices(bad)
+
+
+def test_sealed_manifest_unchanged_by_predictor_refactor(tmp_path):
+    """The prior constants feed the sealed pred_* columns: regenerating must be byte-identical."""
+    write_manifest(str(tmp_path / "m.csv"))
+    assert (tmp_path / "m.csv").read_bytes() == MANIFEST.read_bytes()

@@ -1,0 +1,35 @@
+== data: 0 cells with >= 1 ok trial | issues {'missing': 677}
+  noise floor: n/a
+== M6 MAPE battery (%; bw columns over cells another GPU also measured)
+  slice         metric       n      r1      r2      r3    n_bw      bw   r3@bw
+  random-20%    tok_s        0       -       -       -       0       -       -
+  random-20%    tpot_ms      0       -       -       -       0       -       -
+  LOGO-a100     tok_s        0       -       -       -       0       -       -
+  LOGO-a100     tpot_ms      0       -       -       -       0       -       -
+  LOGO-h200     tok_s        0       -       -       -       0       -       -
+  LOGO-h200     tpot_ms      0       -       -       -       0       -       -
+  LOGO-l40s     tok_s        0       -       -       -       0       -       -
+  LOGO-l40s     tpot_ms      0       -       -       -       0       -       -
+  LOMO-phi      tok_s        0       -       -       -       0       -       -
+  LOMO-phi      tpot_ms      0       -       -       -       0       -       -
+  LOMO-mistral  tok_s        0       -       -       -       0       -       -
+  LOMO-mistral  tpot_ms      0       -       -       -       0       -       -
+== constants: prior vs fitted on all train cells (n=0)
+  rung 2 mbu_max       prior 0.75     fitted insufficient data
+  rung 2 mfu_eff       prior 0.5      fitted insufficient data
+  rung 3 mbu_max       prior 0.75     fitted insufficient data
+  rung 3 mfu_eff       prior 0.5      fitted insufficient data
+  rung 3 b_half        prior 2        fitted insufficient data
+  rung 3 t_overhead_s  prior 2.5e-05  fitted insufficient data
+== M6 VERDICT: INSUFFICIENT DATA (LOGO-l40s needs a rung-3 fit and L40S cells)
+== rung 3 beats rung 1 AND BW-ratio baseline on every slice: PENDING | insufficient data: random-20%, LOGO-a100, LOGO-h200, LOGO-l40s, LOMO-phi, LOMO-mistral
+   headline slice = LOGO-l40s; thresholds from MILESTONES M6 / kill-pivot table
+== best GPU per model (batch profile, best over C at S_in=512 S_out=128)
+  insufficient data: no cells at the reference workload S_in=512, S_out=128
+== RQ2 L40S tok/$ crossover (R > 1.5 = robust win across +-20% prices)
+  insufficient data: no cell measured on both L40S and A100/H200
+== RQ4 energy winner vs cost winner
+  insufficient data: no model has both winners on >= 2 GPUs
+  enforced power limits (from .env.md): a100 not recorded (datasheet 400 W), h200 not recorded (datasheet 700 W), l40s not recorded (datasheet 350 W)
+== FP8 vs BF16 decomposition (rung-3 constants: prior (no fit yet))
+  insufficient data: no FP8 cell with its matched BF16 cell
