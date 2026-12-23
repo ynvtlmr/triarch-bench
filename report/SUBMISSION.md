@@ -40,13 +40,13 @@ checked; the fields below are the ones those pages and the template name.
 | Keywords | LLM inference; GPU benchmarking; roofline model; performance prediction; leave-one-GPU-out validation; pre-registration; energy efficiency; memory bandwidth; vLLM | Drafted from the paper. The template asks for 3 to 10. Must also go on the paper's first page. |
 | Author | Yaniv Talmor | From the paper. |
 | Affiliation | Independent researcher | Confirmed by the author: no institutional affiliation. |
-| Country | [AUTHOR TO CONFIRM] | The form may ask for it; it is not in the repository. |
+| Country | Canada | Confirmed by the author. The paper's affiliation line reads "Independent researcher, Vancouver, Canada". |
 | Email | ynvtlmr@gmail.com | From the paper. The instructions prefer an institutional email "where possible", or one used on earlier papers. |
 | ORCID | [AUTHOR TO CONFIRM] | Encouraged, not required. None is in the repository. `report/VENUE.md` recommends adding one because the screening checks that authors are genuine scholars. |
 | Corresponding author | Yaniv Talmor, ynvtlmr@gmail.com | Single author. |
 | Author contributions | Optional for a single author. If wanted: "Conceptualization, methodology, software, investigation, formal analysis, writing: Y.T." | The template requires this paragraph only for several authors. |
-| Funding | [AUTHOR TO CONFIRM] whether there was any funding. If none: "This research received no external funding." | Compute came from Northeastern University's Explorer cluster, which the acknowledgment credits. |
-| Conflicts of interest | [AUTHOR TO CONFIRM] Suggested: "The author declares no conflicts of interest." | Required section, just before the references. Only the author can declare interests, for example employment by or holdings in a GPU vendor or cloud provider. |
+| Funding | "This research received no external funding." Confirmed by the author; in the paper. | Compute came from Northeastern University's Explorer cluster, which the acknowledgment credits. |
+| Conflicts of interest | "The author declares no conflicts of interest." Confirmed by the author; in the paper. | Required section, just before the references. Only the author can declare interests, for example employment by or holdings in a GPU vendor or cloud provider. |
 | Data availability statement | See "Data availability statement" below. | Drafted from the repository; the DOI and commit are `[AT RELEASE]`. |
 | Use of AI | "The author designed the study. Claude, an AI model by Anthropic, was used to write and review analysis and benchmark code and to draft text, under the author's direction and review." | Confirmed by the author. Already in the paper's Methodology section, subsection "Use of AI tools", which is where the instructions require it. |
 | Acknowledgments | "This work was completed in part using the Explorer Cluster, supported by Northeastern University's Research Computing team." | Confirmed by the author; Northeastern Research Computing's requested wording. Already in the paper. |
@@ -109,7 +109,7 @@ Preprints.org screens every submission, usually within 24 hours on working days.
 
 It discourages posting the same paper on several preprint servers, so do not also post it on
 Research Square or TechRxiv. If a journal submission is planned, check that journal's preprint
-policy first: [AUTHOR TO CONFIRM] whether the paper is or will be under review at a journal.
+policy first. The author confirmed it is submitted to Preprints.org only, with no journal submission.
 
 ## Steps to submit
 
@@ -122,8 +122,8 @@ policy first: [AUTHOR TO CONFIRM] whether the paper is or will be under review a
    ```
    Check that the claims block in `README.md` and `report/RELEASE_NOTES.md` now starts with
    "Final:".
-3. Add the missing sections to `report/paper.md` (keywords, Funding, Data Availability, Conflicts of
-   Interest) and fill the "Data commit" slot. Rebuild with `make paper`.
+3. Fill the release slot in the paper's Data availability section (keywords, Funding and Conflicts
+   of interest are already in `report/paper.md`). Rebuild with `make paper`.
 4. Review `report/paper.pdf` and `report/paper.docx`, and the release notes. Fill the
    `[AT RELEASE]` slots in `report/RELEASE_NOTES.md` that are known by now.
 5. Commit, push, and switch on the Zenodo GitHub integration for `ynvtlmr/triarch-bench`
@@ -143,9 +143,5 @@ policy first: [AUTHOR TO CONFIRM] whether the paper is or will be under review a
 
 ## Items for the author
 
-- [AUTHOR TO CONFIRM] Country for the author record.
 - [AUTHOR TO CONFIRM] ORCID iD, in the form, the note to the editors and, if wanted, `CITATION.cff`
   and `.zenodo.json`.
-- [AUTHOR TO CONFIRM] Funding: whether there was any funding beyond Explorer cluster access.
-- [AUTHOR TO CONFIRM] Conflicts of interest statement.
-- [AUTHOR TO CONFIRM] Whether the paper is or will be under review at a journal.
