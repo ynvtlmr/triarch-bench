@@ -40,8 +40,8 @@ Tier-D (DESIGN §6). --tier-d submits only the RTX A6000 confirmation sessions (
 trials 1-3, `sharing`, 1 h) and refuses to run unless data/tier_d/predictions.csv (make
 freeze-tier-d) is committed and unmodified, so the predictions exist before any A6000 row. Those
 sessions read build/tier_d.csv: the sealed Tier-D rows with the frozen rung-3 prediction and trial
-duration filled in. run_session.sh's driver-lock prologue refuses every A6000 node while
-drivers.lock says a6000=UNPROBED.
+duration filled in. run_session.sh's driver-lock prologue holds A6000 nodes to the drivers.lock
+a6000 value (570.86.15, probed on d4056 2026-12-23).
 
 Dry-run by default (prints the sbatch lines; with TRIARCH_* env set they are copy-pasteable —
 unset env leaves quoted `$VAR` placeholders that will NOT expand if pasted). --submit to sbatch.

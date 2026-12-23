@@ -33,6 +33,7 @@ Bandwidth ratios driving RQ1: H200/A100 = **2.35×**, H200/L40S = **5.56×**, A1
 | A100-80GB | `gpu`/`gpu-short` partitions, 8h/2h caps, pin via `--constraint=a100@80g` (nodes d1028/d1029) | 2026-07-02 |
 | A100-80GB venue (amendment A1) | `gpu` + `--constraint=a100@80g`; d1029 = SXM4-80GB, driver 570.86.15, enforced power limit 500 W (datasheet 400 W), STREAM 1733.9 GB/s (85.0% of spec). Sharing DGX nodes: 5 of 6 DOWN; sharing A100 requests land on PCIe 80GB (545.23.08, 300 W) → excluded by lock | 2026-12-22 |
 | H200 / L40S re-probe | H200 d4054 570.86.15, STREAM 4207.5 GB/s (87.7%); L40S d4051 570.86.15, 652.5 GB/s (75.5%); CUDA 12.9 visible in image; energy counter monotone; ECC on | 2026-12-22 |
+| RTX A6000 (Tier-D) | `sharing` + `--gres=gpu:a6000:1`; d4056 = RTX A6000 48 GB, driver 570.86.15, power limit 300 W (default 300 W), ECC disabled, max SM clock 2100 MHz; in the pinned image torch 2.11.0+cu129 sees compute capability 8.6 and vLLM is 0.24.0. d3232 (8 GPUs) not probed; d3168 down | 2026-12-23 |
 | H200 | `gpu`/`gpu-short`, 8h/2h, 4 nodes × 8 | 2026-07-02 |
 | L40S | **`sharing` only, 1h cap, QoS=lowpriority (preemptible), OverSubscribe=NO (exclusive GPU)** | 2026-07-02 |
 | Driver / CUDA ceiling | **570.86.15 → CUDA 12.8** (H200 d4053 + L40S both confirmed; A100 probe pending node return) | 2026-07-02/03 |
