@@ -195,8 +195,10 @@ def validate_csv(
 
 
 def discarded_tries(raw_dir: str | Path, cell_id: str) -> list[Path]:
-    """The kept anomaly-discarded tries of one cell-trial, oldest first."""
-    return sorted(Path(raw_dir, "discarded").glob(f"{cell_id}.try*.csv"))
+    """The kept anomaly-discarded tries of one cell-trial (<cell_id>.try<N>.csv, not the
+    .trace.csv sidecars), oldest first."""
+    tries = Path(raw_dir, "discarded").glob(f"{cell_id}.try*.csv")
+    return sorted(p for p in tries if p.stem.rpartition(".try")[2].isdigit())
 
 
 def cell_done(raw_dir: str | Path, marker_dir: str | Path, cell_id: str) -> str | None:

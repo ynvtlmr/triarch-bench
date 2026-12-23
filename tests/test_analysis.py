@@ -100,6 +100,9 @@ def _small_raw(raw: Path) -> None:
         row = make_row(hot, t) | discard
         for i in range(1, n + 1):
             run_cell.write_row(row, raw / "discarded" / f"{cell_id(row)}.try{i}.csv", None, 350.0)
+    trace = "t_s,power_w,sm_clock_mhz,throttle_reasons,gpu_temp_c\n0.000,300.0,2520.0,0,60.0\n"
+    for side in (f"{cell_id(make_row(hot, 1))}.trace.csv", "discarded/x.try1.trace.csv"):
+        (raw / side).write_text(trace)  # 100 ms NVML sidecars, not rows
     thrash = next(c for c in picked if c["hw"] == "h200")
     write(make_row(thrash, 4, preemptions=2), raw)  # status kv-thrash, valid row
     bad = make_row(picked[0], 5) | {"image_digest": "", "concurrency": "abc"}
@@ -125,6 +128,7 @@ def test_pipeline_lists_every_drop_and_writes_outputs(tmp_path):
         causes[r["kind"]].add(r["cause"])
     assert {c.split(":")[0] for c in causes["annotated"]} == {"kv-thrash"}
     assert any("image_digest" in c for c in causes["invalid"])
+    assert {r["source"].split(":")[0] for r in status if r["kind"] == "invalid"} == {"corrupt.csv"}
     assert causes["not-in-manifest"] == {"no sealed cell"}
     assert causes["failed"] == {"rc=1 server died", "anomaly-discarded on 3 tries, not re-run"}
     assert causes["missing"] == {"no ok row yet"}

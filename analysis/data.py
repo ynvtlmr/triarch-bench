@@ -111,7 +111,8 @@ def load(raw_dir: Path, manifest_path: Path, trials: int = 3) -> tuple[list[Cell
     ok: dict[Key, list[tuple[dict, float | None]]] = defaultdict(list)
     caused: set[tuple[Key, str]] = set()  # cell-trials whose kept row names why it is not ok
     tries: Counter[tuple[Key, str]] = Counter()
-    for path in sorted(raw_dir.glob("*.csv")) + sorted(raw_dir.glob("discarded/*.csv")):
+    rows = sorted(raw_dir.glob("*.csv")) + sorted(raw_dir.glob("discarded/*.csv"))
+    for path in (p for p in rows if not p.name.endswith(".trace.csv")):  # 100 ms NVML sidecars
         name = path.relative_to(raw_dir).as_posix()
         limit = env_power_limit(path)
         tdp = {k: max(h.tdp_w, limit or A1_ENFORCED_W.get(k, 0.0)) for k, h in HARDWARE.items()}

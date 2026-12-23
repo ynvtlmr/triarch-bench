@@ -3,28 +3,40 @@
 import argparse
 import csv
 import dataclasses
+import math
+from collections.abc import Callable
 
 import pytest
 
 from bench import run_cell
-from bench.nvml import PowerTrace
+from bench.nvml import TRACE_COLUMNS, PowerTrace, _slope, median_slope_c_min
 from bench.schema import COLUMNS, cell_done, row_hash, validate_row
 from bench.telemetry import MetricsDelta, delta, parse_prom
 
 
 class FakeNvml:
-    def __init__(self, throttle: int = 0) -> None:
+    def __init__(
+        self,
+        throttle: int = 0,
+        temp: Callable[[], float] = lambda: 60.0,
+        power: Callable[[], float] = lambda: 300.0,
+    ) -> None:
         self.mj = 1_000_000.0
         self.throttle = throttle
+        self.temp = temp
+        self.power = power
 
     def power_w(self) -> float:
-        return 300.0
+        return self.power()
 
     def sm_clock_mhz(self) -> float:
         return 1980.0
 
     def throttle_reasons(self) -> int:
         return self.throttle
+
+    def gpu_temp_c(self) -> float:
+        return self.temp()
 
     def total_energy_mj(self) -> float | None:
         self.mj += 1_500_000.0
@@ -42,11 +54,11 @@ class Clock:
         self.t += s
 
 
-def _stats(throttle: int = 0):
+def _stats(throttle: int = 0, temp: Callable[[float], float] = lambda t: 60.0, seconds=7.0):
     clock = Clock()
-    trace = PowerTrace(FakeNvml(throttle), clock.now)
+    trace = PowerTrace(FakeNvml(throttle, lambda: float(round(temp(clock.t)))), clock.now)
     trace.start()
-    for _ in range(70):
+    for _ in range(round(seconds * 10)):
         trace.sample()
         clock.sleep(0.1)
     trace.stop()
@@ -86,10 +98,10 @@ TEL = MetricsDelta(
 
 
 def _row(**overrides):
-    kw = {"stats": _stats(), "converged": True, "tel": TEL, "res": RES}
+    kw = {"stats": _stats(), "converged": True, "tel": TEL, "res": RES, "warmup_note": ""}
     kw.update(overrides)
     return run_cell.build_row(
-        ARGS, FP, kw["res"], kw["stats"], 80.0, kw["converged"], 35.0, kw["tel"]
+        ARGS, FP, kw["res"], kw["stats"], 80.0, kw["converged"], 35.0, kw["tel"], kw["warmup_note"]
     )
 
 
@@ -109,6 +121,8 @@ def test_build_row_complete_valid_ok():
     assert row["energy_j"] == pytest.approx(1500.0)  # counter delta, not trapezoid
     assert row["mem_gb_alloc"] == 64.0
     assert row["mean_running_batch"] == pytest.approx(15.8)
+    noted = _row(warmup_note="warmup 30/120 s ended by tok/s CV")
+    assert noted["status"] == "ok" and noted["anomaly_note"] == "warmup 30/120 s ended by tok/s CV"
 
 
 def test_running_batch_is_a_time_average_from_the_inference_time_counter():
@@ -131,8 +145,54 @@ def test_status_annotations():
     assert "throttle reasons 0x40" in hot["anomaly_note"]
     assert "warmup" in hot["anomaly_note"]
     assert _row(converged=False)["status"] == "warmup-not-converged"
-    for r in (thrash, hot):
+    warming = _row(stats=_stats(temp=lambda t: 60 + 4 * t / 60, seconds=45))  # 4 C/min
+    assert warming["status"] == "anomaly-discarded"
+    assert "GPU temperature slope +4." in warming["anomaly_note"]
+    for r in (thrash, hot, warming):
         assert validate_row(r, tdp_w=700.0) == []
+
+
+def test_one_sensor_tick_mid_window_is_not_a_temperature_slope():
+    """NVML reads whole degC: a single 1 C step half way through the shortest (45 s) window fits
+    as 2.0 C/min, under the 3 C/min bar (amendment A4)."""
+    stats = _stats(temp=lambda t: 60 + (t >= 22.5), seconds=45)
+    assert stats.temp_slope_c_min == pytest.approx(2.0, abs=0.05)
+    assert _row(stats=stats)["status"] == "ok"
+
+
+def test_one_second_medians_absorb_spikes_shorter_than_half_a_second():
+    """A5: 0.4 s +30 C sensor spikes every 5 s in the second half of a flat 45 s window tilt a
+    raw least-squares fit past the 3 C/min bar; the 1 s medians stay flat."""
+    t = [i / 10 for i in range(450)]
+    temp = [60.0 + 30 * (i >= 225 and i % 50 < 4) for i in range(450)]
+    assert 60 * _slope(t, temp) > 3.0
+    assert median_slope_c_min(t, temp) == 0.0
+    t_end, spiked_end = [i / 10 for i in range(453)], [60.0] * 450 + [90.0] * 3
+    assert median_slope_c_min(t_end, spiked_end) == 0.0  # a partial last second is dropped
+    ramp = [float(round(60 + 4 * x / 60)) for x in t]  # a real 4 C/min rise survives the medians
+    assert median_slope_c_min(t, ramp) == pytest.approx(4.0, abs=0.3)
+
+
+def test_trace_stats_use_the_window_and_csv_keeps_the_padding():
+    clock = Clock()
+    in_window = [False]
+    nv = FakeNvml(power=lambda: 300.0 if in_window[0] else 100.0, temp=lambda: 55.0)
+    trace = PowerTrace(nv, clock.now)
+    for i in range(200):  # 20 s at 100 ms; the window runs 5 s..15 s
+        if i == 50:
+            in_window[0] = True
+            trace.start()
+        if i == 150:
+            trace.stop()
+        trace.sample()  # a sample at a boundary instant belongs to the window
+        in_window[0] = 50 <= i < 150
+        clock.sleep(0.1)
+    assert trace.stats().mean_power_w == 300.0
+    rows = list(csv.DictReader(trace.csv_text().splitlines()))
+    assert tuple(rows[0]) == TRACE_COLUMNS
+    assert float(rows[0]["t_s"]) == pytest.approx(-3.0, abs=0.11)
+    assert float(rows[-1]["t_s"]) == pytest.approx(13.0, abs=0.11)
+    assert {r["gpu_temp_c"] for r in rows} == {"55.0"}
 
 
 def test_write_row_atomic_with_hash_marker(tmp_path):
@@ -192,7 +252,8 @@ def test_discarded_tries_keep_evidence_without_marker(tmp_path, monkeypatch, cap
     hot = _row(stats=_stats(throttle=0x40))
 
     def measure(a):
-        a.row.with_name("c.bench.json").write_text("{}")
+        for ext in (".bench.json", ".trace.csv"):
+            a.row.with_name("c" + ext).write_text("x")
         return hot, FP
 
     monkeypatch.setattr(run_cell, "measure", measure)
@@ -201,7 +262,7 @@ def test_discarded_tries_keep_evidence_without_marker(tmp_path, monkeypatch, cap
         assert run_cell.main(_cli(row_p, mark_p)) == 0
         assert not row_p.exists() and not mark_p.exists()
     assert sorted(p.name for p in (tmp_path / "discarded").iterdir()) == [
-        f"c.try{n}.{ext}" for n in (1, 2, 3) for ext in ("bench.json", "csv", "env.md")
+        f"c.try{n}.{ext}" for n in (1, 2, 3) for ext in ("bench.json", "csv", "env.md", "trace.csv")
     ]
     assert capsys.readouterr().out.splitlines()[-1].startswith("anomaly-discarded try 3/3 (final")
     assert cell_done(tmp_path, tmp_path, "c") == "final"
@@ -214,8 +275,49 @@ def test_discarded_tries_keep_evidence_without_marker(tmp_path, monkeypatch, cap
 
 def test_warmup_converges_after_six_flat_buckets():
     clock = Clock()
-    ok, warm_s, tok_s = run_cell.warmup(lambda: 1000.0 * clock.t, now=clock.now, sleep=clock.sleep)
+    ok, warm_s, tok_s, note = run_cell.warmup(
+        lambda: 1000.0 * clock.t, lambda since: 0.0, now=clock.now, sleep=clock.sleep
+    )
     assert ok and warm_s == 30.0 and tok_s == pytest.approx(1000.0)
+    assert note.startswith("warmup 30/120 s ended by tok/s CV (")
+
+
+def _heating_warmup(cap_s: float):
+    """Steady tok/s on a GPU heating toward 80 C with a 60 s time constant (40 C/min at t=0), the
+    trace sampled every 100 ms of fake time, as measure() runs it."""
+    clock = Clock()
+    trace = PowerTrace(
+        FakeNvml(temp=lambda: float(round(80 - 40 * math.exp(-clock.t / 60)))), clock.now
+    )
+
+    def sleep(s: float) -> None:
+        start = clock.t
+        for k in range(1, round(s * 10) + 1):
+            trace.sample()
+            clock.t = start + k / 10  # no float drift past the cap
+
+    return run_cell.warmup(
+        lambda: 1000.0 * clock.t,
+        lambda since: trace.temp_slope(since, math.inf),
+        now=clock.now,
+        sleep=sleep,
+        cap_s=cap_s,
+    )
+
+
+def test_warmup_waits_for_the_trailing_30s_temperature_slope():
+    """A5: tok/s settles at 30 s, but warmup runs on until the trailing-30 s slope is <= 3 C/min
+    (the true slope crosses 3 C/min at 155 s); the first cell's 300 s cap allows it."""
+    ok, warm_s, _, note = _heating_warmup(run_cell.FIRST_CELL_WARMUP_CAP_S)
+    assert ok and 155 <= warm_s < 200
+    assert note.startswith(f"warmup {warm_s:.0f}/300 s ended by temperature slope (")
+
+
+def test_warmup_at_the_120s_cap_with_only_heat_unmet_proceeds_converged():
+    """A5: at the cap the tok/s rule alone decides convergence; the in-window check judges heat."""
+    ok, warm_s, _, note = _heating_warmup(run_cell.WARMUP_CAP_S)
+    assert ok and warm_s == pytest.approx(120.0)
+    assert note.startswith("warmup 120/120 s ended by the cap (")
 
 
 def test_warmup_caps_at_120s_when_noisy():
@@ -226,8 +328,17 @@ def test_warmup_caps_at_120s_when_noisy():
         total[0] += 5 * (500 if int(clock.t / 5) % 2 else 1500)
         return total[0]
 
-    ok, warm_s, _ = run_cell.warmup(gen, now=clock.now, sleep=clock.sleep)
-    assert not ok and warm_s == 120.0
+    ok, warm_s, _, note = run_cell.warmup(gen, lambda since: 0.0, now=clock.now, sleep=clock.sleep)
+    assert not ok and warm_s == 120.0 and "ended by the cap" in note
+    assert _row(converged=False, warmup_note=note)["status"] == "warmup-not-converged"
+
+
+def test_first_cell_flag_reaches_measure(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(run_cell, "measure", lambda a: (seen.append(a.first_cell), (_row(), FP))[1])
+    run_cell.main([*_cli(tmp_path / "a.csv", tmp_path / "a.done"), "--first-cell"])
+    run_cell.main(_cli(tmp_path / "b.csv", tmp_path / "b.done"))
+    assert seen == [True, False]
 
 
 def test_num_prompts_whole_waves():

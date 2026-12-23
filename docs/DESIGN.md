@@ -43,7 +43,13 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
 ## 4. Window / trials / noise (#14)
 
 - **Warmup:** discard until rolling output-tok/s CV < 5% over trailing 6×5 s buckets; 120 s cap
-  (`warmup-not-converged` annotation if hit).
+  (`warmup-not-converged` annotation if hit). Amendment A5 adds a thermal condition: warmup also
+  waits until the GPU temperature slope over the trailing 30 s is ≤ 1.5 °C/min, half the in-window
+  bar below, so the window does not open while the GPU still heats near the limit. The first cell a server session measures starts from a cold GPU and gets a 300 s cap,
+  also when done cells were skipped before it; every other cell keeps 120 s. At the cap the tok/s
+  rule alone decides `warmup-not-converged`; if only the thermal condition is unmet, the window
+  runs and the in-window check decides. Every row's `anomaly_note` ends with the warmup length,
+  its cap and the rule that ended it.
 - **Steady window:** C ≥ 8 → run to M ≥ 100 post-warmup completions (min 45 s). C ≤ 4 → fixed 240 s
   window, report achieved M.
 - **Trial = fresh server launch.** 3 trials/cell, on ≥ 2 distinct nodes where scheduling allows;
@@ -51,13 +57,30 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
 - **Sentinel:** one daily Qwen3-8B baseline cell per GPU through M5; dispersion published beside the
   MAPE table ("MAPE X% vs noise floor Y%"); sentinel spread > 5% → +2 trials on affected cells.
 - Clock/thermal invariants on the D11 trace: SM clock CV ≤ 3%, no rising temperature slope in-window.
+  Amendment A4 sets the slope bar before any trace data exists: the least-squares GPU temperature
+  slope over the window must not exceed **3 °C/min**, else the try is
+  `anomaly-discarded` like a clock breach. NVML reads whole °C, and one 1 °C sensor step fits as a
+  slope of up to 1.5/T °C/s, which is 2 °C/min over the 45 s minimum window, so a lower bar would
+  discard a GPU that merely crossed one sensor tick. A GPU that heats with a first-order time
+  constant τ still has slope × τ to rise; at an assumed τ ≈ 2 min, 3 °C/min leaves about 6 °C of
+  heating to come inside or after the window.
+  Amendment A5 fits the slope, in the window and in warmup, to the median of each complete second
+  of 100 ms samples rather than to the raw samples, so brief sensor spikes count less. Why A5: the
+  rule exists to measure at thermal equilibrium (PLAN_REVIEW #14: fast cells finish before thermal
+  equilibrium), and under A4 alone a cell that starts on a cold GPU is discarded on every try. On
+  the off-study RTX 4090, both tries of the first cell after a server boot measured +3.5 and
+  +3.6 °C/min after the 30 s minimum warmup, and the trace showed 0.5 s readings 5 to 8 °C above
+  baseline about every 5 s. A5 was decided before any study cell ran under A4.
 
 ## 5. Power / energy (D11 + #17)
 
 - Primary: `nvmlDeviceGetTotalEnergyConsumption` delta at window boundaries → J/token, tokens/W.
 - M3 gate: counter probed **monotone on all three GPUs**; pre-decided fallback = 100 ms trapezoidal
   integration of power trace with stated aliasing bound.
-- 100 ms power + clock + throttle-reason trace: window alignment, anomaly discard (L40S thermal).
+- 100 ms power + clock + throttle-reason + GPU temperature trace: window alignment, anomaly discard
+  (L40S thermal). Every measured try saves it as `<cell>.trace.csv` beside its row (columns `t_s`
+  from window start, `power_w`, `sm_clock_mhz`, `throttle_reasons`, `gpu_temp_c`), covering the
+  window plus 3 s on each side. Statistics use the in-window samples only.
 - Idle power (PREFLIGHT §13 "no load"): mean board power over 3 s before each cell's warmup, with the
   session server up and the model resident but no requests. It is the floor of the
   power ∈ [idle, TDP] invariant, not a bare-GPU figure: the M3 H200 read 119 W this way and 81 W
@@ -85,7 +108,7 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
 - Row → `<cell>.csv.tmp` → in-job schema validation → atomic rename → done-marker LAST containing the
   row hash. Marker-without-row / row-without-marker = not done.
 - `anomaly-discarded` (amendment A2): no marker; the row is kept as `raw/discarded/<cell>.try<N>.csv`
-  with its `.env.md` and `.bench.json`, annotated, and the trial is re-run. After 3 discarded tries
+  with its `.env.md`, `.bench.json` and `.trace.csv`, annotated, and the trial is re-run. After 3 discarded tries
   the trial is final (annotated failure). `kv-thrash` and `warmup-not-converged` rows keep their
   marker: they are annotated, not discarded (§3, §4).
 - Watchdog (scrontab): diff sealed manifest vs valid markers → resubmit missing; rsync

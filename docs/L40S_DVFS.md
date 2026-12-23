@@ -28,9 +28,9 @@ driver 570.86.15) was classified `anomaly-discarded`. It is kept as
    4.3 ms p50). The power controller can trim clocks during those steps while the averaged reading
    stays far under 350 W. H200 and A100 never left their maximum clock at this load.
 
-Verdict: consistent with ordinary Ada DVFS, not proven. The bench keeps only the trace summary
+Verdict: consistent with ordinary Ada DVFS, not proven. That M4 row kept only the trace summary
 (mean, CV, OR of the reasons), so it cannot show when the dips happened or what the temperature
-was.
+was. Since amendment A4 every try keeps its trace (see step 1 below).
 
 ## If L40S keeps failing
 
@@ -38,10 +38,10 @@ Each cell-trial gets 3 tries (amendment A2 in MILESTONES); after the third disca
 final and counts as annotated-failed in the M5 95% gate. If most L40S cells end that way, the
 3% rule needs an amendment. The amendment would need:
 
-1. Evidence first. Keep the per-sample trace (time, power, SM clock, throttle reasons per sample,
-   GPU temperature) as a sidecar of every row, then match each dip against prefill steps and the
-   temperature. DESIGN §4 also pre-registers "no rising temperature slope in-window", which the
-   bench does not measure yet.
+1. Evidence first. Done in amendment A4: every try keeps its per-sample trace (time, power, SM
+   clock, throttle reasons, GPU temperature) as `<cell>.trace.csv`. Match each dip against
+   prefill steps and the temperature. DESIGN §4's "no rising temperature slope in-window" check
+   now runs too, with a 3 °C/min bar.
 2. A rule that separates short DVFS dips from thermal sag, written before looking at L40S
    throughput. Candidates: keep the thermal and hardware bits as now, and replace the all-sample
    CV with a drift test (mean SM clock of the last third against the first third, or the

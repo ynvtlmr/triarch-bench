@@ -8,12 +8,20 @@ Energy primary = nvmlDeviceGetTotalEnergyConsumption (mJ counter) delta at the m
 window boundaries. Pre-decided fallback (PLAN_REVIEW #17): trapezoidal integration of
 the 100 ms power trace when the counter is unsupported. `PowerStats.energy_source`
 records which path fired.
+
+The trace runs from the warmup start until TRACE_PAD_S after the window: warmup reads its
+temperature slope (amendment A5), window statistics use the window's samples only, and
+`csv_text` keeps the window plus TRACE_PAD_S on each side.
 """
 
 from __future__ import annotations
 
+import csv
+import io
 import math
 import os
+import statistics
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -27,6 +35,8 @@ THROTTLE_HW_POWER_BRAKE = 0x80
 THROTTLE_ANOMALY_MASK = (
     THROTTLE_HW_SLOWDOWN | THROTTLE_SW_THERMAL | THROTTLE_HW_THERMAL | THROTTLE_HW_POWER_BRAKE
 )
+TRACE_PAD_S = 3.0
+TRACE_COLUMNS = ("t_s", "power_w", "sm_clock_mhz", "throttle_reasons", "gpu_temp_c")
 
 
 class NvmlBackend(Protocol):
@@ -35,6 +45,8 @@ class NvmlBackend(Protocol):
     def sm_clock_mhz(self) -> float: ...
 
     def throttle_reasons(self) -> int: ...
+
+    def gpu_temp_c(self) -> float: ...
 
     def total_energy_mj(self) -> float | None:
         """Total-energy counter in mJ; None when unsupported (fallback #17 fires)."""
@@ -67,6 +79,9 @@ class PynvmlBackend:
         except self._nv.NVMLError:
             return 0
 
+    def gpu_temp_c(self) -> float:
+        return float(self._nv.nvmlDeviceGetTemperature(self._h, self._nv.NVML_TEMPERATURE_GPU))
+
     def total_energy_mj(self) -> float | None:
         try:
             return float(self._nv.nvmlDeviceGetTotalEnergyConsumption(self._h))
@@ -89,54 +104,103 @@ class PowerStats:
     sm_clock_mean_mhz: float
     sm_clock_cv: float
     throttle_flags: int
+    temp_slope_c_min: float  # median_slope_c_min over the window
+
+
+def _slope(x: list[float], y: list[float]) -> float:
+    if len(x) < 2:
+        return 0.0
+    mx, my = sum(x) / len(x), sum(y) / len(y)
+    sxx = sum((a - mx) ** 2 for a in x)
+    return sum((a - mx) * (b - my) for a, b in zip(x, y, strict=True)) / sxx if sxx else 0.0
+
+
+def median_slope_c_min(t: list[float], temp: list[float]) -> float:
+    """Least-squares slope in degC/min of the 1 s median temperatures (amendment A5): the
+    median absorbs the brief sensor spikes that a fit on raw samples follows."""
+    secs: dict[int, list[float]] = defaultdict(list)
+    for a, b in zip(t, temp, strict=True):
+        secs[math.floor(a - t[0])].append(b)
+    if secs:
+        del secs[max(secs)]  # the last second is partial: a median of 2-3 samples is a spike
+    return 60.0 * _slope([float(k) for k in secs], [statistics.median(v) for v in secs.values()])
 
 
 @dataclass
 class PowerTrace:
-    """100 ms power/clock/throttle-reason trace over one measured window (D11)."""
+    """100 ms power/clock/throttle-reason/temperature trace around one measured window (D11)."""
 
     backend: NvmlBackend
     now: Callable[[], float]
     t: list[float] = field(default_factory=list)
     power: list[float] = field(default_factory=list)
     clock: list[float] = field(default_factory=list)
-    reasons: int = 0
+    reasons: list[int] = field(default_factory=list)
+    temp: list[float] = field(default_factory=list)
+    t0: float | None = None
+    t1: float | None = None
     _e0: float | None = None
     _e1: float | None = None
 
     def start(self) -> None:
-        """Read the energy counter at the window START boundary."""
-        self._e0 = self.backend.total_energy_mj()
+        """Mark the window START and read the energy counter."""
+        self.t0, self._e0 = self.now(), self.backend.total_energy_mj()
 
     def sample(self) -> None:
         self.t.append(self.now())
         self.power.append(self.backend.power_w())
         self.clock.append(self.backend.sm_clock_mhz())
-        self.reasons |= self.backend.throttle_reasons()
+        self.reasons.append(self.backend.throttle_reasons())
+        self.temp.append(self.backend.gpu_temp_c())  # last: temp_slope reads while this runs
 
     def stop(self) -> None:
-        """Read the energy counter at the window END boundary."""
-        self._e1 = self.backend.total_energy_mj()
+        """Mark the window END and read the energy counter."""
+        self.t1, self._e1 = self.now(), self.backend.total_energy_mj()
 
-    def _trapezoid_j(self) -> float:
-        e = 0.0
-        for i in range(1, len(self.t)):
-            e += (self.t[i] - self.t[i - 1]) * (self.power[i] + self.power[i - 1]) / 2.0
-        return e
+    def _between(self, lo: float, hi: float) -> list[int]:
+        return [i for i, t in enumerate(self.t) if lo <= t <= hi]
+
+    def temp_slope(self, lo: float, hi: float) -> float:
+        """median_slope_c_min over the samples in [lo, hi]. Safe while the sampler runs: the
+        first len(temp) samples are complete."""
+        w = [i for i in range(len(self.temp)) if lo <= self.t[i] <= hi]
+        return median_slope_c_min([self.t[i] for i in w], [self.temp[i] for i in w])
 
     def stats(self) -> PowerStats:
+        assert self.t0 is not None and self.t1 is not None, "window never started or ended"
+        w = self._between(self.t0, self.t1)
+        t = [self.t[i] for i in w]
+        power = [self.power[i] for i in w]
+        clock = [self.clock[i] for i in w]
         if self._e0 is not None and self._e1 is not None and self._e1 >= self._e0:
             energy, source = (self._e1 - self._e0) / 1000.0, "nvml-counter"
         else:
-            energy, source = self._trapezoid_j(), "trapezoid"
-        mean_p = sum(self.power) / len(self.power) if self.power else 0.0
-        p99 = _pctl(self.power, 0.99) if self.power else 0.0
-        mean_c = sum(self.clock) / len(self.clock) if self.clock else 0.0
+            energy = sum(
+                (t[i] - t[i - 1]) * (power[i] + power[i - 1]) / 2 for i in range(1, len(t))
+            )
+            source = "trapezoid"
+        mean_p = sum(power) / len(power) if power else 0.0
+        p99 = _pctl(power, 0.99) if power else 0.0
+        mean_c = sum(clock) / len(clock) if clock else 0.0
         cv = 0.0
-        if self.clock and mean_c > 0:
-            var = sum((c - mean_c) ** 2 for c in self.clock) / len(self.clock)
-            cv = math.sqrt(var) / mean_c
-        return PowerStats(energy, source, mean_p, p99, mean_c, cv, self.reasons)
+        if clock and mean_c > 0:
+            cv = math.sqrt(sum((c - mean_c) ** 2 for c in clock) / len(clock)) / mean_c
+        flags = 0
+        for i in w:
+            flags |= self.reasons[i]
+        slope = self.temp_slope(self.t0, self.t1)
+        return PowerStats(energy, source, mean_p, p99, mean_c, cv, flags, slope)
+
+    def csv_text(self, pad_s: float = TRACE_PAD_S) -> str:
+        """The trace from pad_s before the window to pad_s after it; t_s relative to its start."""
+        assert self.t0 is not None and self.t1 is not None, "window never started or ended"
+        out = io.StringIO()
+        w = csv.writer(out, lineterminator="\n")
+        w.writerow(TRACE_COLUMNS)
+        for i in self._between(self.t0 - pad_s, self.t1 + pad_s):
+            t_s = f"{self.t[i] - self.t0:.3f}"
+            w.writerow((t_s, self.power[i], self.clock[i], self.reasons[i], self.temp[i]))
+        return out.getvalue()
 
 
 def sample_idle_power(

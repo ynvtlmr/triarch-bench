@@ -12,9 +12,9 @@
 #   2. top up the queue -> submit_sessions.py --submit --only-missing (QOS slot limit applies),
 #   3. rsync raw/ (with discarded/) + markers/ + the two logs to $HOME/triarch_backup/
 #      (scratch is purgeable, RESEARCH.md §2),
-#   4. if the repo has a 'data' branch: commit done rows with their .env.md and .bench.json,
-#      every discarded try and annotations.tsv to it via a dedicated worktree, never touching
-#      the checked-out (main) working tree.
+#   4. if the repo has a 'data' branch: commit done rows with their .env.md, .bench.json and
+#      .trace.csv, every discarded try and annotations.tsv to it via a dedicated worktree, never
+#      touching the checked-out (main) working tree.
 set -euo pipefail
 
 export PATH="${PATH:+$PATH:}/usr/local/bin:/usr/bin:/bin"
@@ -115,12 +115,12 @@ if git rev-parse --git-dir >/dev/null 2>&1 && \
       while read -r state cid; do
         [[ "${state}" == done ]] || continue
         printf '%s\n' "raw/${cid}.csv" "raw/${cid}.env.md" "raw/${cid}.bench.json" \
-          "markers/${cid}.done"
+          "raw/${cid}.trace.csv" "markers/${cid}.done"
       done < "${STATES}"
       for try in "${RAW}"/discarded/*.try*.csv; do
-        [[ -f "${try}" ]] || continue
+        [[ -f "${try}" && "${try}" != *.trace.csv ]] || continue
         b=raw/discarded/$(basename "${try}" .csv)
-        printf '%s\n' "${b}.csv" "${b}.env.md" "${b}.bench.json"
+        printf '%s\n' "${b}.csv" "${b}.env.md" "${b}.bench.json" "${b}.trace.csv"
       done
     } > "${FILES}"
     # --ignore-missing-args: an older row may lack a sidecar

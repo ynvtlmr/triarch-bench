@@ -4,18 +4,23 @@
       exec `vllm serve` with the pinned engine flags (DESIGN.md §2/§3). One server per session.
 
   python3 -m bench.run_cell --model K --hw H --dtype D --concurrency C --seq-in I --seq-out O
-                            --trial T --port P --row R --marker M [--pred-tok-s X]
+                            --trial T --port P --row R --marker M [--pred-tok-s X] [--first-cell]
       measure one cell against that session server (DESIGN.md §1-§5, §7):
   1. Check the session server on 127.0.0.1:P serves this model; sample idle power.
-  2. Closed-loop warmup at C until output tok/s CV < 5% over the trailing 6x5 s buckets
-     (120 s cap). Warmup traffic keeps the GPU loaded until the bench starts its timed run.
+  2. Closed-loop warmup at C until output tok/s CV < 5% over the trailing 6x5 s buckets AND
+     the GPU temperature slope over the trailing 30 s is <= 1.5 C/min (amendment A5). Cap 120 s,
+     or 300 s for --first-cell (the session's first measured cell starts from a cold GPU).
+     Warmup traffic keeps the GPU loaded until the bench starts its timed run.
   3. `vllm bench serve` closed loop (rate inf, max-concurrency C), sized from the warmup rate:
      C <= 4 -> ~240 s; otherwise >= 100 completions and >= 45 s. /metrics snapshots and the
-     NVML energy counter are read at the window boundaries, with a 100 ms power/clock trace.
+     NVML energy counter are read at the window boundaries. A 100 ms power/clock/throttle/
+     temperature trace runs from the warmup start; the window +-3 s is saved as
+     <row stem>.trace.csv.
   4. Build the 43-column row (bench.schema.COLUMNS) and validate it in-job.
   5. Row -> <row>.tmp -> validate -> atomic rename -> marker LAST containing row_hash(row).
-     An anomaly-discarded row goes to raw/discarded/<cell>.try<N>.csv with no marker, so the
-     trial is re-run, up to MAX_DISCARDED_TRIES tries (DESIGN §5).
+     An anomaly-discarded row goes to raw/discarded/<cell>.try<N>.csv (with its .env.md,
+     .bench.json and .trace.csv) and no marker, so the trial is re-run, up to
+     MAX_DISCARDED_TRIES tries (DESIGN §5).
 
 Any failure raises: no row, no marker, non-zero exit. The last stderr line is the reason that
 run_session.sh copies into annotations.tsv.
@@ -43,6 +48,7 @@ from pathlib import Path
 from bench import env_fingerprint
 from bench.nvml import (
     THROTTLE_ANOMALY_MASK,
+    TRACE_PAD_S,
     PowerStats,
     PowerTrace,
     PynvmlBackend,
@@ -102,6 +108,12 @@ BENCH_FLAGS = [
 BUCKET_S, N_BUCKETS, CV_MAX, WARMUP_CAP_S = 5.0, 6, 0.05, 120.0
 M_MIN, MIN_WINDOW_S, LOW_C_WINDOW_S = 100, 45.0, 240.0
 SM_CLOCK_CV_MAX = 0.03
+# "no rising temperature slope in-window" (amendment A4). NVML reads whole degC, and one 1 degC step
+# fits as up to 1.5/T degC/s (2.0 degC/min over a 45 s window), so the bar sits above that.
+TEMP_SLOPE_MAX_C_MIN = 3.0
+# A5: warmup also waits for the trailing-30 s slope to reach half that bar, so the window does not
+# open while the GPU still heats near the limit; a cold first cell gets a longer cap
+WARMUP_TEMP_S, FIRST_CELL_WARMUP_CAP_S, WARMUP_TEMP_SLOPE_MAX_C_MIN = 30.0, 300.0, 1.5
 
 # Loopback calls must bypass the compute-node HTTP proxy.
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -132,13 +144,18 @@ def snapshot_path(repo: str, revision: str) -> Path:
 
 def warmup(
     gen_tokens: Callable[[], float],
+    temp_slope: Callable[[float], float],
     *,
     now: Callable[[], float],
     sleep: Callable[[float], None],
-) -> tuple[bool, float, float]:
-    """Wait out the warmup (DESIGN §4). Returns (converged, warmup_s, trailing mean tok/s)."""
+    cap_s: float = WARMUP_CAP_S,
+) -> tuple[bool, float, float, str]:
+    """Wait out the warmup (DESIGN §4, amendment A5) until the tok/s rule and the thermal rule
+    (temp_slope(since) over the trailing WARMUP_TEMP_S <= WARMUP_TEMP_SLOPE_MAX_C_MIN) both hold, or
+    cap_s. At the cap only the tok/s rule decides convergence; the in-window check judges heat.
+    Returns (converged, warmup_s, trailing mean tok/s, note on what ended the warmup)."""
     t0 = t_prev = now()
-    prev, rates = gen_tokens(), []
+    prev, rates, was = gen_tokens(), [], (False, False)
     while True:
         sleep(BUCKET_S)
         t, cur = now(), gen_tokens()
@@ -146,10 +163,22 @@ def warmup(
         prev, t_prev = cur, t
         tail = rates[-N_BUCKETS:]
         mean = statistics.fmean(tail)
-        if len(tail) == N_BUCKETS and mean > 0 and statistics.pstdev(tail) / mean < CV_MAX:
-            return True, t - t0, mean
-        if t - t0 >= WARMUP_CAP_S:
-            return False, t - t0, mean
+        cv = statistics.pstdev(tail) / mean if mean > 0 else math.inf
+        slope = temp_slope(t - WARMUP_TEMP_S)
+        ok = (len(tail) == N_BUCKETS and cv < CV_MAX, slope <= WARMUP_TEMP_SLOPE_MAX_C_MIN)
+        state = f"tok/s CV {cv:.3f}, trailing temperature slope {slope:+.1f} C/min"
+        if all(ok):  # ended by whichever rule did not hold at the previous check
+            rules = zip(("tok/s CV", "temperature slope"), was, strict=True)
+            by = " and ".join(name for name, held in rules if not held)
+            return True, t - t0, mean, f"warmup {t - t0:.0f}/{cap_s:.0f} s ended by {by} ({state})"
+        if t - t0 >= cap_s:
+            return (
+                ok[0],
+                t - t0,
+                mean,
+                f"warmup {t - t0:.0f}/{cap_s:.0f} s ended by the cap ({state})",
+            )
+        was = ok
 
 
 def num_prompts(concurrency: int, seq_out: int, tok_s: float) -> int:
@@ -175,9 +204,14 @@ def classify(stats: PowerStats, preemptions: float, converged: bool) -> tuple[st
             f"SM clock CV {stats.sm_clock_cv:.3f} > {SM_CLOCK_CV_MAX}",
         ),
         (
+            "anomaly-discarded",
+            stats.temp_slope_c_min > TEMP_SLOPE_MAX_C_MIN,
+            f"GPU temperature slope {stats.temp_slope_c_min:+.1f} C/min > {TEMP_SLOPE_MAX_C_MIN}",
+        ),
+        (
             "warmup-not-converged",
             not converged,
-            f"warmup CV >= {CV_MAX} at the {WARMUP_CAP_S:.0f} s cap",
+            f"warmup tok/s CV >= {CV_MAX} at the cap",
         ),
     ]
     failed = [(status, note) for status, bad, note in checks if bad]
@@ -193,11 +227,13 @@ def build_row(
     converged: bool,
     warmup_s: float,
     tel: MetricsDelta,
+    warmup_note: str,
 ) -> dict:
     status, note = classify(stats, tel.preemptions, converged)
     running = tel.running_s / res["duration"]  # Little's law, see bench.telemetry
     if running < 0.9 * a.concurrency:  # M3 gate: effective decode batch vs C
         note = "; ".join(filter(None, [note, f"mean running batch {running:.1f} < 0.9*C"]))
+    note = "; ".join(filter(None, [note, warmup_note]))
     if fp["slurm_mem"]:
         mem_gb = int(fp["slurm_mem"]) / 1024
     else:
@@ -340,6 +376,9 @@ def measure(a: argparse.Namespace) -> tuple[dict, dict]:
 
     metrics_url = base + "/metrics"
     seed = zlib.crc32(f"{a.model}|{a.concurrency}|{a.seq_in}|{a.seq_out}".encode())
+    trace = PowerTrace(nv, time.monotonic)
+    stop_trace = threading.Event()
+    samplers = [start_sampler(trace.sample, 0.1, stop_trace)]  # warmup reads its temperatures
     stop_warmup, errors = threading.Event(), []
     for i in range(a.concurrency):
         threading.Thread(
@@ -347,13 +386,17 @@ def measure(a: argparse.Namespace) -> tuple[dict, dict]:
             args=(base, m.hf_repo, a.seq_in, a.seq_out, seed + i, stop_warmup, errors),
             daemon=True,
         ).start()
-    converged, warmup_s, tok_s = warmup(
+    converged, warmup_s, tok_s, warmup_note = warmup(
         lambda: metric(snapshot(_get, metrics_url), GENERATION_TOKENS) or 0.0,
+        lambda since: trace.temp_slope(since, math.inf),
         now=time.monotonic,
         sleep=time.sleep,
+        cap_s=FIRST_CELL_WARMUP_CAP_S if a.first_cell else WARMUP_CAP_S,
     )
+    print(warmup_note, flush=True)
     if tok_s <= 0:
         stop_warmup.set()
+        stop_trace.set()
         raise RuntimeError(f"no tokens generated during warmup: {errors[:1]}")
     n = num_prompts(a.concurrency, a.seq_out, tok_s)
 
@@ -367,10 +410,7 @@ def measure(a: argparse.Namespace) -> tuple[dict, dict]:
         *BENCH_FLAGS,
     ]
     fp["bench_argv"] = " ".join(argv)
-    trace = PowerTrace(nv, time.monotonic)
-    stop_window = threading.Event()
     before = after = None
-    samplers: list[threading.Thread] = []
     proc = subprocess.Popen(
         argv,
         stdout=subprocess.PIPE,
@@ -388,16 +428,16 @@ def measure(a: argparse.Namespace) -> tuple[dict, dict]:
                 stop_warmup.set()
                 trace.start()
                 before = snapshot(_get, metrics_url)
-                samplers = [start_sampler(trace.sample, 0.1, stop_window)]
             elif before is not None and after is None and "Serving Benchmark Result" in line:
                 trace.stop()
-                stop_window.set()
                 after = snapshot(_get, metrics_url)
         rc = proc.wait()
+        if trace.t1 is not None:  # keep tracing TRACE_PAD_S past the window
+            time.sleep(max(0.0, trace.t1 + TRACE_PAD_S - time.monotonic()))
     finally:
         killer.cancel()
         stop_warmup.set()
-        stop_window.set()
+        stop_trace.set()
         if proc.poll() is None:
             proc.kill()
     for t in samplers:
@@ -415,7 +455,8 @@ def measure(a: argparse.Namespace) -> tuple[dict, dict]:
             f"{res['total_output_tokens']} output tokens != {n}x{a.seq_out}"
         )
     tel = delta(before, after)
-    row = build_row(a, fp, res, trace.stats(), idle_w, converged, warmup_s, tel)
+    row = build_row(a, fp, res, trace.stats(), idle_w, converged, warmup_s, tel, warmup_note)
+    _atomic_write_text(a.row.with_name(a.row.stem + ".trace.csv"), trace.csv_text())
     return row, fp
 
 
@@ -448,6 +489,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--row", required=True, type=Path)
     p.add_argument("--marker", required=True, type=Path)
     p.add_argument("--pred-tok-s", type=float, help="sealed pred_composite_r3, for the delta log")
+    p.add_argument(
+        "--first-cell",
+        action="store_true",
+        help=f"session's first measured cell: {FIRST_CELL_WARMUP_CAP_S:.0f} s warmup cap (A5)",
+    )
     a = p.parse_args(argv)
 
     if is_done(a.row, a.marker):
@@ -465,7 +511,8 @@ def main(argv: list[str] | None = None) -> int:
         tries = len(discarded_tries(a.row.parent, a.row.stem)) + 1
         dest = a.row.parent / "discarded" / f"{a.row.stem}.try{tries}.csv"
         dest.parent.mkdir(exist_ok=True)
-        a.row.with_name(a.row.stem + ".bench.json").replace(dest.with_suffix(".bench.json"))
+        for ext in (".bench.json", ".trace.csv"):
+            a.row.with_name(a.row.stem + ext).replace(dest.with_suffix(ext))
     dest.with_suffix(".env.md").write_text(env_fingerprint.to_markdown(fp))
     digest = write_row(row, dest, None if tries else a.marker, tdp)
     print(

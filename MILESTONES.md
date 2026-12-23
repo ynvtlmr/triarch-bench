@@ -187,6 +187,28 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
   submitter counts the user's jobs with `squeue`, fills the free slots in scarcity order (L40S, A100, H200),
   skips sessions already queued, and the watchdog tops up each pass. Nodes that failed the driver lock
   (`driver_mismatch.log`, e.g. L40S d4050 on 595.58.03) are excluded for that GPU.
+- **A4 (2026-12-23): power trace file and temperature slope.** Every measured try, ok or discarded, saves its
+  100 ms NVML trace (power, SM clock, throttle reasons, GPU temperature) for the window plus 3 s each side as
+  `<cell>.trace.csv` beside its row, written before the row and marker. DESIGN §4's "no rising temperature
+  slope in-window" check had no number and was not implemented. The bar is now a least-squares slope over the
+  window's samples above **3 °C/min**, which gives `anomaly-discarded` like the clock rule. Why 3: NVML reads
+  whole °C, and one 1 °C step fits as up to 2 °C/min over the 45 s minimum window, so 1 °C/min would discard a
+  GPU that crossed one sensor tick. At an assumed thermal time constant of about 2 min, 3 °C/min still leaves
+  about 6 °C of heating to come. The bar is fixed before any trace data exists.
+- **A5 (2026-12-23): warmup to thermal equilibrium.** Decided by the orchestrator before any study cell ran
+  under A4. The temperature rule exists to measure at thermal equilibrium (PLAN_REVIEW #14: fast cells finish
+  before thermal equilibrium), but under A4 alone a cell that starts on a cold GPU is discarded on every try,
+  and its re-run is again the first cell of a new session. Evidence, off-study (RTX 4090, not a study GPU):
+  both tries of the first cell after a server boot measured +3.5 and +3.6 °C/min after the 30 s minimum
+  warmup, and the trace showed 0.5 s readings 5 to 8 °C above baseline about every 5 s. Changes: (1) the
+  in-window check and warmup fit the slope to the median of each complete second of 100 ms samples; the
+  3 °C/min bar is unchanged. (2) Warmup ends only when the tok/s rule holds and the slope over the trailing 30 s is
+  ≤ 1.5 °C/min, half the in-window bar. With the same 3 °C/min bar in warmup, 3 of 4 off-study 4090
+  windows opened within 0.35 °C/min of the limit and one was discarded at +3.02. The cap stays 120 s, except the first cell a server session measures (also after skipped done
+  cells), which gets 300 s. At the cap the tok/s rule alone decides `warmup-not-converged`; if only the
+  thermal condition is unmet the window runs and the in-window check decides. (3) Every row's note ends
+  with the warmup length, its cap and the rule that ended it. Cost: up to 240 s more warmup per session
+  beyond the manifest's 60 s per-cell budget.
 
 ## Decision index
 

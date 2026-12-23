@@ -122,6 +122,9 @@ fi
 echo "server ready on :$PORT after ${t}s ($SERVER_LOG)"
 
 failed=0
+# A5: the first cell this session measures starts from a cold GPU and gets the long warmup cap.
+# TODO already excludes done cells, and the flag stays until a cell writes a row (ok or discarded).
+first=(--first-cell)
 for cell in "${TODO[@]}"; do
   read -r C SI SO DUR PRED <<< "$cell"
   ID=$(cell_id "$C" "$SI" "$SO")
@@ -139,7 +142,9 @@ for cell in "${TODO[@]}"; do
   # An anomaly-discarded try lands in $RAW/discarded/ with no marker: annotated, re-run later.
   if "${IN_IMAGE[@]}" python3 -m bench.run_cell --model "$MODEL" --hw "$HW" --dtype "$DTYPE" \
       --concurrency "$C" --seq-in "$SI" --seq-out "$SO" --trial "$TRIAL" --port "$PORT" \
-      --row "$RAW/$ID.csv" --marker "$MARK/$ID.done" --pred-tok-s "$PRED" >> "$LOGS/$ID.log" 2>&1; then
+      --row "$RAW/$ID.csv" --marker "$MARK/$ID.done" --pred-tok-s "$PRED" "${first[@]}" \
+      >> "$LOGS/$ID.log" 2>&1; then
+    first=()
     tail -2 "$LOGS/$ID.log"
     [[ -f "$MARK/$ID.done" ]] || annotate "$ID" "$(tail -1 "$LOGS/$ID.log")"
   else
