@@ -57,7 +57,7 @@ Predictor MAPE on composite tok/s for each held-out slice of the pre-registered 
 - `docs/RESEARCH.md` — accelerator specs (datasheet-sourced), cluster facts (measured), model pins, stack
 - `MILESTONES.md` — gated milestone ladder M0–M8 + kill/pivot criteria
 - `PREFLIGHT.md` — full Phase-0 recon + design decisions D1–D18
-- `report/paper.md` — the paper; `make paper` fills its numbers from `data/derived/`
+- `report/paper.md`: the paper; `make paper` fills its numbers from `data/derived/`
 
 ## Citation
 
