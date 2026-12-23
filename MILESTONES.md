@@ -259,8 +259,9 @@ existed when it was decided.
   manifest predictions are sealed on datasheet bandwidth, and the STREAM numbers (`docs/RESEARCH.md` §2,
   measured before any inference row) appear only in the paper's discussion. (2) DESIGN §6 says the OFAT
   layer has 12 cells per group; the sealed manifest has 10 (280 cells over 28 groups) and is the authority.
-  (3) The llm-analysis comparison and facility energy with PUE 1.3 (DESIGN §5) are not implemented; M7
-  either implements them or the paper lists them as dropped.
+  (3) Facility energy with PUE 1.3 (DESIGN §5) is dropped: host power was not measured. (4) The DESIGN §9
+  llm-analysis column uses release 0.2.2, which installs only on Python 3.11 or older, so `make
+  llm-analysis` runs it in a throwaway 3.11 environment and commits its predictions.
 
 ## Decision index
 

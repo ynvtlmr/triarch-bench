@@ -305,14 +305,18 @@ class Filler:
             n_pre, r3_pre = self.pre_a6.get((s, "tok_s"), (P, ""))
             pre = [n_pre, P if r3_pre in ("", "-") else f"{r3_pre}%"]
             if t is None or t["n_eval"] in ("", "0"):
-                rows.append([s, *[P] * 8, *pre])
+                rows.append([s, *[P] * 9, *pre])
                 continue
             vals = [_pct(t[c]) for c in ("mape_r1", "mape_r2", "mape_r3")]
             bw = [t["n_bw"], _pct(t["mape_bw"]), _pct(t["mape_r3_on_bw"])]
-            rows.append([s, t["n_eval"], *vals, *bw, _pct(d["mape_r3"]) if d else P, *pre])
+            la = _pct(t.get("mape_la", ""))
+            if t.get("n_la", t["n_eval"]) != t["n_eval"]:  # cells llm-analysis left blank
+                la += f" (n = {t['n_la']})"
+            rows.append([s, t["n_eval"], *vals, *bw, la, _pct(d["mape_r3"]) if d else P, *pre])
         rows = [[f"**{r[0]}**", *r[1:]] if r[0] == HEADLINE else r for r in rows]
-        hdr = ["Slice", "n", "Rung 1", "Rung 2", "Rung 3", "n, BW", "BW ratio", "Rung 3, BW cells"]
-        return _table([*hdr, "Rung 3, TPOT", "n, pre-A6", "Rung 3, pre-A6"], rows)
+        hdr = ["Slice", "n", "R1", "R2", "R3", "n, BW", "BW ratio", "R3, BW cells", "llm-analysis"]
+        hdr += ["R3, TPOT", "n, pre-A6", "R3, pre-A6"]
+        return _table(hdr, rows)
 
     def t_residuals(self) -> str:
         err = defaultdict(list)

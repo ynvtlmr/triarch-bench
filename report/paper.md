@@ -141,7 +141,7 @@ After the seal we amended the measurement protocol seven times and the analysis 
 - **A7, sentinel and extra trials. During the sweep, before any sentinel ran.** The design named a daily sentinel but left its cell, scheduling and affected cells undefined.
 - **Analysis note, `warmup-not-converged` rows are fitted. After about 350 study rows.** The first analysis code excluded them, against the design, which excludes only `kv-thrash`. They were 37 of about 350 rows, mostly long-sequence cells whose request waves make 5 s buckets swing. Section 7.2 also reports the verdict without them.
 
-The design planned measured STREAM bandwidth as a predictor input. We declined that change, so the predictor stays sealed on datasheet bandwidth and STREAM appears only in Section 8. The seal has no Zenodo DOI; its attestation is the GitHub release timestamp and git history. The interactive latency profile uses p90 inter-token latency, because rows record p50 and p90. The planned llm-analysis comparison and facility energy with PUE 1.3 are not implemented. [AUTHOR TODO: implement both or mark them dropped.]{.slot}
+The design planned measured STREAM bandwidth as a predictor input. We declined that change, so the predictor stays sealed on datasheet bandwidth and STREAM appears only in Section 8. The seal has no Zenodo DOI; its attestation is the GitHub release timestamp and git history. The interactive latency profile uses p90 inter-token latency, because rows record p50 and p90. Host power was not measured, so the planned PUE 1.3 facility energy was dropped. llm-analysis 0.2.2 installs only on Python 3.11 or older, so its predictions are generated there and committed.
 
 # Threats to validity
 
@@ -170,14 +170,14 @@ The analysis uses {{n_cells}} cells and {{n_trials}} trials. Power-capped trials
 ::: wide
 {{table:mape}}
 
-Table: MAPE of composite throughput by slice and rung, the bandwidth-ratio baseline on the cells another GPU also measured, rung-3 MAPE of TPOT, and, for the A6 sensitivity, rung 3 on only the cells whose trials the pre-A6 rule also keeps. Constants are fit on the sealed train split. Sources: `mape_battery.csv` and `summary.txt`.
+Table: MAPE of composite throughput by slice and rung (R1 to R3), the bandwidth-ratio baseline on the cells another GPU also measured, llm-analysis 0.2.2 out of the box on the same cells, rung-3 MAPE of TPOT, and, for the A6 sensitivity, rung 3 on only the cells whose trials the pre-A6 rule also keeps. Constants are fit on the sealed train split. Sources: `mape_battery.csv` and `summary.txt`.
 :::
 
 ![MAPE by slice for rungs 1 to 3 and the bandwidth-ratio baseline, with the pre-registered 15% and 25% thresholds. Source: `plots/mape_battery.png`.](plots/mape_battery.png){width=100%}
 
-![Rung-3 predicted against measured composite throughput for each leave-one-GPU-out fold; the band is ±15%. Source: `plots/pred_vs_measured.png`.](plots/pred_vs_measured.png){width=70%}
+![Rung-3 predicted against measured composite throughput for each leave-one-GPU-out fold; the band is ±15%. Source: `plots/pred_vs_measured.png`.](plots/pred_vs_measured.png){width=60%}
 
-On the headline fold rung 3 scores {{mape:LOGO-l40s:mape_r3}} against an L40S noise floor of {{floor:l40s}}. Rung 1 scores {{mape:LOGO-l40s:mape_r1}}, and the bandwidth-ratio baseline scores {{mape:LOGO-l40s:mape_bw}} on {{mape:LOGO-l40s:n_bw}} shared cells. The random slice, which only interpolates, scores {{mape:random-20%:mape_r3}}. The pre-registered gate that rung 3 beat rung 1 and the baseline on every slice evaluates to {{beats_all}}.
+On the headline fold rung 3 scores {{mape:LOGO-l40s:mape_r3}} against an L40S noise floor of {{floor:l40s}}. Rung 1 scores {{mape:LOGO-l40s:mape_r1}}, and the bandwidth-ratio baseline scores {{mape:LOGO-l40s:mape_bw}} on {{mape:LOGO-l40s:n_bw}} shared cells. The random slice, which only interpolates, scores {{mape:random-20%:mape_r3}}. llm-analysis 0.2.2, run out of the box at its default efficiency of 1, scores {{mape:LOGO-l40s:mape_la}}; it reports lower-bound latencies, so it predicts throughput too high. The pre-registered gate that rung 3 beat rung 1 and the baseline on every slice evaluates to {{beats_all}}.
 
 On the {{sens:pre_a6:cells}} cells whose trials the pre-A6 rule also keeps, the headline fold has {{sens:pre_a6:n}} cells, rung 3 scores {{sens:pre_a6:mape}}, and the verdict is {{sens:pre_a6:verdict}}; the baseline gate {{sens:pre_a6:gate}}. On the {{sens:converged:cells}} cells whose warmup converged, rung 3 scores {{sens:converged:mape}} over {{sens:converged:n}} headline cells, the verdict is {{sens:converged:verdict}}, and the gate {{sens:converged:gate}}.
 
@@ -244,7 +244,7 @@ A speedup near the bytes bound with a compute ratio of 1 is a memory win. A spee
 # Discussion
 
 ::: {.branch group="verdict" when="go" if="LOGO-L40S rung-3 MAPE is below 15%"}
-**The pre-registered verdict.** The structured roofline predicted the held-out L40S within the pre-registered bound, {{mape:LOGO-l40s:mape_r3}} over {{mape:LOGO-l40s:n_eval}} cells. Four constants fit on two HBM GPUs transferred to a GDDR6 part with 2.36 to 5.56 times less bandwidth. For single-GPU serving on these three parts, a datasheet plus four constants fit elsewhere predicts closed-loop throughput within {{mape:LOGO-l40s:mape_r3}}. The Tier-D A6000 run tests whether that holds on a fourth GPU.
+**The pre-registered verdict.** The structured roofline predicted the held-out L40S within the pre-registered bound, {{mape:LOGO-l40s:mape_r3}} over {{mape:LOGO-l40s:n_eval}} cells. Four constants fit on two HBM GPUs transferred to a GDDR6 part with 2.36 to 5.56 times less bandwidth. The Tier-D A6000 run tests whether that holds on a fourth GPU.
 :::
 
 ::: {.branch group="verdict" when="pivot" if="LOGO-L40S rung-3 MAPE is from 15% to 25%"}
