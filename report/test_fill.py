@@ -48,3 +48,45 @@ def test_unknown_slot_fails(tmp_path):
     (tmp_path / "manifest.csv").write_text(MANIFEST)
     with pytest.raises(SystemExit, match="unknown slot"):
         Filler(tmp_path, tmp_path / "manifest.csv", "x").fill("{{nope}}")
+
+
+SUMMARY = """== A6 sensitivity: MAPE battery (%), A6 rule (40 cells) | rows the pre-A6 rule \
+also keeps (30 cells; 5 cells with power-capped trials, 10 with a pre-A6 failure)
+  slice         metric         n     r1     r2     r3 |      n     r1     r2     r3
+  LOGO-l40s     tok_s         40   30.0   20.0   12.3 |     19   54.1   26.9   16.5
+  pre-A6 rule: M6 VERDICT: LOGO-l40s rung-3 MAPE 16.5% (n=19) -> PIVOT: map where rooflines strain
+  pre-A6 rule: rung 3 beats rung 1 AND BW-ratio baseline on every slice: NO | fails: LOMO-mistral
+== warmup sensitivity: cells with converged warmup (35 of 40)
+  converged only: M6 VERDICT: LOGO-l40s rung-3 MAPE 11.0% (n=33) -> GO: headline claim stands
+  converged only: rung 3 beats rung 1 AND BW-ratio baseline on every slice: YES
+"""
+SENS_PAPER = """{{sens:pre_a6:cells}} {{sens:pre_a6:mape}} {{sens:pre_a6:verdict}}, \
+gate {{sens:pre_a6:gate}}; {{sens:converged:cells}} {{sens:converged:n}} \
+{{sens:converged:verdict}}, gate {{sens:converged:gate}}; floor {{floor:l40s}} {{floor:a100}}
+
+::: {.branch group="sensitivity" when="same" if="verdicts agree"}
+SAME body
+:::
+
+::: {.branch group="sensitivity" when="different" if="a verdict differs"}
+DIFFERENT body
+:::
+"""
+
+
+def test_sensitivity_and_sentinel_floor(tmp_path):
+    rows = "".join(f"{s},tok_s,40,30,20,12.3,40,25,12,True,True\n" for s in SLICES)
+    run(tmp_path, rows)
+    (tmp_path / "summary.txt").write_text(SUMMARY)
+    (tmp_path / "sentinel.csv").write_text(
+        "hw,day,output_tok_s,vs_median,off_day\n"
+        "l40s,20261222,100,,\nl40s,20261223,110,,\na100,20261223,500,,\n"
+    )
+    f = Filler(tmp_path, tmp_path / "manifest.csv", "x")
+    out = f.fill(SENS_PAPER)
+    assert out.startswith(
+        "30 16.5% PIVOT, gate fails on LOMO-mistral; 35 33 GO, gate passes; "
+        "floor 4.8% [pending: sentinel.csv, 2 days needed]{.slot}"
+    )
+    assert "DIFFERENT body" in out and "SAME body" not in out
+    assert "| 19 | 16.5% |" in f.fill("{{table:mape}}")

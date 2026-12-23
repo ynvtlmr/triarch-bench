@@ -167,7 +167,11 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
   fallback primary-cs.LG pending dropdown test. License at submission: CC BY 4.0, NOT CC0.
 - 📝 Ops lesson recorded: heavy copies + long work on Explorer go through **sbatch/detached**, never bare ssh/login-node.
 
-## Post-seal amendments (made before any measured row exists)
+## Post-seal amendments
+
+Only A1 predates every measured row. A2 and A3 were committed with the M4 rows, A6 after an 81-try
+pilot of trial 1, A7 during M5, and the analysis note after about 350 rows. Each entry says what data
+existed when it was decided.
 
 - **A1 (2026-12-22): A100 venue.** The sealed primary venue (sharing DGX, driver 580.126.20) is unusable: 5 of 6
   nodes DOWN, and sharing A100 requests now land on PCIe cards with driver 545.23.08 and a 300 W cap. A100 cells
@@ -189,7 +193,8 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
   (`driver_mismatch.log`, e.g. L40S d4050 on 595.58.03) are excluded for that GPU. Corrected in M5: the
   limits are per partition QOS (`sharing` 4 submitted, 2 running; `gpu` 8 submitted, 4 running), so the
   submitter now counts and fills each partition separately and stops a partition after its first QOS
-  rejection in a pass.
+  rejection in a pass. The submitter also caps A100 and H200 at 4 `gpu` slots each (`HW_SLOT_CAP`), so
+  one GPU type cannot hold every slot and starve the other and its sentinel.
 - **A4 (2026-12-23): power trace file and temperature slope.** Every measured try, ok or discarded, saves its
   100 ms NVML trace (power, SM clock, throttle reasons, GPU temperature) for the window plus 3 s each side as
   `<cell>.trace.csv` beside its row, written before the row and marker. DESIGN §4's "no rising temperature
@@ -214,7 +219,9 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
   length, its cap and the rule that ended it. Cost: up to 240 s more warmup per session
   beyond the manifest's 60 s per-cell budget.
 - **A6 (2026-12-23): discard rule for thermal and node anomalies only.** Decided by the orchestrator
-  before M5, after an 81-try pilot (Qwen3-0.6B bf16, trial 1) discarded 29 tries (36%). The rule's
+  after an 81-try pilot (Qwen3-0.6B bf16, trial 1 of study cells) discarded 29 tries (36%); the pilot's
+  kept rows stay in the data. `docs/L40S_DVFS.md` asked for a new clock rule before any L40S throughput was
+  seen, and the pilot had already recorded some, so the analysis reports the pre-A6 sensitivity result. The rule's
   documented purpose was thermal and node anomalies, but most pilot discards came from other causes.
   Isolated bad clock readings, one sample at 0 MHz or a few at half clock with no throttle bit,
   caused 10 of 16 L40S clock discards. L40S clock dips under the SW power cap (0x4) broke 3% on 6 of
@@ -247,6 +254,13 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
   2026-12-23 they were 37 of about 350 rows, mostly long-sequence cells whose request waves make 5 s
   throughput buckets swing. Their full measured window is kept. The analysis prints the verdict on
   converged-only cells beside the main one.
+- **Deviations from DESIGN without an amendment (recorded 2026-12-23).** (1) DESIGN §6 makes measured
+  STREAM bandwidth a predictor input at M3. The orchestrator declined it: `predictor/specs.py` and the
+  manifest predictions are sealed on datasheet bandwidth, and the STREAM numbers (`docs/RESEARCH.md` §2,
+  measured before any inference row) appear only in the paper's discussion. (2) DESIGN §6 says the OFAT
+  layer has 12 cells per group; the sealed manifest has 10 (280 cells over 28 groups) and is the authority.
+  (3) The llm-analysis comparison and facility energy with PUE 1.3 (DESIGN §5) are not implemented; M7
+  either implements them or the paper lists them as dropped.
 
 ## Decision index
 

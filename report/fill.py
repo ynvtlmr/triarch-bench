@@ -20,6 +20,7 @@ from pathlib import Path
 
 from analysis.fit import HEADLINE, PARAMS, SLICES
 from analysis.tables import GPUS, REF_WORKLOAD
+from bench.sentinel import dispersion
 
 SLOT = re.compile(r"\{\{([^{}]+)\}\}")
 BRANCH = re.compile(
@@ -29,6 +30,32 @@ OFAT_C = (1, 2, 4, 8, 16, 32, 64)
 SYMBOL = {"mbu_max": "η~max~", "mfu_eff": "μ~eff~", "b_half": "b~½~", "t_overhead_s": "τ"}
 VERDICT = {"go": "GO", "pivot": "PIVOT", "decomposition": "ERROR DECOMPOSITION"}
 P = "pending"
+KIND = {
+    "annotated": "Annotated rows",
+    "discarded": "Discarded tries",
+    "missing": "Missing trials",
+    "superseded": "Superseded tries",
+}
+# shortcut: the A6 and warmup sensitivity results exist only as summary.txt lines, so these
+# patterns mirror analysis/__main__.py's print format; read a CSV instead if analysis writes one.
+RULE = {"pre-A6 rule": "pre_a6", "converged only": "converged"}
+SENS_VERDICT = re.compile(
+    rf"^  (pre-A6 rule|converged only): +M6 VERDICT: {re.escape(HEADLINE)} rung-3 MAPE "
+    r"([0-9.]+)% \(n=(\d+)\) -> (GO|PIVOT|ERROR DECOMPOSITION)",
+    re.M,
+)
+SENS_GATE = re.compile(
+    r"^  (pre-A6 rule|converged only): +rung 3 beats .*?: (YES|NO|PENDING)"
+    r"(?: \| fails: ([^|\n]+))?",
+    re.M,
+)
+SENS_CELLS = {
+    "pre_a6": re.compile(r"rule also keeps \((\d+) cells"),
+    "converged": re.compile(r"cells with converged warmup \((\d+) of"),
+}
+SENS_ROW = re.compile(
+    r"^  (\S+) +(tok_s|tpot_ms) +\d+(?: +\S+){3} \| +(\d+)(?: +\S+){2} +(\S+)$", re.M
+)
 
 
 def _read(path: Path) -> list[dict[str, str]]:
@@ -84,6 +111,17 @@ class Filler:
         cj = derived / "constants.json"
         self.consts = json.loads(cj.read_text()) if cj.exists() else {}
         self.man = {_key(r): r for r in _read(manifest) if r["hw"] in GPUS}
+        self.sentinel = defaultdict(list)
+        for r in _read(derived / "sentinel.csv"):
+            self.sentinel[r["hw"]].append(float(r["output_tok_s"]))
+        summ = derived / "summary.txt"
+        text = summ.read_text() if summ.exists() else ""
+        self.sens = {k: {"cells": m[1]} for k, rx in SENS_CELLS.items() if (m := rx.search(text))}
+        for m in SENS_VERDICT.finditer(text):
+            self.sens.setdefault(RULE[m[1]], {}).update(mape=m[2], n=m[3], verdict=m[4])
+        for m in SENS_GATE.finditer(text):
+            self.sens.setdefault(RULE[m[1]], {}).update(gate=m[2], fails=m[3] or "")
+        self.pre_a6 = {(m[1], m[2]): (m[3], m[4]) for m in SENS_ROW.finditer(text)}
         self.models = list(dict.fromkeys(k[0] for k in self.man))
 
     # --- branch states: None means the outcome is not known yet ---------------------------------
@@ -118,6 +156,13 @@ class Filler:
             return "same"
         return "different" if same == {"False"} else "mixed"
 
+    def state_sensitivity(self) -> str | None:
+        main = self.state_verdict()
+        got = [self.sens.get(k, {}).get("verdict") for k in RULE.values()]
+        if main is None or None in got:
+            return None
+        return "same" if all(v == VERDICT[main] for v in got) else "different"
+
     # --- inline slots ---------------------------------------------------------------------------
     @staticmethod
     def pend(src: str) -> str:
@@ -145,6 +190,28 @@ class Filler:
     def s_noise_floor(self) -> str:
         cvs = [float(r["trial_cv"]) for r in self.cells.values() if int(r["n_trials"]) >= 2]
         return f"{100 * statistics.median(cvs):.1f}%" if cvs else self.pend("cells.csv")
+
+    def s_sens(self, rule: str, field: str) -> str:
+        r = self.sens.get(rule, {})
+        if r.get(field) is None or r.get("gate") == "PENDING" and field == "gate":
+            return self.pend("summary.txt")
+        if field == "gate":
+            return "passes" if r["gate"] == "YES" else f"fails on {r['fails'].strip()}"
+        return f"{r[field]}%" if field == "mape" else r[field]
+
+    def floor(self, hw: str) -> tuple[float, float] | None:
+        """(CV, max/min - 1) of the GPU's daily sentinel tok/s: the A7 noise floor."""
+        tok = self.sentinel.get(hw, [])
+        return dispersion(tok) if len(tok) >= 2 else None
+
+    def s_floor(self, hw: str) -> str:
+        d = self.floor(hw)
+        return f"{100 * d[0]:.1f}%" if d else self.pend("sentinel.csv, 2 days needed")
+
+    def s_power_capped(self, hw: str) -> str:
+        mine = [r for r in self.cells.values() if hw in (r["hw"], "all")]
+        n = sum(r.get("power_capped") == "True" for r in mine)
+        return f"{n} of {len(mine)}" if mine else self.pend("cells.csv")
 
     def s_n_cells(self) -> str:
         return f"{len(self.cells):,}" if self.cells else self.pend("cells.csv")
@@ -200,9 +267,11 @@ class Filler:
 
     def t_coverage(self) -> str:
         planned = Counter(k[1] for k, r in self.man.items() if r["feasibility"] != "pruned-vram")
-        issues = Counter(
-            (r["key"].split("/")[1], r["kind"]) for r in self.status if r["key"].count("/") == 5
-        )
+        issues = Counter()
+        for r in (r for r in self.status if r["key"].count("/") == 5):
+            # a missing row lists one cell's absent trials, e.g. "2/3"; other kinds are one try
+            n = len(r["trial"].split("/")) if r["kind"] == "missing" else 1
+            issues[r["key"].split("/")[1], r["kind"]] += n
         kinds = sorted({k for h, k in issues if h in GPUS})
         have = bool(self.cells or self.status)
         rows = []
@@ -217,23 +286,33 @@ class Filler:
                 )
                 for kind in kinds
             ]
+            capped = sum(r.get("power_capped") == "True" for r in mine)
             n_plan = sum(planned.values()) if g == "total" else planned[g]
-            rows.append([g, n_plan, *(got + iss if have else [P, P])])
-        return _table(["GPU", "Planned cells", "Measured cells", "ok trials", *kinds], rows)
+            noise = ["", "", ""]
+            if g != "total":
+                d, head = self.floor(g), self.mape.get((f"LOGO-{g}", "tok_s"), {})
+                days = len(self.sentinel.get(g, [])) or P
+                noise = [days, f"{100 * d[0]:.1f}%" if d else P, _pct(head.get("mape_r3", ""))]
+            rows.append([g, n_plan, *(got + iss + [capped] if have else [P, P]), *noise])
+        hdr = ["GPU", "Planned cells", "Measured cells", "Trials", *(KIND.get(k, k) for k in kinds)]
+        hdr.append("Power-capped cells")
+        return _table([*hdr, "Sentinel days", "Noise floor", "LOGO rung-3 MAPE"], rows)
 
     def t_mape(self) -> str:
         rows = []
         for s in SLICES:
             t, d = self.mape.get((s, "tok_s")), self.mape.get((s, "tpot_ms"))
+            n_pre, r3_pre = self.pre_a6.get((s, "tok_s"), (P, ""))
+            pre = [n_pre, P if r3_pre in ("", "-") else f"{r3_pre}%"]
             if t is None or t["n_eval"] in ("", "0"):
-                rows.append([s, *[P] * 8])
+                rows.append([s, *[P] * 8, *pre])
                 continue
             vals = [_pct(t[c]) for c in ("mape_r1", "mape_r2", "mape_r3")]
             bw = [t["n_bw"], _pct(t["mape_bw"]), _pct(t["mape_r3_on_bw"])]
-            rows.append([s, t["n_eval"], *vals, *bw, _pct(d["mape_r3"]) if d else P])
+            rows.append([s, t["n_eval"], *vals, *bw, _pct(d["mape_r3"]) if d else P, *pre])
         rows = [[f"**{r[0]}**", *r[1:]] if r[0] == HEADLINE else r for r in rows]
         hdr = ["Slice", "n", "Rung 1", "Rung 2", "Rung 3", "n, BW", "BW ratio", "Rung 3, BW cells"]
-        return _table([*hdr, "Rung 3, TPOT"], rows)
+        return _table([*hdr, "Rung 3, TPOT", "n, pre-A6", "Rung 3, pre-A6"], rows)
 
     def t_residuals(self) -> str:
         err = defaultdict(list)
@@ -361,7 +440,8 @@ class Filler:
         return fn(*args)
 
     def fill(self, text: str) -> str:
-        states = {g: getattr(self, f"state_{g}")() for g in ("verdict", "baselines", "rq4")}
+        groups = ("verdict", "baselines", "rq4", "sensitivity")
+        states = {g: getattr(self, f"state_{g}")() for g in groups}
 
         def branch(m: re.Match) -> str:
             group, when, cond, body = m.groups()
