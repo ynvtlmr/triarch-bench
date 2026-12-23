@@ -53,13 +53,14 @@ END_S=$(( $(date +%s) + $(squeue -h -j "$SLURM_JOB_ID" -o %L | awk -F'[-:]' \
 remaining() { echo $(( END_S - $(date +%s) )); }
 
 # ---- cells for this (model, hw, dtype) from the sealed manifest ----
+# Only a6000 rows are tier-d: an a6000 session runs the Tier-D cells, which submit_sessions.py
+# --tier-d submits only once their frozen predictions are committed (DESIGN §6).
 CELLS=$(python3 - "$MODEL" "$HW" "$DTYPE" "$MANIFEST" <<'PY'
 import csv, sys
 mk, hk, dt, manifest = sys.argv[1:5]
 with open(manifest) as f:
     for r in csv.DictReader(f):
-        if (r["model"], r["hw"], r["dtype"]) == (mk, hk, dt) \
-           and r["feasibility"] != "pruned-vram" and r["tag"] != "tier-d":
+        if (r["model"], r["hw"], r["dtype"]) == (mk, hk, dt) and r["feasibility"] != "pruned-vram":
             print(r["concurrency"], r["seq_in"], r["seq_out"], r["est_trial_duration_s"],
                   r["pred_composite_r3"])
 PY

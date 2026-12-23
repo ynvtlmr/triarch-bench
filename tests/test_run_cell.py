@@ -301,6 +301,17 @@ def test_failed_measurement_leaves_no_row_or_marker(tmp_path, monkeypatch):
     assert list(tmp_path.iterdir()) == []
 
 
+def test_gpu_outside_hardware_is_held_to_the_node_power_limit(tmp_path, monkeypatch):
+    """Tier-D a6000 has no HARDWARE entry: its p99 power (300 W) is checked against the node cap."""
+    row = _row() | {"hw": "a6000"}
+    monkeypatch.setattr(run_cell, "measure", lambda a: (row, FP | {"power_limit_w": "250.00 W"}))
+    cli = _cli(tmp_path / "c.csv", tmp_path / "c.done")
+    cli[cli.index("h200")] = "a6000"
+    with pytest.raises(RuntimeError, match="exceeds TDP 250"):
+        run_cell.main(cli)
+    assert not (tmp_path / "c.done").exists()
+
+
 def test_discarded_tries_keep_evidence_without_marker(tmp_path, monkeypatch, capsys):
     """DESIGN §5: anomaly-discarded = re-run, at most 3 tries; kv-thrash stays done + annotated."""
     row_p, mark_p = tmp_path / "c.csv", tmp_path / "c.done"

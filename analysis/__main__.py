@@ -18,7 +18,7 @@ from pathlib import Path
 from bench.sentinel import SENTINEL, dispersion, extra_trial_cells, off_days, sentinel_days
 from predictor.model import PRIOR
 
-from . import tables
+from . import tables, tier_d
 from .data import load
 from .fit import HEADLINE, PARAMS, SLICES, constants_doc, run_slice, verdict
 
@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--prices", type=Path, default=Path("data/prices.yaml"))
     p.add_argument("--out", type=Path, default=Path("data/derived"))
     p.add_argument("--plots", type=Path, default=Path("plots"))
+    p.add_argument("--tier-d", type=Path, default=Path("data/tier_d"), help="frozen Tier-D dir")
     p.add_argument("--no-plots", action="store_true")
     a = p.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -159,6 +160,12 @@ def main(argv: list[str] | None = None) -> int:
         f"== warmup sensitivity: cells with converged warmup ({len(conv_cells)} of {len(cells)})"
     )
     out += [f"  converged only: {line}" for line in verdict(conv)]
+
+    # --- Tier-D confirmation (DESIGN §6): scored against the frozen predictions, never fitted ---
+    td_cells, _ = load(a.raw, a.manifest, tier_d=True)
+    td_rows, line = tier_d.score(td_cells, a.tier_d)
+    write_csv(a.out / "tier_d.csv", td_rows)
+    out.append(line)
 
     # --- cost / energy tables + M7 -------------------------------------------------------------
     prices = tables.load_prices(a.prices)

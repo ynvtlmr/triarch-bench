@@ -18,11 +18,13 @@ from pathlib import Path
 
 from bench.a6 import PRE_A6_DIR, power_capped, pre_a6_rule_pass
 from bench.schema import MAX_DISCARDED_TRIES, validate_csv
+from predictor.manifest import TIER_D_HW
 from predictor.specs import HARDWARE
 
 # Amendment A1: the A100 venue (d1028/d1029) enforces 500 W. Used for validation only when a
 # row has no .env.md stating its node's power.limit.
 A1_ENFORCED_W = {"a100": 500.0}
+ROW_HW = {**HARDWARE, "a6000": TIER_D_HW}  # GPUs a raw row may name: study GPUs + Tier-D
 
 KEY_COLS = ("model", "hw", "dtype", "concurrency", "seq_in", "seq_out")
 Key = tuple[str, str, str, int, int, int]
@@ -117,10 +119,13 @@ def load(
     trials: int = 3,
     pre_a6: bool = False,
     converged_only: bool = False,
+    tier_d: bool = False,
 ) -> tuple[list[Cell], list[Issue]]:
     """pre_a6=True keeps only the ok rows the pre-A6 rule also keeps (A6 sensitivity analysis).
     converged_only=True also drops warmup-not-converged rows (sensitivity; by default they are
-    fitted, since DESIGN §4 makes them an annotation, not a discard)."""
+    fitted, since DESIGN §4 makes them an annotation, not a discard).
+    tier_d=True returns only the Tier-D confirmation cells (split "confirm"), which analysis.tier_d
+    scores against the frozen predictions; by default they are an Issue and never a Cell."""
     manifest = load_manifest(manifest_path)
     issues: list[Issue] = []
     ok: dict[Key, list[tuple[dict, float | None]]] = defaultdict(list)
@@ -132,7 +137,7 @@ def load(
     for path in (p for p in rows if not p.name.endswith(".trace.csv")):  # 100 ms NVML sidecars
         name = path.relative_to(raw_dir).as_posix()
         limit = env_power_limit(path)
-        tdp = {k: max(h.tdp_w, limit or A1_ENFORCED_W.get(k, 0.0)) for k, h in HARDWARE.items()}
+        tdp = {k: max(h.tdp_w, limit or A1_ENFORCED_W.get(k, 0.0)) for k, h in ROW_HW.items()}
         bad = validate_csv(str(path), tdp)
         if 0 in bad:
             issues.append(Issue("invalid", (), "", name, bad[0][0].message))
@@ -148,8 +153,8 @@ def load(
                 key = _key(row)
                 if key not in manifest:
                     issues.append(Issue("not-in-manifest", key, trial, src, "no sealed cell"))
-                elif manifest[key]["tag"] == "tier-d":
-                    cause = "Tier-D confirmation: scored with frozen constants at M7"
+                elif manifest[key]["tag"] == "tier-d" and not tier_d:
+                    cause = "Tier-D confirmation: scored against data/tier_d, never fitted"
                     issues.append(Issue("tier-d", key, trial, src, cause))
                 elif manifest[key]["feasibility"] == "pruned-vram":
                     issues.append(Issue("pruned", key, trial, src, manifest[key]["reason"]))
@@ -175,7 +180,7 @@ def load(
     notes = _annotations(raw_dir)
     cells = []
     for key, m in manifest.items():
-        if m["tag"] == "tier-d" or m["feasibility"] == "pruned-vram":
+        if (m["tag"] == "tier-d") != tier_d or m["feasibility"] == "pruned-vram":
             continue
         got = ok.get(key, [])
         have = {r["trial"] for r, _ in got}

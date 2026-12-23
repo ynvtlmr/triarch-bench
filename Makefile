@@ -1,4 +1,4 @@
-.PHONY: predict manifest test lint type ci bench analyze plots repro paper
+.PHONY: predict manifest test lint type ci bench analyze plots repro freeze-tier-d paper
 
 predict:
 	uv run python -m predictor --write-exclusions
@@ -36,6 +36,11 @@ analyze:
 
 plots:
 	uv run python -m analysis
+
+# Tier-D (DESIGN §6): freeze the all-train rung-3 constants and the A6000 predictions in data/tier_d/
+# after M6; commit and push both before `slurm/submit_sessions.py --tier-d`. Refuses to overwrite.
+freeze-tier-d:
+	uv run python -m analysis.tier_d freeze
 
 # M8 repro gate: regenerate every derived artifact from the committed CSVs; any byte change or
 # new untracked output fails.

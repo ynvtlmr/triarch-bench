@@ -514,10 +514,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     a.marker.unlink(missing_ok=True)  # stale marker = not done; never trust it again
     row, fp = measure(a)
-    tdp = HARDWARE[a.hw].tdp_w if a.hw in HARDWARE else None
-    # validate against the node's enforced cap when above datasheet TDP (d1029 A100 = 500 W)
+    # validate against the node's enforced cap when above datasheet TDP (d1029 A100 = 500 W). The
+    # Tier-D a6000 is not in HARDWARE (its spec is in predictor.manifest, which needs scipy, not
+    # assumed in the image), so its rows are held to the node's cap alone.
+    tdp = HARDWARE[a.hw].tdp_w if a.hw in HARDWARE else 0.0
     limit = str(fp.get("power_limit_w", "")).split()
-    if tdp and limit and limit[0].replace(".", "", 1).isdigit():
+    if limit and limit[0].replace(".", "", 1).isdigit():
         tdp = max(tdp, float(limit[0]))
     dest, tries, reason = a.row, 0, ""
     # A6: a cancel waits until a discarded try is filed and annotated, so neither lands alone
@@ -540,7 +542,7 @@ def main(argv: list[str] | None = None) -> int:
             for ext in (".bench.json", ".trace.csv"):
                 a.row.with_name(a.row.stem + ext).replace(dest.with_suffix(ext))
         dest.with_suffix(".env.md").write_text(env_fingerprint.to_markdown(fp))
-        digest = write_row(row, dest, None if tries else a.marker, tdp)
+        digest = write_row(row, dest, None if tries else a.marker, tdp or None)
         if reason and a.annotations:
             ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             job = os.environ.get("SLURM_JOB_ID", "")

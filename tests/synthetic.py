@@ -16,6 +16,7 @@ import sys
 import zlib
 from pathlib import Path
 
+from analysis.data import ROW_HW
 from bench import env_fingerprint, run_cell
 from bench.nvml import PowerStats
 from bench.telemetry import MetricsDelta
@@ -23,8 +24,8 @@ from predictor.model import Constants, predict
 
 # Planted "truth": overhead ~3 ms per step, as the off-study RTX 4090 run suggested.
 TRUE = Constants(mbu_max=0.62, mfu_eff=0.38, b_half=5.0, t_overhead_s=3e-3)
-POWER_W = {"a100": 460.0, "h200": 610.0, "l40s": 300.0}  # a100 above 400 W datasheet (A1)
-LIMIT_W = {"a100": "500.00 W", "h200": "700.00 W", "l40s": "350.00 W"}
+POWER_W = {"a100": 460.0, "h200": 610.0, "l40s": 300.0, "a6000": 280.0}  # a100 > 400 W (A1)
+LIMIT_W = {"a100": "500.00 W", "h200": "700.00 W", "l40s": "350.00 W", "a6000": "300.00 W"}
 NOISE = 0.02  # per-trial lognormal sigma
 
 
@@ -57,7 +58,7 @@ def make_row(cell: dict, trial: int, k: Constants = TRUE, preemptions: int = 0) 
     mk, hw, dt = cell["model"], cell["hw"], cell["dtype"]
     c, si, so = int(cell["concurrency"]), int(cell["seq_in"]), int(cell["seq_out"])
     rng = random.Random(zlib.crc32(f"{mk}|{hw}|{dt}|{c}|{si}|{so}|{trial}".encode()))
-    p = predict(mk, hw, dt, c, si, so, k=k)
+    p = predict(mk, ROW_HW[hw], dt, c, si, so, k=k)
     tok_s = p.composite_tok_s * math.exp(rng.gauss(0, NOISE))
     n = max(100, c)
     window = n * so / tok_s

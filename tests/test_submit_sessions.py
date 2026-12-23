@@ -1,9 +1,12 @@
 """Session submitter: per-partition QOS slots, scarcity order, queue dedup, node exclusions."""
 
+import csv
 import importlib.util
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 _spec = importlib.util.spec_from_file_location("submit_sessions", "slurm/submit_sessions.py")
 assert _spec and _spec.loader
@@ -175,3 +178,48 @@ def test_a100_cannot_hold_every_gpu_slot(tmp_path, monkeypatch, capsys):
     gpu = [line for line in out if line.startswith("sbatch") and " -p gpu " in line]
     assert gpu and all("--gres=gpu:h200:1" in j for j in gpu)
     assert len(gpu) == 4
+
+
+def test_tier_d_submits_only_against_committed_predictions(tmp_path, monkeypatch, capsys):
+    """DESIGN §6: no A6000 session until data/tier_d/predictions.csv is committed and clean."""
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    repo = tmp_path / "repo"
+    pred = repo / "data" / "tier_d" / "predictions.csv"
+    pred.parent.mkdir(parents=True)
+    monkeypatch.setattr(sub, "TIER_D_PREDICTIONS", pred)
+    monkeypatch.setattr(sub, "BUILD", tmp_path / "build")
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    with open("data/manifest.csv", newline="") as f:
+        cells = [r for r in csv.DictReader(f) if r["tag"] == "tier-d"]
+    rows = [[*(c[k] for k in sub.KEY_COLS), str(100 * int(c["concurrency"])), "300"] for c in cells]
+    header = [*sub.KEY_COLS, "pred_tok_s", "est_trial_duration_s"]
+    text = "".join(",".join(r) + "\n" for r in [header, *rows])
+
+    def refused() -> None:
+        with pytest.raises(SystemExit, match="refusing --tier-d"):
+            _run(monkeypatch, capsys, tmp_path, [], "--tier-d")
+
+    refused()  # not frozen
+    pred.write_text(text)
+    refused()  # untracked
+    subprocess.run([*git, "add", "."], check=True)
+    refused()  # staged, not committed
+    subprocess.run([*git, "commit", "-qm", "freeze"], check=True)
+    out = _run(monkeypatch, capsys, tmp_path, [], "--tier-d")
+    jobs = [line for line in out if line.startswith("sbatch")]
+    assert len(jobs) == 3
+    for t, job in enumerate(jobs, start=1):
+        assert " -p sharing --gres=gpu:a6000:1 -t 01:00:00 " in job
+        assert job.endswith(f"run_session.sh qwen3-8b a6000 bf16 {t}")
+        assert f"TRIARCH_MANIFEST={tmp_path / 'build' / 'tier_d.csv'}" in job
+    with (tmp_path / "build" / "tier_d.csv").open(newline="") as f:
+        subset = list(csv.DictReader(f))
+    assert [r["tag"] for r in subset] == ["tier-d"] * len(cells)
+    assert [r["pred_composite_r3"] for r in subset] == [
+        str(100 * int(c["concurrency"])) for c in cells
+    ]
+    assert {r["est_trial_duration_s"] for r in subset} == {"300"}
+    pred.write_text(text.replace(",300\n", ",301\n"))
+    refused()  # modified after the commit

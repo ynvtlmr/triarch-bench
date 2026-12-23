@@ -2,7 +2,7 @@
 """Submit (or dry-run) one Slurm session per (model, hw, dtype) group x trial.
 
 DESIGN.md §6/§7. Reads the sealed data/manifest.csv, drops pruned-vram and tier-d cells
-(matching slurm/run_session.sh and predictor.manifest.session_plan), groups the survivors by
+(matching predictor.manifest.session_plan), groups the survivors by
 (model, hw, dtype) and emits an sbatch command per group per trial (3 trials). Each job runs
 slurm/run_session.sh, which iterates every cell in the group with done-marker idempotency and
 runs the vLLM server and bench/run_cell.py inside $TRIARCH_IMAGE (apptainer exec --nv). The job
@@ -35,6 +35,13 @@ submitted while the GPU has sweep cells left, once per UTC day (done or final en
 most one per GPU in the queue, with the lock and node-health exclusions but no distinct-node rule.
 --extra-trials adds trials 4 and 5 for the cells bench.sentinel.extra_trial_cells finds measured on
 a sentinel off day; those sessions read a manifest subset written to build/extra_trials.csv.
+
+Tier-D (DESIGN §6). --tier-d submits only the RTX A6000 confirmation sessions (Qwen3-8B bf16,
+trials 1-3, `sharing`, 1 h) and refuses to run unless data/tier_d/predictions.csv (make
+freeze-tier-d) is committed and unmodified, so the predictions exist before any A6000 row. Those
+sessions read build/tier_d.csv: the sealed Tier-D rows with the frozen rung-3 prediction and trial
+duration filled in. run_session.sh's driver-lock prologue refuses every A6000 node while
+drivers.lock says a6000=UNPROBED.
 
 Dry-run by default (prints the sbatch lines; with TRIARCH_* env set they are copy-pasteable —
 unset env leaves quoted `$VAR` placeholders that will NOT expand if pasted). --submit to sbatch.
@@ -71,7 +78,7 @@ from bench.sentinel import (  # noqa: E402
 )
 
 TRIALS = (1, 2, 3)
-HW_ORDER = ("l40s", "a100", "h200")  # scarcity order
+HW_ORDER = ("l40s", "a100", "h200", "a6000")  # scarcity order; a6000 = Tier-D only
 # A100 and H200 share the gpu partition's 8 submit slots; without a split, A100 sessions that
 # wait on 2 nodes fill all 8 and starve H200 and the sentinels (seen 2026-12-23)
 HW_SLOT_CAP = {"a100": 4, "h200": 4}
@@ -92,21 +99,24 @@ PARTITION = {
         "constraint": "a100@80g",
     },
     "l40s": {"partition": "sharing", "gres": "gpu:l40s:1", "time": "01:00:00"},
+    "a6000": {"partition": "sharing", "gres": "gpu:a6000:1", "time": "01:00:00"},
 }
-CAP_S = {"h200": 8 * 3600, "a100": 8 * 3600, "l40s": 3600}
+CAP_S = {"h200": 8 * 3600, "a100": 8 * 3600, "l40s": 3600, "a6000": 3600}
 GPU_PARTITIONS = {spec["partition"] for spec in PARTITION.values()}
 KNOWN_NODES = REPO_ROOT / "slurm" / "known_nodes.txt"
-BUILD = REPO_ROOT / "build"  # manifest subsets for sentinel and extra-trial sessions (gitignored)
+BUILD = REPO_ROOT / "build"  # manifest subsets for sentinel, extra-trial, Tier-D (gitignored)
+TIER_D_PREDICTIONS = REPO_ROOT / "data" / "tier_d" / "predictions.csv"
 SENTINEL_TIME = "00:45:00"  # boot + 300 s first-cell warmup cap + one ~7 min cell
 ENV_VARS = ("TRIARCH_ROOT", "TRIARCH_SCRATCH", "TRIARCH_IMAGE", "TRIARCH_IMAGE_DIGEST")
 
 
-def read_groups(manifest: Path) -> dict[tuple[str, str, str], list[dict]]:
-    """Group in-scope manifest rows by (model, hw, dtype), preserving manifest order."""
+def read_groups(manifest: Path, tier_d: bool = False) -> dict[tuple[str, str, str], list[dict]]:
+    """Group in-scope manifest rows by (model, hw, dtype), preserving manifest order: the sweep
+    cells, or with tier_d only the Tier-D confirmation cells."""
     groups: dict[tuple[str, str, str], list[dict]] = {}
     with manifest.open(newline="") as f:
         for r in csv.DictReader(f):
-            if r["feasibility"] == "pruned-vram" or r["tag"] == "tier-d":
+            if r["feasibility"] == "pruned-vram" or (r["tag"] == "tier-d") != tier_d:
                 continue
             key = (r["model"], r["hw"], r["dtype"])
             groups.setdefault(key, []).append(r)
@@ -298,6 +308,41 @@ def write_manifest(path: Path, rows: list[dict]) -> Path:
     return path
 
 
+def tier_d_manifest(manifest: Path, predictions: Path) -> Path:
+    """DESIGN §6: the Tier-D predictions are committed before any A6000 run. Exits unless
+    `predictions` is tracked by git and unmodified; else writes build/tier_d.csv, the sealed Tier-D
+    rows with the frozen prediction and trial duration in place of the manifest's zeros."""
+    git = ["git", "-C", str(predictions.parent)]
+    tracked = (
+        predictions.is_file()
+        and not subprocess.run(
+            [*git, "ls-files", "--error-unmatch", predictions.name], capture_output=True
+        ).returncode
+    )
+    dirty = subprocess.run(
+        [*git, "status", "--porcelain", "--", predictions.name], capture_output=True, text=True
+    ).stdout
+    if not tracked or dirty:
+        sys.exit(
+            f"submit_sessions: refusing --tier-d: {predictions} must be committed and unmodified "
+            "(make freeze-tier-d, then commit and push it)"
+        )
+    with predictions.open(newline="") as f:
+        frozen = {tuple(r[k] for k in KEY_COLS): r for r in csv.DictReader(f)}
+    rows = []
+    for cells in read_groups(manifest, tier_d=True).values():
+        for r in cells:
+            p = frozen[tuple(r[k] for k in KEY_COLS)]
+            rows.append(
+                {
+                    **r,
+                    "pred_composite_r3": p["pred_tok_s"],
+                    "est_trial_duration_s": p["est_trial_duration_s"],
+                }
+            )
+    return write_manifest(BUILD / "tier_d.csv", rows)
+
+
 def job_name(group: tuple[str, str, str], trial: int) -> str:
     return "tri_{}_{}_{}_t{}".format(*group, trial)
 
@@ -383,10 +428,16 @@ def main() -> int:
         action="store_true",
         help="add trials 4 and 5 for cells measured on a sentinel off day (amendment A7)",
     )
+    ap.add_argument(
+        "--tier-d",
+        action="store_true",
+        help="submit only the Tier-D A6000 sessions; needs committed data/tier_d/predictions.csv",
+    )
     args = ap.parse_args()
 
     if not args.manifest.is_file():
         sys.exit(f"submit_sessions: manifest not found: {args.manifest}")
+    manifest = tier_d_manifest(args.manifest, TIER_D_PREDICTIONS) if args.tier_d else args.manifest
 
     env = resolve_env(strict=args.submit)
     scratch = Path(env["TRIARCH_SCRATCH"])
@@ -395,7 +446,7 @@ def main() -> int:
         (scratch / "logs").mkdir(parents=True, exist_ok=True)
     groups = {
         g: cells
-        for g, cells in read_groups(args.manifest).items()
+        for g, cells in read_groups(manifest, args.tier_d).items()
         if not args.only_hw or g[1] in args.only_hw
     }
     queued = queued_jobs()
@@ -442,7 +493,7 @@ def main() -> int:
         good = {hw: nodes - down for hw, nodes in good.items()}
 
     sessions = [
-        (g, t, cells, args.manifest) for g, cells in groups.items() for t in args.trial or TRIALS
+        (g, t, cells, manifest) for g, cells in groups.items() for t in args.trial or TRIALS
     ]
     if args.extra_trials:
         affected = extra_trial_cells(scratch / "raw")

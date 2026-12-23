@@ -127,7 +127,7 @@ def _t_overhead(rung: int, k: Constants) -> float:
 
 def predict(
     model_key: str,
-    hw_key: str,
+    hw_key: str | Hardware,
     dtype: str,
     batch: int,
     seq_in: int,
@@ -158,8 +158,10 @@ def predict(
     engine-telemetry-extracted decode.
 
     `k` = the rung-2/3 global constants (default: sealed priors; rung 1 ignores them).
+    `hw_key` may be a Hardware spec outside HARDWARE (the Tier-D A6000, predictor.manifest).
     """
-    model, hw = MODELS[model_key], HARDWARE[hw_key]
+    model = MODELS[model_key]
+    hw = hw_key if isinstance(hw_key, Hardware) else HARDWARE[hw_key]
     if not supports(hw, dtype):
         raise ValueError(f"{hw.name} has no FP8 datapath")
 
