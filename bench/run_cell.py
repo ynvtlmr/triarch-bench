@@ -5,6 +5,7 @@
 
   python3 -m bench.run_cell --model K --hw H --dtype D --concurrency C --seq-in I --seq-out O
                             --trial T --port P --row R --marker M [--pred-tok-s X] [--first-cell]
+                            [--annotations A]
       measure one cell against that session server (DESIGN.md §1-§5, §7):
   1. Check the session server on 127.0.0.1:P serves this model; sample idle power.
   2. Closed-loop warmup at C until output tok/s CV < 5% over the trailing 6x5 s buckets AND
@@ -20,7 +21,8 @@
   5. Row -> <row>.tmp -> validate -> atomic rename -> marker LAST containing row_hash(row).
      An anomaly-discarded row goes to raw/discarded/<cell>.try<N>.csv (with its .env.md,
      .bench.json and .trace.csv) and no marker, so the trial is re-run, up to
-     MAX_DISCARDED_TRIES tries (DESIGN §5).
+     MAX_DISCARDED_TRIES tries (DESIGN §5). The same step appends its --annotations line, with
+     SIGTERM/SIGINT held off until both are on disk (amendment A6).
 
 Any failure raises: no row, no marker, non-zero exit. The last stderr line is the reason that
 run_session.sh copies into annotations.tsv.
@@ -34,6 +36,7 @@ import json
 import math
 import os
 import random
+import signal
 import statistics
 import subprocess
 import sys
@@ -46,6 +49,7 @@ from importlib import metadata
 from pathlib import Path
 
 from bench import env_fingerprint
+from bench.a6 import POWER_CAPPED_NOTE, RAW_CV_NOTE, TEMP_SLOPE_NOTE
 from bench.nvml import (
     THROTTLE_ANOMALY_MASK,
     TRACE_PAD_S,
@@ -107,7 +111,8 @@ BENCH_FLAGS = [
 # DESIGN §4 window/warmup/clock rules
 BUCKET_S, N_BUCKETS, CV_MAX, WARMUP_CAP_S = 5.0, 6, 0.05, 120.0
 M_MIN, MIN_WINDOW_S, LOW_C_WINDOW_S = 100, 45.0, 240.0
-SM_CLOCK_CV_MAX = 0.03
+SM_CLOCK_CV_MAX = 0.03  # A6: CV of the 1 s median SM clock
+ANOMALY_FRAC_MAX = 0.05  # A6 rule (a): slowdown bits on more than 5% of window samples
 # "no rising temperature slope in-window" (amendment A4). NVML reads whole degC, and one 1 degC step
 # fits as up to 1.5/T degC/s (2.0 degC/min over a 45 s window), so the bar sits above that.
 TEMP_SLOPE_MAX_C_MIN = 3.0
@@ -190,23 +195,27 @@ def num_prompts(concurrency: int, seq_out: int, tok_s: float) -> int:
 
 
 def classify(stats: PowerStats, preemptions: float, converged: bool) -> tuple[str, str]:
-    """Row status + note: the first failed invariant names the status, the note lists all."""
+    """Row status + note (amendment A6): the first failed invariant names the status and the note
+    lists all, then the power-capped exception or the raw all-sample clock CV."""
+    clock_high = stats.sm_clock_cv > SM_CLOCK_CV_MAX
+    cv = f"SM clock CV {stats.sm_clock_cv:.3f} (1 s medians)"
     checks = [
         ("kv-thrash", preemptions > 0, f"{preemptions:.0f} KV preemptions in window"),
         (
             "anomaly-discarded",
-            bool(stats.throttle_flags & THROTTLE_ANOMALY_MASK),
-            f"throttle reasons 0x{stats.throttle_flags:x}",
+            stats.anomaly_frac > ANOMALY_FRAC_MAX,
+            f"throttle reasons 0x{stats.throttle_flags & THROTTLE_ANOMALY_MASK:x} on "
+            f"{stats.anomaly_frac:.1%} of samples > {ANOMALY_FRAC_MAX:.0%}",
         ),
-        (
+        (  # clock variation under the SW power cap (0x4) is the GPU's own power management
             "anomaly-discarded",
-            stats.sm_clock_cv > SM_CLOCK_CV_MAX,
-            f"SM clock CV {stats.sm_clock_cv:.3f} > {SM_CLOCK_CV_MAX}",
+            clock_high and not stats.power_cap_frac,
+            f"{cv} > {SM_CLOCK_CV_MAX}",
         ),
         (
             "anomaly-discarded",
             stats.temp_slope_c_min > TEMP_SLOPE_MAX_C_MIN,
-            f"GPU temperature slope {stats.temp_slope_c_min:+.1f} C/min > {TEMP_SLOPE_MAX_C_MIN}",
+            f"{TEMP_SLOPE_NOTE} {stats.temp_slope_c_min:+.1f} C/min > {TEMP_SLOPE_MAX_C_MIN}",
         ),
         (
             "warmup-not-converged",
@@ -214,8 +223,11 @@ def classify(stats: PowerStats, preemptions: float, converged: bool) -> tuple[st
             f"warmup tok/s CV >= {CV_MAX} at the cap",
         ),
     ]
-    failed = [(status, note) for status, bad, note in checks if bad]
-    return (failed[0][0] if failed else "ok"), "; ".join(note for _, note in failed)
+    notes = [note for _, bad, note in checks if bad]
+    raw = f"{RAW_CV_NOTE} {stats.sm_clock_cv_raw:.4f}"
+    if clock_high and stats.power_cap_frac:
+        raw = f"{POWER_CAPPED_NOTE}: 0x4 on {stats.power_cap_frac:.1%} of samples, {cv}, {raw}"
+    return next((s for s, bad, _ in checks if bad), "ok"), "; ".join([*notes, raw])
 
 
 def build_row(
@@ -494,6 +506,7 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help=f"session's first measured cell: {FIRST_CELL_WARMUP_CAP_S:.0f} s warmup cap (A5)",
     )
+    p.add_argument("--annotations", type=Path, help="annotations.tsv to log a discarded try in")
     a = p.parse_args(argv)
 
     if is_done(a.row, a.marker):
@@ -506,15 +519,38 @@ def main(argv: list[str] | None = None) -> int:
     limit = str(fp.get("power_limit_w", "")).split()
     if tdp and limit and limit[0].replace(".", "", 1).isdigit():
         tdp = max(tdp, float(limit[0]))
-    dest, tries = a.row, 0
-    if row["status"] == "anomaly-discarded":  # keep as evidence; no marker, so it is re-run
-        tries = len(discarded_tries(a.row.parent, a.row.stem)) + 1
-        dest = a.row.parent / "discarded" / f"{a.row.stem}.try{tries}.csv"
-        dest.parent.mkdir(exist_ok=True)
-        for ext in (".bench.json", ".trace.csv"):
-            a.row.with_name(a.row.stem + ext).replace(dest.with_suffix(ext))
-    dest.with_suffix(".env.md").write_text(env_fingerprint.to_markdown(fp))
-    digest = write_row(row, dest, None if tries else a.marker, tdp)
+    dest, tries, reason = a.row, 0, ""
+    # A6: a cancel waits until a discarded try is filed and annotated, so neither lands alone
+    caught: list[int] = []
+    held = {
+        s: signal.signal(s, lambda sig, _: caught.append(sig))
+        for s in (signal.SIGTERM, signal.SIGINT)
+    }
+    try:
+        if row["status"] == "anomaly-discarded":  # keep as evidence; no marker, so it is re-run
+            kept = discarded_tries(a.row.parent, a.row.stem)
+            tries = len(kept) + 1
+            left = "final, not re-run" if tries >= MAX_DISCARDED_TRIES else "re-run pending"
+            reason = f"anomaly-discarded try {tries}/{MAX_DISCARDED_TRIES} ({left}): "
+            reason += row["anomaly_note"]
+            # pre-A6 moves can leave gaps in the numbering: never reuse a try's file name
+            n = max((int(p.stem.rpartition(".try")[2]) for p in kept), default=0) + 1
+            dest = a.row.parent / "discarded" / f"{a.row.stem}.try{n}.csv"
+            dest.parent.mkdir(exist_ok=True)
+            for ext in (".bench.json", ".trace.csv"):
+                a.row.with_name(a.row.stem + ext).replace(dest.with_suffix(ext))
+        dest.with_suffix(".env.md").write_text(env_fingerprint.to_markdown(fp))
+        digest = write_row(row, dest, None if tries else a.marker, tdp)
+        if reason and a.annotations:
+            ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            job = os.environ.get("SLURM_JOB_ID", "")
+            with a.annotations.open("a") as f:
+                f.write("\t".join((ts, a.row.stem, fp["node"], job, reason)) + "\n")
+    finally:
+        for s, handler in held.items():
+            signal.signal(s, handler)
+        if caught:
+            signal.raise_signal(caught[0])
     print(
         f"row {dest.name} status={row['status']} output_tok_s={row['output_tok_s']:.1f} "
         f"energy_j={row['energy_j']:.1f} ({row['energy_j'] / row['window_s']:.1f} W) hash={digest}"
@@ -524,10 +560,8 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"pred composite {a.pred_tok_s:.1f} tok/s, measured {row['output_tok_s']:.1f}: {d:+.1%}"
         )
-    if tries:  # last line: run_session.sh copies it into annotations.tsv
-        left = "final, not re-run" if tries >= MAX_DISCARDED_TRIES else "re-run pending"
-        note = row["anomaly_note"]
-        print(f"anomaly-discarded try {tries}/{MAX_DISCARDED_TRIES} ({left}): {note}")
+    if reason:
+        print(reason)
     return 0
 
 

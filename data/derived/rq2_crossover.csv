@@ -1,0 +1,2 @@
+model,dtype,seq_in,seq_out,concurrency,rival,breakeven_ratio,verdict
+qwen3-0.6b,bf16,512,128,1,a100,1.60605,l40s-robust-win

@@ -1,35 +1,84 @@
-== data: 0 cells with >= 1 ok trial | issues {'missing': 677}
+== data: 52 cells with >= 1 ok trial | issues {'discarded': 11, 'missing': 677, 'superseded': 18}
+  discarded       qwen3-0.6b/h200/bf16/1/512/128 t1 [discarded/qwen3-0.6b_h200_bf16_c1_i512_o128_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; warmup 50/300 s ended by temperature slope (tok/s CV 0.029, trailing temperature slope +0.8 C/min)
+  discarded       qwen3-0.6b/h200/bf16/2/512/128 t1 [discarded/qwen3-0.6b_h200_bf16_c2_i512_o128_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; warmup 30/120 s ended by tok/s CV (tok/s CV 0.024, trailing temperature slope -2.0 C/min)
+  discarded       qwen3-0.6b/h200/bf16/2/798/512 t1 [discarded/qwen3-0.6b_h200_bf16_c2_i798_o512_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; warmup 30/120 s ended by tok/s CV (tok/s CV 0.023, trailing temperature slope -2.0 C/min)
+  discarded       qwen3-0.6b/h200/bf16/4/512/128 t1 [discarded/qwen3-0.6b_h200_bf16_c4_i512_o128_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; SM clock CV 0.079 > 0.03; warmup 30/120 s ended by tok/s CV (tok/s CV 0.023, trailing temperature slope -0.9 C/min)
+  discarded       qwen3-0.6b/h200/bf16/8/512/128 t1 [discarded/qwen3-0.6b_h200_bf16_c8_i512_o128_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; SM clock CV 0.224 > 0.03; warmup 30/120 s ended by tok/s CV (tok/s CV 0.023, trailing temperature slope -1.4 C/min)
+  discarded       qwen3-0.6b/h200/bf16/16/128/128 t1 [discarded/qwen3-0.6b_h200_bf16_c16_i128_o128_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; SM clock CV 0.047 > 0.03; warmup 30/120 s ended by tok/s CV (tok/s CV 0.024, trailing temperature slope -2.8 C/min)
+  discarded       qwen3-0.6b/h200/bf16/16/512/512 t1 [discarded/qwen3-0.6b_h200_bf16_c16_i512_o512_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; SM clock CV 0.190 > 0.03; warmup 30/120 s ended by tok/s CV (tok/s CV 0.049, trailing temperature slope -3.8 C/min)
+  discarded       qwen3-0.6b/h200/bf16/16/2048/128 t1 [discarded/qwen3-0.6b_h200_bf16_c16_i2048_o128_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; SM clock CV 0.169 > 0.03; warmup 70/120 s ended by tok/s CV (tok/s CV 0.038, trailing temperature slope -0.2 C/min)
+  discarded       qwen3-0.6b/h200/bf16/17/218/128 t1 [discarded/qwen3-0.6b_h200_bf16_c17_i218_o128_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; SM clock CV 0.137 > 0.03; warmup 30/120 s ended by tok/s CV (tok/s CV 0.010, trailing temperature slope -1.0 C/min)
+  discarded       qwen3-0.6b/h200/bf16/32/512/128 t1 [discarded/qwen3-0.6b_h200_bf16_c32_i512_o128_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; SM clock CV 0.238 > 0.03; warmup 35/120 s ended by tok/s CV (tok/s CV 0.040, trailing temperature slope -0.6 C/min)
+  discarded       qwen3-0.6b/h200/bf16/64/512/128 t1 [discarded/qwen3-0.6b_h200_bf16_c64_i512_o128_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; SM clock CV 0.196 > 0.03; warmup 35/120 s ended by tok/s CV (tok/s CV 0.036, trailing temperature slope -1.8 C/min)
+  superseded      qwen3-0.6b/h200/bf16/8/507/512 t1 [discarded/pre-A6/qwen3-0.6b_h200_bf16_c8_i507_o512_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.052 > 0.03; warmup 30/120 s ended by tok/s CV and temperature slope (tok/s CV 0.006, trailing temperature slope -0.3 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/2/512/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c2_i512_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.040 > 0.03; warmup 35/120 s ended by temperature slope (tok/s CV 0.001, trailing temperature slope +1.3 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/2/798/512 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c2_i798_o512_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.037 > 0.03; warmup 30/120 s ended by tok/s CV (tok/s CV 0.002, trailing temperature slope +0.4 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/4/512/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c4_i512_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.047 > 0.03; warmup 55/120 s ended by temperature slope (tok/s CV 0.004, trailing temperature slope +0.7 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/5/378/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c5_i378_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.045 > 0.03; warmup 55/120 s ended by temperature slope (tok/s CV 0.002, trailing temperature slope +0.0 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/5/1320/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c5_i1320_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.091 > 0.03; warmup 35/120 s ended by temperature slope (tok/s CV 0.004, trailing temperature slope +0.0 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/8/512/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c8_i512_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.067 > 0.03; warmup 60/120 s ended by temperature slope (tok/s CV 0.010, trailing temperature slope +1.2 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/16/128/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c16_i128_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.044 > 0.03; warmup 45/120 s ended by temperature slope (tok/s CV 0.004, trailing temperature slope +1.2 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/16/512/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c16_i512_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.064 > 0.03
+  superseded      qwen3-0.6b/l40s/bf16/16/512/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c16_i512_o128_t1.try2.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.072 > 0.03; warmup 140/300 s ended by temperature slope (tok/s CV 0.008, trailing temperature slope +1.2 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/16/512/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c16_i512_o128_t1.try3.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.071 > 0.03; warmup 65/120 s ended by temperature slope (tok/s CV 0.003, trailing temperature slope +1.0 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/16/512/512 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c16_i512_o512_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.045 > 0.03; warmup 50/120 s ended by temperature slope (tok/s CV 0.001, trailing temperature slope +1.1 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/16/2048/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c16_i2048_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.127 > 0.03; warmup 55/120 s ended by temperature slope (tok/s CV 0.004, trailing temperature slope +1.4 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/17/218/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c17_i218_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.057 > 0.03; warmup 40/120 s ended by temperature slope (tok/s CV 0.005, trailing temperature slope +0.5 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/25/1920/512 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c25_i1920_o512_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.099 > 0.03; warmup 120/120 s ended by temperature slope (tok/s CV 0.030, trailing temperature slope -0.1 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/32/512/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c32_i512_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.093 > 0.03; warmup 85/120 s ended by temperature slope (tok/s CV 0.004, trailing temperature slope +1.5 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/63/300/512 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c63_i300_o512_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.038 > 0.03; warmup 50/120 s ended by temperature slope (tok/s CV 0.009, trailing temperature slope +0.8 C/min)
+  superseded      qwen3-0.6b/l40s/bf16/64/512/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c64_i512_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.105 > 0.03; warmup 65/120 s ended by temperature slope (tok/s CV 0.012, trailing temperature slope +1.3 C/min)
   noise floor: n/a
 == M6 MAPE battery (%; bw columns over cells another GPU also measured)
   slice         metric       n      r1      r2      r3    n_bw      bw   r3@bw
-  random-20%    tok_s        0       -       -       -       0       -       -
-  random-20%    tpot_ms      0       -       -       -       0       -       -
-  LOGO-a100     tok_s        0       -       -       -       0       -       -
-  LOGO-a100     tpot_ms      0       -       -       -       0       -       -
-  LOGO-h200     tok_s        0       -       -       -       0       -       -
-  LOGO-h200     tpot_ms      0       -       -       -       0       -       -
-  LOGO-l40s     tok_s        0       -       -       -       0       -       -
-  LOGO-l40s     tpot_ms      0       -       -       -       0       -       -
+  random-20%    tok_s        5   181.9    24.7    13.2       4    17.6    16.1
+  random-20%    tpot_ms      5    62.3    41.2    19.1       4    14.6    23.7
+  LOGO-a100     tok_s       33   209.5    31.8    21.6      18    22.5    20.1
+  LOGO-a100     tpot_ms     33    67.2    62.2    27.6      18    25.8    27.1
+  LOGO-h200     tok_s       18   327.1    38.7    22.7      18    37.2    22.7
+  LOGO-h200     tpot_ms     18    73.7    28.3    38.9      18    22.4    38.9
+  LOGO-l40s     tok_s        1    82.5    50.8    36.7       1    60.8    36.7
+  LOGO-l40s     tpot_ms      1    43.4   110.4    63.4       1   155.4    63.4
   LOMO-phi      tok_s        0       -       -       -       0       -       -
   LOMO-phi      tpot_ms      0       -       -       -       0       -       -
   LOMO-mistral  tok_s        0       -       -       -       0       -       -
   LOMO-mistral  tpot_ms      0       -       -       -       0       -       -
-== constants: prior vs fitted on all train cells (n=0)
-  rung 2 mbu_max       prior 0.75     fitted insufficient data
-  rung 2 mfu_eff       prior 0.5      fitted insufficient data
-  rung 3 mbu_max       prior 0.75     fitted insufficient data
-  rung 3 mfu_eff       prior 0.5      fitted insufficient data
-  rung 3 b_half        prior 2        fitted insufficient data
-  rung 3 t_overhead_s  prior 2.5e-05  fitted insufficient data
-== M6 VERDICT: INSUFFICIENT DATA (LOGO-l40s needs a rung-3 fit and L40S cells)
-== rung 3 beats rung 1 AND BW-ratio baseline on every slice: PENDING | insufficient data: random-20%, LOGO-a100, LOGO-h200, LOGO-l40s, LOMO-phi, LOMO-mistral
+== constants: prior vs fitted on all train cells (n=47)
+  rung 2 mbu_max       prior 0.75     fitted 0.2707 (0.361x prior)
+  rung 2 mfu_eff       prior 0.5      fitted 1 (2x prior)
+  rung 3 mbu_max       prior 0.75     fitted 0.4803 (0.64x prior)
+  rung 3 mfu_eff       prior 0.5      fitted 1 (2x prior)
+  rung 3 b_half        prior 2        fitted 0.001 (0.0005x prior)
+  rung 3 t_overhead_s  prior 2.5e-05  fitted 0.001118 (44.7x prior)
+== M6 VERDICT: LOGO-l40s rung-3 MAPE 36.7% (n=1) -> ERROR DECOMPOSITION: the decomposition becomes the paper's finding
+== rung 3 beats rung 1 AND BW-ratio baseline on every slice: PENDING | insufficient data: LOMO-phi, LOMO-mistral
    headline slice = LOGO-l40s; thresholds from MILESTONES M6 / kill-pivot table
+== A6 sensitivity: MAPE battery (%), A6 rule (52 cells) | rows the pre-A6 rule also keeps (52 cells; 0 cells with power-capped trials, 0 with a pre-A6 failure)
+  slice         metric         n     r1     r2     r3 |      n     r1     r2     r3
+  random-20%    tok_s          5  181.9   24.7   13.2 |      5  181.9   24.7   13.2
+  random-20%    tpot_ms        5   62.3   41.2   19.1 |      5   62.3   41.2   19.1
+  LOGO-a100     tok_s         33  209.5   31.8   21.6 |     33  209.5   31.8   21.6
+  LOGO-a100     tpot_ms       33   67.2   62.2   27.6 |     33   67.2   62.2   27.6
+  LOGO-h200     tok_s         18  327.1   38.7   22.7 |     18  327.1   38.7   22.7
+  LOGO-h200     tpot_ms       18   73.7   28.3   38.9 |     18   73.7   28.3   38.9
+  LOGO-l40s     tok_s          1   82.5   50.8   36.7 |      1   82.5   50.8   36.7
+  LOGO-l40s     tpot_ms        1   43.4  110.4   63.4 |      1   43.4  110.4   63.4
+  LOMO-phi      tok_s          0      -      -      - |      0      -      -      -
+  LOMO-phi      tpot_ms        0      -      -      - |      0      -      -      -
+  LOMO-mistral  tok_s          0      -      -      - |      0      -      -      -
+  LOMO-mistral  tpot_ms        0      -      -      - |      0      -      -      -
+  A6 rule:     M6 VERDICT: LOGO-l40s rung-3 MAPE 36.7% (n=1) -> ERROR DECOMPOSITION: the decomposition becomes the paper's finding
+  A6 rule:     rung 3 beats rung 1 AND BW-ratio baseline on every slice: PENDING | insufficient data: LOMO-phi, LOMO-mistral
+  pre-A6 rule: M6 VERDICT: LOGO-l40s rung-3 MAPE 36.7% (n=1) -> ERROR DECOMPOSITION: the decomposition becomes the paper's finding
+  pre-A6 rule: rung 3 beats rung 1 AND BW-ratio baseline on every slice: PENDING | insufficient data: LOMO-phi, LOMO-mistral
 == best GPU per model (batch profile, best over C at S_in=512 S_out=128)
-  insufficient data: no cells at the reference workload S_in=512, S_out=128
+  qwen3-0.6b   bf16 tok_s        winner=h200
+  qwen3-0.6b   bf16 tok_per_usd  winner=a100
+  qwen3-0.6b   bf16 tok_per_j    winner=h200
 == RQ2 L40S tok/$ crossover (R > 1.5 = robust win across +-20% prices)
-  insufficient data: no cell measured on both L40S and A100/H200
+  crossover: largest model with a robust L40S tok/$ win = qwen3-0.6b (C in [1]); robust wins per model: qwen3-0.6b@C[1]
 == RQ4 energy winner vs cost winner
-  insufficient data: no model has both winners on >= 2 GPUs
-  enforced power limits (from .env.md): a100 not recorded (datasheet 400 W), h200 not recorded (datasheet 700 W), l40s not recorded (datasheet 350 W)
-== FP8 vs BF16 decomposition (rung-3 constants: prior (no fit yet))
+  enforced power limits (from .env.md): a100 500 W (datasheet 400 W), h200 700 W (datasheet 700 W), l40s 350 W (datasheet 350 W)
+  qwen3-0.6b   bf16  cost=a100  energy=h200  DIFFERENT GPUs
+== FP8 vs BF16 decomposition (rung-3 constants: fitted all-train)
   insufficient data: no FP8 cell with its matched BF16 cell

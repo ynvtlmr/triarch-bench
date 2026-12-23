@@ -100,6 +100,29 @@ def main(argv: list[str] | None = None) -> int:
     out += [f"== {line}" for line in verdict(results)]
     out.append(f"   headline slice = {HEADLINE}; thresholds from MILESTONES M6 / kill-pivot table")
 
+    # --- A6 sensitivity: the same battery without the rows the pre-A6 rule would discard ------
+    pre_cells, _ = load(a.raw, a.manifest, pre_a6=True)
+    pre = {name: run_slice(name, pre_cells) for name in SLICES}
+    pre_by = {(t["slice"], t["metric"]): t for r in pre.values() for t in r.table}
+    out.append(
+        f"== A6 sensitivity: MAPE battery (%), A6 rule ({len(cells)} cells) | rows the pre-A6 "
+        f"rule also keeps ({len(pre_cells)} cells; {sum(c.power_capped for c in cells)} cells "
+        f"with power-capped trials, {sum(not c.pre_a6_rule_pass for c in cells)} with a "
+        "pre-A6 failure)"
+    )
+    half = "".join(f"{c:>7}" for c in ("n", "r1", "r2", "r3"))
+    out.append(f"  {'slice':<14}{'metric':<9}{half} |{half}")
+    for t in table:
+        u = pre_by[t["slice"], t["metric"]]
+        a6, old = (
+            f"{x['n_eval']:>7}"
+            + "".join(f"{_pct(x[c]):>7}" for c in ("mape_r1", "mape_r2", "mape_r3"))
+            for x in (t, u)
+        )
+        out.append(f"  {t['slice']:<14}{t['metric']:<9}{a6} |{old}")
+    out += [f"  A6 rule:     {line}" for line in verdict(results)]
+    out += [f"  pre-A6 rule: {line}" for line in verdict(pre)]
+
     # --- cost / energy tables + M7 -------------------------------------------------------------
     prices = tables.load_prices(a.prices)
     write_csv(a.out / "cells.csv", tables.cell_table(cells, prices))

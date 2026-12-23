@@ -30,7 +30,11 @@ def test_lock_mismatch_nodes_follow_the_current_lock(tmp_path):
 def test_fills_free_qos_slots_l40s_first(tmp_path, monkeypatch, capsys):
     (tmp_path / "driver_mismatch.log").write_text(MISMATCH)
     queued = "tri_qwen3-0.6b_l40s_bf16_t1"
-    queue = [({"gpu"}, queued), ({"gpu", "sharing"}, "x"), ({"short"}, "cpu job")]
+    queue = [
+        ({"gpu"}, queued, "PENDING"),
+        ({"gpu", "sharing"}, "x", "RUNNING"),
+        ({"short"}, "cpu job", "RUNNING"),
+    ]
     out = _run(monkeypatch, capsys, tmp_path, queue)
     jobs = [line for line in out if line.startswith("sbatch")]
     assert len(jobs) == 3  # 5 minus the 2 GPU jobs already queued
@@ -52,3 +56,32 @@ def test_trial1_node_merges_with_lock_exclusions(tmp_path, monkeypatch, capsys):
     jobs = [j for j in _run(monkeypatch, capsys, tmp_path, [], *argv) if j.startswith("sbatch")]
     assert f"--job-name={sub.job_name(group, 2)} " in jobs[0]
     assert "--exclude=d4050,d4051 " in jobs[0]
+
+
+def test_node_health_excludes_after_two_slowdown_discards_and_logs_why(
+    tmp_path, monkeypatch, capsys
+):
+    """A6: 2 discards citing a slowdown bit exclude the node for that GPU; clock-only discards
+    and a single slowdown discard do not. A COMPLETING job of the same name is not 'queued'."""
+    ann = [
+        ("qwen3-0.6b_h200_bf16_c16_i128_o128_t1", "d4053", "throttle reasons 0x20"),
+        ("qwen3-0.6b_h200_bf16_c8_i512_o128_t1", "d4053", "throttle reasons 0x20 on 98.0% of"),
+        ("qwen3-0.6b_h200_bf16_c4_i512_o128_t1", "d4054", "throttle reasons 0x20"),
+        ("qwen3-0.6b_l40s_bf16_c4_i512_o128_t1", "d4051", "SM clock CV 0.047 > 0.03"),
+        ("qwen3-0.6b_l40s_bf16_c8_i512_o128_t1", "d4051", "SM clock CV 0.067 > 0.03"),
+    ]
+    (tmp_path / "annotations.tsv").write_text(
+        "".join(
+            f"2026-12-23T10:00:00Z\t{c}\t{n}\t1\tanomaly-discarded try 1/3: {r}\n"
+            for c, n, r in ann
+        )
+    )
+    assert sub.unhealthy_nodes(tmp_path) == {"h200": {"d4053": 2}}
+    gone = sub.job_name(("qwen3-0.6b", "h200", "bf16"), 1)
+    out = _run(monkeypatch, capsys, tmp_path, [({"gpu"}, gone, "COMPLETING")], "--only-hw", "h200")
+    assert (
+        "# exclude h200 d4053: 2 discards citing a thermal/HW slowdown bit (A6 node health)" in out
+    )
+    jobs = [line for line in out if line.startswith("sbatch")]
+    assert any(f"--job-name={gone} " in j for j in jobs)
+    assert all("--exclude=d4053 " in j for j in jobs)

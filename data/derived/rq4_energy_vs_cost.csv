@@ -1,0 +1,2 @@
+model,dtype,cost_winner,energy_winner,same
+qwen3-0.6b,bf16,a100,h200,False

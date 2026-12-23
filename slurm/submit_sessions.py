@@ -18,8 +18,11 @@ for every group that will need at least one resubmission.
 Submission order is L40S, A100, H200 (MILESTONES queue hardening #5), trial 1 of every group
 before trial 2. The QOS allows QOS_MAX_GPU_JOBS queued + running GPU jobs per user, so each call
 counts the user's jobs with squeue and submits at most the free slots; a (group, trial) already in
-the queue is not submitted twice. The watchdog tops up on every pass. Nodes listed in
-$TRIARCH_SCRATCH/driver_mismatch.log for the current lock value are excluded for that GPU.
+the queue is not submitted twice; jobs squeue shows as COMPLETING, CANCELLED or FAILED do not
+count as queued. The watchdog tops up on every pass. A node is excluded for a GPU when
+$TRIARCH_SCRATCH/driver_mismatch.log lists it for the current lock value, or when
+$TRIARCH_SCRATCH/annotations.tsv holds NODE_HEALTH_MIN or more of its discards citing a thermal or
+hardware slowdown bit (amendment A6 rule a). Each exclusion is printed with its reason.
 
 Dry-run by default (prints the sbatch lines; with TRIARCH_* env set they are copy-pasteable —
 unset env leaves quoted `$VAR` placeholders that will NOT expand if pasted). --submit to sbatch.
@@ -35,18 +38,22 @@ import shlex
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from bench.schema import cell_done  # noqa: E402  (needs REPO_ROOT on sys.path)
+from bench.a6 import rule_a_bits  # noqa: E402  (needs REPO_ROOT on sys.path)
+from bench.schema import cell_done  # noqa: E402
 
 TRIALS = (1, 2, 3)
 HW_ORDER = ("l40s", "a100", "h200")  # scarcity order
 QOS_MAX_GPU_JOBS = 5  # QOSMaxSubmitJobPerUserLimit, queued + running, gpu and sharing together
 SPLIT_FRACTION = 0.85
+NODE_HEALTH_MIN = 2  # A6: rule-(a) discards on one node before it is excluded for that GPU
+GONE_STATES = {"COMPLETING", "CANCELLED", "FAILED"}  # leaving the queue: not "already queued"
 
 # partition / gres / walltime per GPU venue (task spec; drivers.lock + RESEARCH.md §2).
 PARTITION = {
@@ -114,19 +121,38 @@ def lock_mismatch_nodes(scratch: Path, lock: Path) -> dict[str, set[str]]:
     return bad
 
 
-def queued_jobs() -> list[tuple[set[str], str]] | None:
-    """(partitions, job name) of the user's queued + running jobs; None if squeue is absent."""
+def unhealthy_nodes(scratch: Path) -> dict[str, dict[str, int]]:
+    """Per GPU, nodes with NODE_HEALTH_MIN or more discards citing rule (a) in annotations.tsv
+    (`ts cell_id node job reason`), with their count (amendment A6)."""
+    path = scratch / "annotations.tsv"
+    counts: Counter[tuple[str, str]] = Counter()
+    for line in path.read_text().splitlines() if path.is_file() else []:
+        f = line.split("\t")
+        if len(f) < 5 or not f[4].startswith("anomaly-discarded") or not rule_a_bits(f[4]):
+            continue
+        hw = next((h for h in PARTITION if f"_{h}_" in f[1]), None)
+        if hw:
+            counts[hw, f[2]] += 1
+    bad: dict[str, dict[str, int]] = {}
+    for (hw, node), n in sorted(counts.items()):
+        if n >= NODE_HEALTH_MIN:
+            bad.setdefault(hw, {})[node] = n
+    return bad
+
+
+def queued_jobs() -> list[tuple[set[str], str, str]] | None:
+    """(partitions, job name, state) of the user's jobs in squeue; None if squeue is absent."""
     if not shutil.which("squeue"):
         return None
     out = subprocess.run(
-        ["squeue", "-h", "-u", getpass.getuser(), "-o", "%P|%j"],
+        ["squeue", "-h", "-u", getpass.getuser(), "-o", "%P|%j|%T"],
         check=True,
         capture_output=True,
         text=True,
     ).stdout
     return [
-        (set(part.split(",")), name)
-        for part, _, name in (line.partition("|") for line in out.splitlines())
+        (set(part.split(",")), name, state)
+        for part, name, state in (line.split("|", 2) for line in out.splitlines())
     ]
 
 
@@ -257,10 +283,21 @@ def main() -> int:
             sys.exit("submit_sessions: squeue not found; cannot respect the QOS job limit")
         print("# squeue not found: dry run assumes an empty queue", file=sys.stderr)
         queued = []
-    in_queue = {name for _, name in queued}
-    slots = QOS_MAX_GPU_JOBS - sum(1 for parts, _ in queued if parts & GPU_PARTITIONS)
+    in_queue = {name for _, name, state in queued if state not in GONE_STATES}
+    slots = QOS_MAX_GPU_JOBS - sum(1 for parts, _, _ in queued if parts & GPU_PARTITIONS)
     lock = Path(os.environ.get("TRIARCH_DRIVERS_LOCK", REPO_ROOT / "drivers.lock"))
-    off_lock = lock_mismatch_nodes(scratch, lock)
+    why: dict[str, dict[str, list[str]]] = {}  # hw -> node -> reasons it is excluded
+    for hw, nodes in lock_mismatch_nodes(scratch, lock).items():
+        for node in nodes:
+            why.setdefault(hw, {}).setdefault(node, []).append("driver lock mismatch")
+    for hw, counts in unhealthy_nodes(scratch).items():
+        for node, n in counts.items():
+            reason = f"{n} discards citing a thermal/HW slowdown bit (A6 node health)"
+            why.setdefault(hw, {}).setdefault(node, []).append(reason)
+    for hw, nodes in sorted(why.items()):
+        for node, reasons in sorted(nodes.items()):
+            if not args.only_hw or hw in args.only_hw:
+                print(f"# exclude {hw} {node}: {'; '.join(reasons)}")
 
     for (model, hw, dtype), cells in sorted(groups.items()):
         est, cap = group_est_s(cells), CAP_S[hw]
@@ -289,10 +326,11 @@ def main() -> int:
         if slots <= 0:
             deferred += 1
             continue
-        exclude = set(off_lock.get(hw, ()))
+        exclude = set(why.get(hw, ()))
         node1 = trial1_node(scratch, group, cells) if args.exclude_nodes and trial != 1 else None
         if node1:
             exclude.add(node1)
+            print(f"# exclude {hw} {node1} for {tag}: ran trial 1")
         argv = build_sbatch(group, trial, env, ",".join(sorted(exclude)) or None, args.manifest)
         if not args.submit:
             print(" ".join(shlex.quote(a) for a in argv))

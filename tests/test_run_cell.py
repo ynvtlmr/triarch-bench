@@ -4,6 +4,7 @@ import argparse
 import csv
 import dataclasses
 import math
+import signal
 from collections.abc import Callable
 
 import pytest
@@ -17,23 +18,25 @@ from bench.telemetry import MetricsDelta, delta, parse_prom
 class FakeNvml:
     def __init__(
         self,
-        throttle: int = 0,
+        throttle: Callable[[], int] = lambda: 0,
         temp: Callable[[], float] = lambda: 60.0,
         power: Callable[[], float] = lambda: 300.0,
+        clock: Callable[[], float] = lambda: 1980.0,
     ) -> None:
         self.mj = 1_000_000.0
         self.throttle = throttle
         self.temp = temp
         self.power = power
+        self.clock = clock
 
     def power_w(self) -> float:
         return self.power()
 
     def sm_clock_mhz(self) -> float:
-        return 1980.0
+        return self.clock()
 
     def throttle_reasons(self) -> int:
-        return self.throttle
+        return self.throttle()
 
     def gpu_temp_c(self) -> float:
         return self.temp()
@@ -54,13 +57,22 @@ class Clock:
         self.t += s
 
 
-def _stats(throttle: int = 0, temp: Callable[[float], float] = lambda t: 60.0, seconds=7.0):
-    clock = Clock()
-    trace = PowerTrace(FakeNvml(throttle, lambda: float(round(temp(clock.t)))), clock.now)
+def _stats(
+    throttle: Callable[[float], int] = lambda t: 0,
+    temp: Callable[[float], float] = lambda t: 60.0,
+    clock: Callable[[float], float] = lambda t: 1980.0,
+    seconds: float = 7.0,
+):
+    """Window stats of a fake 100 ms trace; each NVML reading is a function of the time t."""
+    c = Clock()
+    nv = FakeNvml(lambda: throttle(c.t), lambda: float(round(temp(c.t))), clock=lambda: clock(c.t))
+    trace = PowerTrace(nv, c.now)
     trace.start()
-    for _ in range(round(seconds * 10)):
+    n = round(seconds * 10)
+    for i in range(n):
+        c.t = i / 10  # exact sample times
         trace.sample()
-        clock.sleep(0.1)
+    c.t = n / 10
     trace.stop()
     return trace.stats()
 
@@ -117,12 +129,13 @@ def test_build_row_complete_valid_ok():
     row = _row()
     assert list(row) == COLUMNS
     assert validate_row(row, tdp_w=700.0) == []
-    assert row["status"] == "ok" and row["anomaly_note"] == ""
+    assert row["status"] == "ok" and row["anomaly_note"] == "raw SM clock CV 0.0000"
     assert row["energy_j"] == pytest.approx(1500.0)  # counter delta, not trapezoid
     assert row["mem_gb_alloc"] == 64.0
     assert row["mean_running_batch"] == pytest.approx(15.8)
     noted = _row(warmup_note="warmup 30/120 s ended by tok/s CV")
-    assert noted["status"] == "ok" and noted["anomaly_note"] == "warmup 30/120 s ended by tok/s CV"
+    assert noted["status"] == "ok"
+    assert noted["anomaly_note"] == "raw SM clock CV 0.0000; warmup 30/120 s ended by tok/s CV"
 
 
 def test_running_batch_is_a_time_average_from_the_inference_time_counter():
@@ -135,12 +148,14 @@ def test_running_batch_is_a_time_average_from_the_inference_time_counter():
 
     tel = delta(page(2.0), page(2.0 + 14.5 * 7.0))  # 14.5 requests running over the 7 s window
     assert _row(tel=tel)["mean_running_batch"] == pytest.approx(14.5)
+    low = _row(tel=dataclasses.replace(TEL, running_s=10.0 * 7.0))  # informational, not an anomaly
+    assert low["status"] == "ok" and "mean running batch 10.0 < 0.9*C" in low["anomaly_note"]
 
 
 def test_status_annotations():
     thrash = _row(tel=dataclasses.replace(TEL, preemptions=3))
     assert thrash["status"] == "kv-thrash"
-    hot = _row(stats=_stats(throttle=0x40), converged=False)
+    hot = _row(stats=_stats(throttle=lambda t: 0x40), converged=False)
     assert hot["status"] == "anomaly-discarded"
     assert "throttle reasons 0x40" in hot["anomaly_note"]
     assert "warmup" in hot["anomaly_note"]
@@ -150,6 +165,46 @@ def test_status_annotations():
     assert "GPU temperature slope +4." in warming["anomaly_note"]
     for r in (thrash, hot, warming):
         assert validate_row(r, tdp_w=700.0) == []
+
+
+def test_isolated_clock_readings_do_not_discard():
+    """A6: one 0 MHz reading and three at half clock lift the raw CV over 3% in a 45 s window;
+    the 1 s medians do not move, and the raw CV stays in the note."""
+    glitch = {100: 0.0, 200: 990.0, 201: 990.0, 202: 990.0}
+    stats = _stats(clock=lambda t: glitch.get(round(t * 10), 1980.0), seconds=45)
+    assert stats.sm_clock_cv_raw > 0.03 and stats.sm_clock_cv == 0.0
+    row = _row(stats=stats)
+    assert row["status"] == "ok" and row["sm_clock_cv"] == 0.0
+    assert row["anomaly_note"] == f"raw SM clock CV {stats.sm_clock_cv_raw:.4f}"
+
+
+def _dips(t: float) -> bool:
+    return 10 <= t < 15 or 30 <= t < 35  # whole seconds at low clock, as the L40S pilot showed
+
+
+def test_clock_dips_under_the_power_cap_are_kept_and_noted():
+    """A6 rule (c): a 1 s median clock CV over 3% discards only without SW power cap (0x4)."""
+    clock = lambda t: 982.0 if _dips(t) else 2325.0  # noqa: E731
+    capped = _stats(throttle=lambda t: 0x4 if _dips(t) else 0, clock=clock, seconds=45)
+    row = _row(stats=capped)
+    assert row["status"] == "ok"
+    assert row["anomaly_note"] == (
+        f"power-capped: 0x4 on 22.2% of samples, SM clock CV {capped.sm_clock_cv:.3f} "
+        f"(1 s medians), raw SM clock CV {capped.sm_clock_cv_raw:.4f}"
+    )
+    bare = _row(stats=_stats(clock=clock, seconds=45))
+    assert bare["status"] == "anomaly-discarded"
+    assert bare["anomaly_note"].startswith(f"SM clock CV {capped.sm_clock_cv:.3f} (1 s medians) > ")
+
+
+def test_slowdown_bits_discard_above_5_percent_of_samples():
+    """A6 rule (a): 0x20 on 4.4% of samples keeps the row, on 6.7% discards it."""
+    few = _row(stats=_stats(throttle=lambda t: 0x20 if round(t * 10) % 100 < 4 else 0, seconds=45))
+    assert few["status"] == "ok" and few["throttle_flags"] == 0x20
+    some = _stats(throttle=lambda t: 0x20 if round(t * 10) % 100 < 6 else 0, seconds=45)
+    many = _row(stats=some)
+    assert many["status"] == "anomaly-discarded"
+    assert many["anomaly_note"].startswith("throttle reasons 0x20 on 6.7% of samples > 5%")
 
 
 def test_one_sensor_tick_mid_window_is_not_a_temperature_slope():
@@ -249,7 +304,7 @@ def test_failed_measurement_leaves_no_row_or_marker(tmp_path, monkeypatch):
 def test_discarded_tries_keep_evidence_without_marker(tmp_path, monkeypatch, capsys):
     """DESIGN §5: anomaly-discarded = re-run, at most 3 tries; kv-thrash stays done + annotated."""
     row_p, mark_p = tmp_path / "c.csv", tmp_path / "c.done"
-    hot = _row(stats=_stats(throttle=0x40))
+    hot = _row(stats=_stats(throttle=lambda t: 0x40))
 
     def measure(a):
         for ext in (".bench.json", ".trace.csv"):
@@ -257,20 +312,66 @@ def test_discarded_tries_keep_evidence_without_marker(tmp_path, monkeypatch, cap
         return hot, FP
 
     monkeypatch.setattr(run_cell, "measure", measure)
+    ann = tmp_path / "ann" / "annotations.tsv"
+    ann.parent.mkdir()
     for _ in range(3):
         assert cell_done(tmp_path, tmp_path, "c") is None
-        assert run_cell.main(_cli(row_p, mark_p)) == 0
+        assert run_cell.main([*_cli(row_p, mark_p), "--annotations", str(ann)]) == 0
         assert not row_p.exists() and not mark_p.exists()
     assert sorted(p.name for p in (tmp_path / "discarded").iterdir()) == [
         f"c.try{n}.{ext}" for n in (1, 2, 3) for ext in ("bench.json", "csv", "env.md", "trace.csv")
     ]
     assert capsys.readouterr().out.splitlines()[-1].startswith("anomaly-discarded try 3/3 (final")
     assert cell_done(tmp_path, tmp_path, "c") == "final"
+    lines = [line.split("\t") for line in ann.read_text().splitlines()]  # A6: run_cell annotates
+    tries = ((1, "re-run pending"), (2, "re-run pending"), (3, "final, not re-run"))
+    assert [(f[1], f[2]) for f in lines] == [("c", "d4053")] * 3
+    for f, (n, left) in zip(lines, tries, strict=True):
+        assert f[4].startswith(f"anomaly-discarded try {n}/3 ({left}): throttle reasons 0x40 on")
 
     thrash = _row(tel=dataclasses.replace(TEL, preemptions=3))
     monkeypatch.setattr(run_cell, "measure", lambda a: (thrash, FP))
     assert run_cell.main(_cli(tmp_path / "k.csv", tmp_path / "k.done")) == 0
     assert cell_done(tmp_path, tmp_path, "k") == "done"
+
+
+def _hot_measure(a):
+    for ext in (".bench.json", ".trace.csv"):
+        a.row.with_name(a.row.stem + ext).write_text("x")
+    return _row(stats=_stats(throttle=lambda t: 0x40)), FP
+
+
+def test_discard_after_a_pre_a6_move_takes_a_fresh_file_name(tmp_path, monkeypatch, capsys):
+    """A6 moved try1 to discarded/pre-A6/; the next discard counts as try 2 but is not named try2,
+    which a counted try already holds."""
+    (tmp_path / "discarded").mkdir()
+    (tmp_path / "discarded" / "c.try2.csv").write_text("kept")
+    monkeypatch.setattr(run_cell, "measure", _hot_measure)
+    assert run_cell.main(_cli(tmp_path / "c.csv", tmp_path / "c.done")) == 0
+    assert (tmp_path / "discarded" / "c.try2.csv").read_text() == "kept"
+    assert (tmp_path / "discarded" / "c.try3.csv").is_file()
+    assert capsys.readouterr().out.splitlines()[-1].startswith("anomaly-discarded try 2/3 (re-run")
+
+
+def test_cancel_while_filing_a_discard_waits_for_its_annotation(tmp_path, monkeypatch):
+    """A6: a SIGTERM that lands between filing the try and annotating it is held until both
+    are on disk, then delivered."""
+    ann = tmp_path / "annotations.tsv"
+    seen: list[int] = []
+    real = run_cell.write_row
+
+    def write_row(*args):
+        signal.raise_signal(signal.SIGTERM)  # scancel mid-filing
+        return real(*args)
+
+    monkeypatch.setattr(run_cell, "write_row", write_row)
+    monkeypatch.setattr(run_cell, "measure", _hot_measure)
+    old = signal.signal(signal.SIGTERM, lambda *_: seen.append(len(ann.read_text().splitlines())))
+    try:
+        run_cell.main([*_cli(tmp_path / "c.csv", tmp_path / "c.done"), "--annotations", str(ann)])
+    finally:
+        signal.signal(signal.SIGTERM, old)
+    assert seen == [1]
 
 
 def test_warmup_converges_after_six_flat_buckets():

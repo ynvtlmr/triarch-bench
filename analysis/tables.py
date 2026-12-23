@@ -71,6 +71,8 @@ def cell_table(cells: list[Cell], prices: dict[str, float]) -> list[dict]:
             "itl_p90_ms": c.itl_p90_ms,
             "ttft_p99_ms": c.ttft_p99_ms,
             "interactive_slo": interactive(c),
+            "power_capped": c.power_capped,
+            "pre_a6_rule_pass": c.pre_a6_rule_pass,
         }
         for c in cells
     ]

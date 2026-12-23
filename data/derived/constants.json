@@ -1,34 +1,82 @@
 {
   "fits": {
     "LOGO-a100": {
-      "n_train_cells": 0,
-      "rung2": null,
-      "rung3": null
+      "n_train_cells": 17,
+      "rung2": {
+        "mbu_max": 0.202,
+        "mfu_eff": 1.0
+      },
+      "rung3": {
+        "b_half": 0.001,
+        "mbu_max": 1.0,
+        "mfu_eff": 0.2281,
+        "t_overhead_s": 0.00131
+      }
     },
     "LOGO-h200": {
-      "n_train_cells": 0,
-      "rung2": null,
-      "rung3": null
+      "n_train_cells": 31,
+      "rung2": {
+        "mbu_max": 0.2834,
+        "mfu_eff": 1.0
+      },
+      "rung3": {
+        "b_half": 0.001,
+        "mbu_max": 0.8381,
+        "mfu_eff": 0.502,
+        "t_overhead_s": 0.001961
+      }
     },
     "LOGO-l40s": {
-      "n_train_cells": 0,
-      "rung2": null,
-      "rung3": null
+      "n_train_cells": 46,
+      "rung2": {
+        "mbu_max": 0.269,
+        "mfu_eff": 1.0
+      },
+      "rung3": {
+        "b_half": 0.001,
+        "mbu_max": 0.4691,
+        "mfu_eff": 1.0,
+        "t_overhead_s": 0.001097
+      }
     },
     "LOMO-mistral": {
-      "n_train_cells": 0,
-      "rung2": null,
-      "rung3": null
+      "n_train_cells": 47,
+      "rung2": {
+        "mbu_max": 0.2707,
+        "mfu_eff": 1.0
+      },
+      "rung3": {
+        "b_half": 0.001,
+        "mbu_max": 0.4803,
+        "mfu_eff": 1.0,
+        "t_overhead_s": 0.001118
+      }
     },
     "LOMO-phi": {
-      "n_train_cells": 0,
-      "rung2": null,
-      "rung3": null
+      "n_train_cells": 47,
+      "rung2": {
+        "mbu_max": 0.2707,
+        "mfu_eff": 1.0
+      },
+      "rung3": {
+        "b_half": 0.001,
+        "mbu_max": 0.4803,
+        "mfu_eff": 1.0,
+        "t_overhead_s": 0.001118
+      }
     },
     "random-20%": {
-      "n_train_cells": 0,
-      "rung2": null,
-      "rung3": null
+      "n_train_cells": 47,
+      "rung2": {
+        "mbu_max": 0.2707,
+        "mfu_eff": 1.0
+      },
+      "rung3": {
+        "b_half": 0.001,
+        "mbu_max": 0.4803,
+        "mfu_eff": 1.0,
+        "t_overhead_s": 0.001118
+      }
     }
   },
   "note": "Fit on sealed-train cells only (analysis.fit.TrainSet). Rung 1 has no constants.",

@@ -28,6 +28,7 @@ from typing import Protocol
 
 # nvmlClocksThrottleReason* bits that invalidate a window (D11 anomaly rule — targets
 # L40S thermal). SW power cap (0x4) at TDP is expected under load and does NOT discard.
+THROTTLE_SW_POWER_CAP = 0x4
 THROTTLE_HW_SLOWDOWN = 0x8
 THROTTLE_SW_THERMAL = 0x20
 THROTTLE_HW_THERMAL = 0x40
@@ -102,9 +103,12 @@ class PowerStats:
     mean_power_w: float
     power_p99_w: float
     sm_clock_mean_mhz: float
-    sm_clock_cv: float
-    throttle_flags: int
+    sm_clock_cv: float  # median_cv over the window (amendment A6)
+    throttle_flags: int  # OR of the window's samples
     temp_slope_c_min: float  # median_slope_c_min over the window
+    sm_clock_cv_raw: float  # all-sample CV, the pre-A6 statistic
+    anomaly_frac: float  # share of window samples with a THROTTLE_ANOMALY_MASK bit
+    power_cap_frac: float  # share of window samples with THROTTLE_SW_POWER_CAP
 
 
 def _slope(x: list[float], y: list[float]) -> float:
@@ -115,15 +119,27 @@ def _slope(x: list[float], y: list[float]) -> float:
     return sum((a - mx) * (b - my) for a, b in zip(x, y, strict=True)) / sxx if sxx else 0.0
 
 
-def median_slope_c_min(t: list[float], temp: list[float]) -> float:
-    """Least-squares slope in degC/min of the 1 s median temperatures (amendment A5): the
-    median absorbs the brief sensor spikes that a fit on raw samples follows."""
+def _second_medians(t: list[float], y: list[float]) -> tuple[list[float], list[float]]:
+    """(second, median of y) per complete second from t[0] (amendments A5, A6)."""
     secs: dict[int, list[float]] = defaultdict(list)
-    for a, b in zip(t, temp, strict=True):
+    for a, b in zip(t, y, strict=True):
         secs[math.floor(a - t[0])].append(b)
     if secs:
         del secs[max(secs)]  # the last second is partial: a median of 2-3 samples is a spike
-    return 60.0 * _slope([float(k) for k in secs], [statistics.median(v) for v in secs.values()])
+    return [float(k) for k in secs], [statistics.median(v) for v in secs.values()]
+
+
+def median_slope_c_min(t: list[float], temp: list[float]) -> float:
+    """Least-squares slope in degC/min of the 1 s median temperatures (amendment A5): the
+    median absorbs the brief sensor spikes that a fit on raw samples follows."""
+    return 60.0 * _slope(*_second_medians(t, temp))
+
+
+def median_cv(t: list[float], y: list[float]) -> float:
+    """CV of the 1 s medians (amendment A6): a lone 0 MHz or half-clock reading moves no median."""
+    m = _second_medians(t, y)[1]
+    mean = statistics.fmean(m) if m else 0.0
+    return statistics.pstdev(m) / mean if mean > 0 else 0.0
 
 
 @dataclass
@@ -182,14 +198,29 @@ class PowerTrace:
         mean_p = sum(power) / len(power) if power else 0.0
         p99 = _pctl(power, 0.99) if power else 0.0
         mean_c = sum(clock) / len(clock) if clock else 0.0
-        cv = 0.0
+        cv_raw = 0.0
         if clock and mean_c > 0:
-            cv = math.sqrt(sum((c - mean_c) ** 2 for c in clock) / len(clock)) / mean_c
+            cv_raw = math.sqrt(sum((c - mean_c) ** 2 for c in clock) / len(clock)) / mean_c
         flags = 0
         for i in w:
             flags |= self.reasons[i]
-        slope = self.temp_slope(self.t0, self.t1)
-        return PowerStats(energy, source, mean_p, p99, mean_c, cv, flags, slope)
+
+        def share(bits: int) -> float:
+            return sum(1 for i in w if self.reasons[i] & bits) / len(w) if w else 0.0
+
+        return PowerStats(
+            energy,
+            source,
+            mean_p,
+            p99,
+            mean_c,
+            median_cv(t, clock),
+            flags,
+            self.temp_slope(self.t0, self.t1),
+            cv_raw,
+            share(THROTTLE_ANOMALY_MASK),
+            share(THROTTLE_SW_POWER_CAP),
+        )
 
     def csv_text(self, pad_s: float = TRACE_PAD_S) -> str:
         """The trace from pad_s before the window to pad_s after it; t_s relative to its start."""

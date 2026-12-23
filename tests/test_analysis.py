@@ -87,9 +87,12 @@ def _small_raw(raw: Path) -> None:
     """Two models' rows plus one row or note per drop-out path the pipeline must list."""
     picked = [c for c in manifest_cells(MANIFEST) if c["model"] in ("qwen3-0.6b", "qwen3-8b")]
     hot = next(c for c in picked if (c["model"], c["hw"]) == ("qwen3-0.6b", "l40s"))
+    sup = next(c for c in picked if (c["model"], c["hw"]) == ("qwen3-0.6b", "a100"))
     for cell in picked:
         for t in (1, 2, 3):
             if (cell["model"], cell["hw"], cell["concurrency"], t) == ("qwen3-8b", "l40s", "1", 3):
+                continue
+            if cell is sup and t == 3:
                 continue
             if cell is not hot or t == 1:
                 write(make_row(cell, t), raw)
@@ -103,6 +106,21 @@ def _small_raw(raw: Path) -> None:
     trace = "t_s,power_w,sm_clock_mhz,throttle_reasons,gpu_temp_c\n0.000,300.0,2520.0,0,60.0\n"
     for side in (f"{cell_id(make_row(hot, 1))}.trace.csv", "discarded/x.try1.trace.csv"):
         (raw / side).write_text(trace)  # 100 ms NVML sidecars, not rows
+    # A6: three pre-A6 clock-only tries superseded; the trial re-runs, its final note is stale
+    (raw / "discarded" / "pre-A6").mkdir()
+    for i in (1, 2, 3):
+        row = make_row(sup, 3) | discard
+        run_cell.write_row(
+            row, raw / "discarded" / "pre-A6" / f"{cell_id(row)}.try{i}.csv", None, 500.0
+        )
+    capped = (
+        "power-capped: 0x4 on 30.0% of samples, SM clock CV 0.045 (1 s medians), "
+        "raw SM clock CV 0.0700"
+    )
+    cap = next(c for c in picked if (c["model"], c["hw"]) == ("qwen3-8b", "h200"))
+    write(
+        make_row(cap, 1) | {"throttle_flags": 4, "sm_clock_cv": 0.045, "anomaly_note": capped}, raw
+    )
     thrash = next(c for c in picked if c["hw"] == "h200")
     write(make_row(thrash, 4, preemptions=2), raw)  # status kv-thrash, valid row
     bad = make_row(picked[0], 5) | {"image_digest": "", "concurrency": "abc"}
@@ -113,6 +131,8 @@ def _small_raw(raw: Path) -> None:
     write(make_row(picked[0] | {"concurrency": "3"}, 1), raw)  # not a sealed cell
     (raw / "annotations.tsv").write_text(
         "2026-12-22T00:00:00Z\tqwen3-8b_l40s_bf16_c1_i512_o128_t3\tnode\t1\trc=1 server died\n"
+        f"2026-12-22T00:00:00Z\t{cell_id(make_row(sup, 3))}\tnode\t1\tanomaly-discarded try 3/3 "
+        "(final, not re-run): SM clock CV 0.064 > 0.03\n"
     )
 
 
@@ -139,7 +159,18 @@ def test_pipeline_lists_every_drop_and_writes_outputs(tmp_path):
         ("failed", "3"),
     ]
     assert causes["discarded"] == {"anomaly-discarded: SM clock CV 0.064"}
+    sup = [
+        r["kind"] for r in status if r["key"].startswith("qwen3-0.6b/a100/") and "3" in r["trial"]
+    ]
+    assert sorted(sup) == ["missing", *["superseded"] * 3]  # re-run, not failed
+    assert causes["superseded"] == {"pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.064"}
+    with (out / "cells.csv").open(newline="") as f:
+        flags = [(r["power_capped"], r["pre_a6_rule_pass"]) for r in csv.DictReader(f)]
+    assert flags.count(("True", "False")) == 1  # the power-capped trial fails the pre-A6 rule
+    assert flags.count(("False", "True")) == len(flags) - 1
     summary = (out / "summary.txt").read_text()
+    assert "== A6 sensitivity: MAPE battery (%), A6 rule (" in summary
+    assert "  pre-A6 rule: M6 VERDICT" in summary
     assert "M6 VERDICT: LOGO-l40s rung-3 MAPE" in summary
     assert "a100 500 W (datasheet 400 W)" in summary  # A1 enforced limit from .env.md
     assert "FP8 vs BF16" in summary and "qwen3-8b l40s: median speedup" in summary

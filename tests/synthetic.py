@@ -73,7 +73,9 @@ def make_row(cell: dict, trial: int, k: Constants = TRUE, preemptions: int = 0) 
         "completed": n,
         "duration": window,
     }
-    stats = PowerStats(power * window, "nvml-counter", power, power * 1.04, 1800.0, 0.01, 0, 0.2)
+    stats = PowerStats(
+        power * window, "nvml-counter", power, power * 1.04, 1800.0, 0.01, 0, 0.2, 0.01, 0.0, 0.0
+    )
     tel = MetricsDelta(n * si, n * so, preemptions, c * window)  # mean running batch = C
     a = argparse.Namespace(
         model=mk, hw=hw, dtype=dt, concurrency=c, seq_in=si, seq_out=so, trial=trial

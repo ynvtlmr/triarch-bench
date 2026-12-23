@@ -204,11 +204,30 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
   in-window check and warmup fit the slope to the median of each complete second of 100 ms samples; the
   3 °C/min bar is unchanged. (2) Warmup ends only when the tok/s rule holds and the slope over the trailing 30 s is
   ≤ 1.5 °C/min, half the in-window bar. With the same 3 °C/min bar in warmup, 3 of 4 off-study 4090
-  windows opened within 0.35 °C/min of the limit and one was discarded at +3.02. The cap stays 120 s, except the first cell a server session measures (also after skipped done
-  cells), which gets 300 s. At the cap the tok/s rule alone decides `warmup-not-converged`; if only the
-  thermal condition is unmet the window runs and the in-window check decides. (3) Every row's note ends
-  with the warmup length, its cap and the rule that ended it. Cost: up to 240 s more warmup per session
+  windows opened within 0.35 °C/min of the limit and one was discarded at +3.02. The cap stays 120 s,
+  except the first cell a server session measures (also after skipped done cells), which gets 300 s.
+  At the cap the tok/s rule alone decides `warmup-not-converged`; if only the thermal condition is
+  unmet the window runs and the in-window check decides. (3) Every row's note ends with the warmup
+  length, its cap and the rule that ended it. Cost: up to 240 s more warmup per session
   beyond the manifest's 60 s per-cell budget.
+- **A6 (2026-12-23): discard rule for thermal and node anomalies only.** Decided by the orchestrator
+  before M5, after an 81-try pilot (Qwen3-0.6B bf16, trial 1) discarded 29 tries (36%). The rule's
+  documented purpose was thermal and node anomalies, but most pilot discards came from other causes.
+  Isolated bad clock readings, one sample at 0 MHz or a few at half clock with no throttle bit,
+  caused 10 of 16 L40S clock discards. L40S clock dips under the SW power cap (0x4) broke 3% on 6 of
+  17 tries even without the isolated readings (an ad-hoc filter used only in the pilot review: readings
+  below 55% of the window median dropped). Replayed under the 1 s median statistic, no L40S pilot try
+  exceeds 3% (highest 0.023) and the 0x4 exception fired on none. The H200 node d4053 ran at 86 to 88 °C with 0x20 on 98%
+  of samples and lost all 11 tries, against 56 to 62 °C and no bits on d4052. Changes (DESIGN §4,
+  §5, §7): (1) `sm_clock_cv` is now the CV of 1 s median SM clock, with the raw all-sample CV in the
+  row note. (2) A try is discarded for a slowdown bit (0x8, 0x20, 0x40, 0x80) on more than 5% of
+  samples, a temperature slope above 3 °C/min, or a 1 s median clock CV above 3% with no 0x4 sample;
+  rows kept under the 0x4 exception carry a `power-capped` note. Discarding power-capped windows
+  would bias L40S toward low-load cells. (3) The analysis also reports the MAPE battery and verdict
+  on the rows the pre-A6 rule keeps, and the paper reports that sensitivity result next to the main
+  one. (4) Pre-A6 clock-only discards move to `raw/discarded/pre-A6/`, stop counting toward the 3-try
+  limit and are listed as superseded. (5) The submitter excludes a node for a GPU type after 2 or more
+  slowdown-bit discards. (6) `run_cell` writes the discard annotation itself.
 
 ## Decision index
 

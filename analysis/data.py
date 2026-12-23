@@ -2,7 +2,8 @@
 
 Nothing is dropped silently: every row or manifest cell that does not reach the analysis becomes
 an Issue (kind + cause), written to data/derived/cell_status.csv. Anomaly-discarded tries kept in
-data/raw/discarded/ (DESIGN §5) are listed one Issue per try.
+data/raw/discarded/ (DESIGN §5) are listed one Issue per try, and the pre-A6 clock-only tries in
+discarded/pre-A6/ one "superseded" Issue per try (amendment A6).
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
+from bench.a6 import PRE_A6_DIR, power_capped, pre_a6_rule_pass
 from bench.schema import MAX_DISCARDED_TRIES, validate_csv
 from predictor.specs import HARDWARE
 
@@ -46,6 +48,8 @@ class Cell:
     tok_per_j: float  # window output tokens / NVML window energy
     mean_power_w: float
     power_limit_w: str  # enforced limit from the rows' .env.md ("" = not recorded)
+    power_capped: bool  # some trial kept under A6 rule (c)'s SW power cap exception
+    pre_a6_rule_pass: bool  # every trial also passes the pre-A6 rule (A6 sensitivity)
 
     @property
     def key(self) -> Key:
@@ -54,7 +58,8 @@ class Cell:
 
 @dataclass(frozen=True)
 class Issue:
-    # invalid | annotated | discarded | not-in-manifest | pruned | tier-d | failed | missing
+    # invalid | annotated | discarded | superseded | not-in-manifest | pruned | tier-d | failed |
+    # missing
     kind: str
     key: tuple
     trial: str
@@ -105,13 +110,18 @@ def _cell_id(key: tuple, trial: int) -> str:
     return f"{m}_{h}_{d}_c{c}_i{si}_o{so}_t{trial}"
 
 
-def load(raw_dir: Path, manifest_path: Path, trials: int = 3) -> tuple[list[Cell], list[Issue]]:
+def load(
+    raw_dir: Path, manifest_path: Path, trials: int = 3, pre_a6: bool = False
+) -> tuple[list[Cell], list[Issue]]:
+    """pre_a6=True keeps only the ok rows the pre-A6 rule also keeps (A6 sensitivity analysis)."""
     manifest = load_manifest(manifest_path)
     issues: list[Issue] = []
     ok: dict[Key, list[tuple[dict, float | None]]] = defaultdict(list)
     caused: set[tuple[Key, str]] = set()  # cell-trials whose kept row names why it is not ok
     tries: Counter[tuple[Key, str]] = Counter()
-    rows = sorted(raw_dir.glob("*.csv")) + sorted(raw_dir.glob("discarded/*.csv"))
+    superseded = raw_dir / "discarded" / PRE_A6_DIR
+    rows = [*sorted(raw_dir.glob("*.csv")), *sorted(raw_dir.glob("discarded/*.csv"))]
+    rows += sorted(superseded.glob("*.csv"))
     for path in (p for p in rows if not p.name.endswith(".trace.csv")):  # 100 ms NVML sidecars
         name = path.relative_to(raw_dir).as_posix()
         limit = env_power_limit(path)
@@ -136,6 +146,9 @@ def load(raw_dir: Path, manifest_path: Path, trials: int = 3) -> tuple[list[Cell
                     issues.append(Issue("tier-d", key, trial, src, cause))
                 elif manifest[key]["feasibility"] == "pruned-vram":
                     issues.append(Issue("pruned", key, trial, src, manifest[key]["reason"]))
+                elif path.parent == superseded:  # evidence only: not a try, the trial re-runs
+                    cause = f"pre-A6 clock-CV discard, superseded by A6: {row['anomaly_note']}"
+                    issues.append(Issue("superseded", key, trial, src, cause))
                 elif row["status"] != "ok" or path.parent != raw_dir:
                     kind = "annotated" if path.parent == raw_dir else "discarded"
                     cause = f"{row['status']}: {row['anomaly_note']}"
@@ -143,7 +156,7 @@ def load(raw_dir: Path, manifest_path: Path, trials: int = 3) -> tuple[list[Cell
                     caused.add((key, trial))
                     if kind == "discarded":
                         tries[key, trial] += 1
-                else:
+                elif not pre_a6 or pre_a6_rule_pass(row):
                     ok[key].append((row, limit))
 
     notes = _annotations(raw_dir)
@@ -163,7 +176,8 @@ def load(raw_dir: Path, manifest_path: Path, trials: int = 3) -> tuple[list[Cell
                 issues.append(Issue("failed", key, str(t), "discarded/", cause))
             elif (key, str(t)) in caused:
                 continue  # its annotated row or discarded try is already listed with the cause
-            elif cid in notes:
+            elif cid in notes and not notes[cid].startswith("anomaly-discarded"):
+                # a discard annotation never stands in for its row: the kept try is the evidence
                 issues.append(Issue("failed", key, str(t), "annotations.tsv", notes[cid]))
             else:
                 missing.append(str(t))
@@ -198,4 +212,6 @@ def _aggregate(key: Key, m: dict, got: list[tuple[dict, float | None]]) -> Cell:
         tok_per_j=statistics.median(tpj),
         mean_power_w=med("mean_power_w"),
         power_limit_w="/".join(limits),
+        power_capped=any(power_capped(r) for r in rows),
+        pre_a6_rule_pass=all(pre_a6_rule_pass(r) for r in rows),
     )

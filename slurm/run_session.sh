@@ -139,14 +139,14 @@ for cell in "${TODO[@]}"; do
   fi
   echo "run $ID (est ${DUR}s, $(remaining)s left)"
   # run_cell measures, validates in-job, writes $ROW.tmp -> atomic mv -> $MARKER with row hash.
-  # An anomaly-discarded try lands in $RAW/discarded/ with no marker: annotated, re-run later.
+  # An anomaly-discarded try lands in $RAW/discarded/ with no marker and is re-run later; run_cell
+  # appends its annotation in the same step (A6), so a cancel cannot leave it unannotated.
   if "${IN_IMAGE[@]}" python3 -m bench.run_cell --model "$MODEL" --hw "$HW" --dtype "$DTYPE" \
       --concurrency "$C" --seq-in "$SI" --seq-out "$SO" --trial "$TRIAL" --port "$PORT" \
       --row "$RAW/$ID.csv" --marker "$MARK/$ID.done" --pred-tok-s "$PRED" "${first[@]}" \
-      >> "$LOGS/$ID.log" 2>&1; then
+      --annotations "$TRIARCH_SCRATCH/annotations.tsv" >> "$LOGS/$ID.log" 2>&1; then
     first=()
     tail -2 "$LOGS/$ID.log"
-    [[ -f "$MARK/$ID.done" ]] || annotate "$ID" "$(tail -1 "$LOGS/$ID.log")"
   else
     rc=$?
     annotate "$ID" "rc=$rc $(tail -1 "$LOGS/$ID.log")"

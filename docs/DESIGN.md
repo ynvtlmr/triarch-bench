@@ -45,8 +45,9 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
 - **Warmup:** discard until rolling output-tok/s CV < 5% over trailing 6×5 s buckets; 120 s cap
   (`warmup-not-converged` annotation if hit). Amendment A5 adds a thermal condition: warmup also
   waits until the GPU temperature slope over the trailing 30 s is ≤ 1.5 °C/min, half the in-window
-  bar below, so the window does not open while the GPU still heats near the limit. The first cell a server session measures starts from a cold GPU and gets a 300 s cap,
-  also when done cells were skipped before it; every other cell keeps 120 s. At the cap the tok/s
+  bar below, so the window does not open while the GPU still heats near the limit. The first cell
+  a server session measures starts from a cold GPU and gets a 300 s cap, also when done cells were
+  skipped before it; every other cell keeps 120 s. At the cap the tok/s
   rule alone decides `warmup-not-converged`; if only the thermal condition is unmet, the window
   runs and the in-window check decides. Every row's `anomaly_note` ends with the warmup length,
   its cap and the rule that ended it.
@@ -71,6 +72,31 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
   the off-study RTX 4090, both tries of the first cell after a server boot measured +3.5 and
   +3.6 °C/min after the 30 s minimum warmup, and the trace showed 0.5 s readings 5 to 8 °C above
   baseline about every 5 s. A5 was decided before any study cell ran under A4.
+  Amendment A6 replaces the clock check and the discard rule. It was decided before M5, after an
+  81-try pilot (Qwen3-0.6B bf16, trial 1, on A100, H200 and L40S) discarded 29 tries (36%). From A6
+  on, the `sm_clock_cv` column is the CV of the 1 s median SM clock over complete seconds, binned
+  as in A5. Before A6 it was the CV of all 100 ms samples; every A6 row keeps that figure in its
+  `anomaly_note` as `raw SM clock CV`. A try is `anomaly-discarded` if any of these holds:
+  (a) a thermal or hardware slowdown bit (0x8 HW slowdown, 0x20 SW thermal slowdown, 0x40 HW
+  thermal slowdown, 0x80 HW power brake) is set on more than 5% of window samples; (b) the
+  temperature slope is above 3 °C/min; (c) the 1 s median clock CV is above 3% and no window
+  sample has the SW power cap bit 0x4. A row kept under the 0x4 exception gets a `power-capped`
+  note with the share of samples showing 0x4 and both CVs.
+  Why A6: the documented purpose of the rule was thermal and node anomalies, and in the pilot it
+  mostly discarded other things. One sample at 0 MHz, or a few at half clock with no throttle bit,
+  pushes the raw CV above 3% for any window under about 111 s: on H200 d4052, 373 samples at
+  1,980 MHz and one at 0 give CV 0.052. Isolated readings caused 10 of the 16 L40S clock discards.
+  L40S clock dips under the SW power cap at high power still break 3% on 6 of 17 tries after
+  isolated readings are dropped; c16_i2048 near 300 W reads 2025, 982 and 2325 MHz in three
+  consecutive samples. ("Dropped" here means the ad-hoc pilot-review filter, readings below 55% of
+  the window median. Replayed under the 1 s median statistic, no L40S pilot try exceeds 3%, highest
+  0.023, and the 0x4 exception fired on none.) That is the GPU's normal power management under load, which is part of
+  what the study measures, and discarding power-capped windows would bias L40S toward low-load
+  cells. The H200 node d4053 ran at 86 to 88 °C with 0x20 on 98% of samples and lost all 11 of its
+  tries, while d4052 ran at 56 to 62 °C with no throttle bits; rule (a) still discards d4053.
+  The paper reports a sensitivity result next to the main one: the full MAPE battery and verdict
+  on only the rows the pre-A6 rule also keeps (raw CV ≤ 3% and no slowdown bit on any sample).
+  `make analyze` prints both in `summary.txt`.
 
 ## 5. Power / energy (D11 + #17)
 
@@ -80,7 +106,9 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
 - 100 ms power + clock + throttle-reason + GPU temperature trace: window alignment, anomaly discard
   (L40S thermal). Every measured try saves it as `<cell>.trace.csv` beside its row (columns `t_s`
   from window start, `power_w`, `sm_clock_mhz`, `throttle_reasons`, `gpu_temp_c`), covering the
-  window plus 3 s on each side. Statistics use the in-window samples only.
+  window plus 3 s on each side. Statistics use the in-window samples only. From A6 (§4) the clock
+  CV uses the 1 s medians, and the throttle checks use the share of samples carrying each bit,
+  not the OR over the window.
 - Idle power (PREFLIGHT §13 "no load"): mean board power over 3 s before each cell's warmup, with the
   session server up and the model resident but no requests. It is the floor of the
   power ∈ [idle, TDP] invariant, not a bare-GPU figure: the M3 H200 read 119 W this way and 81 W
@@ -108,9 +136,20 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
 - Row → `<cell>.csv.tmp` → in-job schema validation → atomic rename → done-marker LAST containing the
   row hash. Marker-without-row / row-without-marker = not done.
 - `anomaly-discarded` (amendment A2): no marker; the row is kept as `raw/discarded/<cell>.try<N>.csv`
-  with its `.env.md`, `.bench.json` and `.trace.csv`, annotated, and the trial is re-run. After 3 discarded tries
-  the trial is final (annotated failure). `kv-thrash` and `warmup-not-converged` rows keep their
-  marker: they are annotated, not discarded (§3, §4).
+  with its `.env.md`, `.bench.json` and `.trace.csv`, annotated, and the trial is re-run. After 3
+  discarded tries the trial is final (annotated failure). `kv-thrash` and `warmup-not-converged`
+  rows keep their marker: they are annotated, not discarded (§3, §4).
+- Amendment A6 (§4): `run_cell` appends the try's line to `annotations.tsv` in the same step that
+  moves it into `discarded/`, with SIGTERM and SIGINT held until both are done, so a cancel cannot
+  leave a discarded try unannotated. Tries discarded before A6 for clock CV alone move to
+  `raw/discarded/pre-A6/` (`python3 -m bench.a6 <raw> --apply`; the same code classifies on the
+  cluster and locally). They stay as evidence, do not count toward the 3-try limit, and the
+  analysis lists them as superseded; a trial left with fewer than 3 counted discards is re-run.
+  Tries discarded for a slowdown bit stay where they are and keep counting. A new try takes the
+  next number after the highest one left in `discarded/`, so a moved name is never reused.
+- Node health (A6): the submitter excludes a node for a GPU type once `annotations.tsv` holds 2 or
+  more discards on it that cite a slowdown bit (rule (a)), merged with the driver-lock and trial-1
+  exclusions, and prints each excluded node with its reasons.
 - Watchdog (scrontab): diff sealed manifest vs valid markers → resubmit missing; rsync
   data/raw + markers to home; commit validated rows to a data branch after every session.
 - `drivers.lock` at repo root; prologue mismatch → exit without writing (annotated, resubmitted

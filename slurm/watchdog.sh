@@ -13,8 +13,8 @@
 #   3. rsync raw/ (with discarded/) + markers/ + the two logs to $HOME/triarch_backup/
 #      (scratch is purgeable, RESEARCH.md §2),
 #   4. if the repo has a 'data' branch: commit done rows with their .env.md, .bench.json and
-#      .trace.csv, every discarded try and annotations.tsv to it via a dedicated worktree, never
-#      touching the checked-out (main) working tree.
+#      .trace.csv, every discarded try (with discarded/pre-A6/, amendment A6) and annotations.tsv
+#      to it via a dedicated worktree, never touching the checked-out (main) working tree.
 set -euo pipefail
 
 export PATH="${PATH:+$PATH:}/usr/local/bin:/usr/bin:/bin"
@@ -117,15 +117,20 @@ if git rev-parse --git-dir >/dev/null 2>&1 && \
         printf '%s\n' "raw/${cid}.csv" "raw/${cid}.env.md" "raw/${cid}.bench.json" \
           "raw/${cid}.trace.csv" "markers/${cid}.done"
       done < "${STATES}"
-      for try in "${RAW}"/discarded/*.try*.csv; do
+      for try in "${RAW}"/discarded/*.try*.csv "${RAW}"/discarded/pre-A6/*.try*.csv; do
         [[ -f "${try}" && "${try}" != *.trace.csv ]] || continue
-        b=raw/discarded/$(basename "${try}" .csv)
+        b=raw/${try#"${RAW}/"}
+        b=${b%.csv}
         printf '%s\n' "${b}.csv" "${b}.env.md" "${b}.bench.json" "${b}.trace.csv"
       done
     } > "${FILES}"
     # --ignore-missing-args: an older row may lack a sidecar
     rsync -a --ignore-missing-args --files-from="${FILES}" "${TRIARCH_SCRATCH}/" "${DATA_WT}/data/"
     rm -f "${FILES}"
+    # A6 moved the pre-A6 clock-only tries into discarded/pre-A6/: drop their old copies
+    for f in "${RAW}"/discarded/pre-A6/*; do
+      if [[ -f "${f}" ]]; then rm -f "${DATA_WT}/data/raw/discarded/$(basename "${f}")"; fi
+    done
     if [[ -f "${TRIARCH_SCRATCH}/annotations.tsv" ]]; then
       cp "${TRIARCH_SCRATCH}/annotations.tsv" "${DATA_WT}/data/raw/annotations.tsv"
     fi
