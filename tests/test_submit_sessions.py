@@ -117,6 +117,11 @@ def test_distinct_node_exclusion_needs_another_lock_matching_node(tmp_path, monk
     assert "--exclude=d4050,d4051 " in next(j for j in out if j.startswith("sbatch"))
     assert f"# {tag}: distinct-node exclusion applied: d4051" in out
 
+    monkeypatch.setattr(sub, "down_nodes", lambda: {"d4049"})  # the second node is drained
+    out = _run(monkeypatch, capsys, tmp_path, [], *argv)
+    assert "# distinct-node rule: l40s d4049 down, not counted" in out
+    assert skipped in out
+
 
 def test_split_note_counts_only_missing_cells(tmp_path, monkeypatch, capsys):
     monkeypatch.setitem(sub.QOS_SUBMIT_FALLBACK, "sharing", 99)

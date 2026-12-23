@@ -198,6 +198,20 @@ def known_good_nodes(scratch: Path, lock: Path) -> dict[str, set[str]]:
     return good
 
 
+def down_nodes() -> set[str]:
+    """Nodes Slurm will not schedule on now (down, drained, maintenance, not responding).
+    shortcut: a queued session whose only allowed node goes down later stays pending; cancel it
+    by hand and the watchdog resubmits it."""
+    if not shutil.which("sinfo"):
+        return set()
+    out = subprocess.run(
+        ["sinfo", "-h", "-N", "-o", "%N %t"], check=True, capture_output=True, text=True, timeout=60
+    ).stdout
+    up = {"idle", "mix", "alloc", "comp"}  # "-" planned and "~" powered-off nodes still schedule
+    rows = (line.split() for line in out.splitlines())
+    return {node for node, state in rows if state.rstrip("-~") not in up}
+
+
 def qos_submit_caps() -> dict[str, tuple[int, str]]:
     """MaxSubmitPU and its source per GPU partition: `sacctmgr show qos`, else the fallback.
     shortcut: assumes each partition's QOS is named after it (true on Explorer, 2026-12-23)."""
@@ -418,6 +432,14 @@ def main() -> int:
             if not args.only_hw or hw in args.only_hw:
                 print(f"# exclude {hw} {node}: {'; '.join(reasons)}")
     good = known_good_nodes(scratch, lock) if args.exclude_nodes else {}
+    if good:
+        down = down_nodes()
+        for hw, nodes in sorted(good.items()):
+            if nodes & down:
+                print(
+                    f"# distinct-node rule: {hw} {','.join(sorted(nodes & down))} down, not counted"
+                )
+        good = {hw: nodes - down for hw, nodes in good.items()}
 
     sessions = [
         (g, t, cells, args.manifest) for g, cells in groups.items() for t in args.trial or TRIALS
