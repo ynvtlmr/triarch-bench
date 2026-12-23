@@ -18,7 +18,10 @@ GO body
 PIVOT body
 :::
 """
-HEADER = "slice,metric,n_eval,mape_r1,mape_r2,mape_r3,n_bw,mape_bw,mape_r3_on_bw,r3_beats_r1,r3_beats_bw,n_la,mape_la"
+HEADER = (
+    "slice,metric,n_eval,mape_r1,mape_r2,mape_r3,n_bw,mape_bw,mape_r3_on_bw,r3_beats_r1,r3_beats_bw,"
+    "n_la,mape_la"
+)
 
 
 def run(tmp_path, mape_rows: str = "") -> str:
