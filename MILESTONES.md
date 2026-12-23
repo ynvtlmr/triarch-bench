@@ -186,7 +186,10 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
   `sharing` (QOSMaxSubmitJobPerUserLimit). The dual-partition submission (queue hardening #1) is dropped. The
   submitter counts the user's jobs with `squeue`, fills the free slots in scarcity order (L40S, A100, H200),
   skips sessions already queued, and the watchdog tops up each pass. Nodes that failed the driver lock
-  (`driver_mismatch.log`, e.g. L40S d4050 on 595.58.03) are excluded for that GPU.
+  (`driver_mismatch.log`, e.g. L40S d4050 on 595.58.03) are excluded for that GPU. Corrected in M5: the
+  limits are per partition QOS (`sharing` 4 submitted, 2 running; `gpu` 8 submitted, 4 running), so the
+  submitter now counts and fills each partition separately and stops a partition after its first QOS
+  rejection in a pass.
 - **A4 (2026-12-23): power trace file and temperature slope.** Every measured try, ok or discarded, saves its
   100 ms NVML trace (power, SM clock, throttle reasons, GPU temperature) for the window plus 3 s each side as
   `<cell>.trace.csv` beside its row, written before the row and marker. DESIGN §4's "no rising temperature

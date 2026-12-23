@@ -1,0 +1,8 @@
+# Nodes probed against drivers.lock, read by submit_sessions.py for the distinct-node rule
+# (DESIGN §4). A line counts only while its driver equals the lock value for its GPU.
+# gpu  node   driver     probe date
+h200 d4054 570.86.15 2026-12-22
+l40s d4051 570.86.15 2026-12-22
+a100 d1028 570.86.15 2026-12-22
+a100 d1029 570.86.15 2026-12-22
+h200 d4052 570.86.15 2026-12-23

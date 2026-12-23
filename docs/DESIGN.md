@@ -55,6 +55,14 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
   window, report achieved M.
 - **Trial = fresh server launch.** 3 trials/cell, on ≥ 2 distinct nodes where scheduling allows;
   node ID recorded per trial. Median across trials; p50/p90 within; p99 only with bootstrap CIs.
+  The submitter reads "where scheduling allows" as a known second node: trials 2 and 3 exclude
+  the trial-1 node only when another node of that GPU type is known to run the `drivers.lock`
+  driver, from a kept row in `raw/` or a probe listed in `slurm/known_nodes.txt`, and is not
+  excluded for a lock mismatch or node health (§7). Otherwise trials 2 and 3 may run on the
+  trial-1 node, and the submitter logs the decision per session. In M5, L40S d4051 was the only
+  node known to match the lock: d4050 ran 595.58.03, d4047 was drained, and six others never
+  scheduled within 10 minutes. Excluding d4051 would leave L40S trials 2 and 3 cycling through
+  lock mismatches and then pending while they hold `sharing` slots.
 - **Sentinel:** one daily Qwen3-8B baseline cell per GPU through M5; dispersion published beside the
   MAPE table ("MAPE X% vs noise floor Y%"); sentinel spread > 5% → +2 trials on affected cells.
 - Clock/thermal invariants on the D11 trace: SM clock CV ≤ 3%, no rising temperature slope in-window.
