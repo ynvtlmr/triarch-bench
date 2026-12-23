@@ -1,20 +1,30 @@
-== data: 588 cells with >= 1 ok trial | issues {'annotated': 77, 'discarded': 19, 'missing': 677, 'superseded': 18}
+== data: 671 cells with >= 1 ok trial | issues {'annotated': 95, 'discarded': 20, 'missing': 677, 'superseded': 18}
   annotated       mistral-7b/a100/bf16/16/2048/128 t1 [mistral-7b_a100_bf16_c16_i2048_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0175; warmup 120/120 s ended by the cap (tok/s CV 0.200, trailing temperature slope +1.9 C/min)
   annotated       mistral-7b/a100/bf16/52/1918/512 t1 [mistral-7b_a100_bf16_c52_i1918_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0196; warmup 120/120 s ended by the cap (tok/s CV 0.506, trailing temperature slope -5.4 C/min)
   annotated       mistral-7b/a100/bf16/64/512/128 t1 [mistral-7b_a100_bf16_c64_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0171; warmup 120/120 s ended by the cap (tok/s CV 0.127, trailing temperature slope +1.1 C/min)
   annotated       mistral-7b/h200/bf16/16/2048/128 t1 [mistral-7b_h200_bf16_c16_i2048_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 79.5% of samples, SM clock CV 0.120 (1 s medians), raw SM clock CV 0.1372; warmup 120/120 s ended by the cap (tok/s CV 0.070, trailing temperature slope +2.7 C/min)
+  annotated       mistral-7b/h200/bf16/16/2048/128 t2 [mistral-7b_h200_bf16_c16_i2048_o128_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 80.4% of samples, SM clock CV 0.133 (1 s medians), raw SM clock CV 0.1472; warmup 120/120 s ended by the cap (tok/s CV 0.073, trailing temperature slope -1.4 C/min)
   annotated       mistral-7b/h200/bf16/52/1918/512 t1 [mistral-7b_h200_bf16_c52_i1918_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 98.3% of samples, SM clock CV 0.112 (1 s medians), raw SM clock CV 0.1174; warmup 120/120 s ended by the cap (tok/s CV 0.198, trailing temperature slope +1.1 C/min)
+  annotated       mistral-7b/h200/bf16/52/1918/512 t2 [mistral-7b_h200_bf16_c52_i1918_o512_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 100.0% of samples, SM clock CV 0.102 (1 s medians), raw SM clock CV 0.1116; warmup 120/120 s ended by the cap (tok/s CV 0.196, trailing temperature slope -4.3 C/min)
   annotated       mistral-7b/l40s/bf16/6/1074/128 t1 [mistral-7b_l40s_bf16_c6_i1074_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 32.2% of samples, SM clock CV 0.093 (1 s medians), raw SM clock CV 0.1519; warmup 301/300 s ended by the cap (tok/s CV 0.060, trailing temperature slope +0.3 C/min)
   annotated       mistral-7b/l40s/bf16/16/512/128 t1 [mistral-7b_l40s_bf16_c16_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 34.8% of samples, SM clock CV 0.148 (1 s medians), raw SM clock CV 0.1843; warmup 120/120 s ended by the cap (tok/s CV 0.065, trailing temperature slope +0.8 C/min)
+  annotated       mistral-7b/l40s/bf16/16/512/128 t2 [mistral-7b_l40s_bf16_c16_i512_o128_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 35.1% of samples, SM clock CV 0.137 (1 s medians), raw SM clock CV 0.1718; warmup 120/120 s ended by the cap (tok/s CV 0.062, trailing temperature slope +0.5 C/min)
   annotated       mistral-7b/l40s/bf16/16/2048/128 t1 [mistral-7b_l40s_bf16_c16_i2048_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 58.9% of samples, SM clock CV 0.245 (1 s medians), raw SM clock CV 0.2590; warmup 120/120 s ended by the cap (tok/s CV 0.148, trailing temperature slope -4.0 C/min)
+  annotated       mistral-7b/l40s/bf16/16/2048/128 t2 [mistral-7b_l40s_bf16_c16_i2048_o128_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 58.2% of samples, SM clock CV 0.227 (1 s medians), raw SM clock CV 0.2531; warmup 120/120 s ended by the cap (tok/s CV 0.159, trailing temperature slope -1.8 C/min)
   annotated       mistral-7b/l40s/bf16/21/645/128 t1 [mistral-7b_l40s_bf16_c21_i645_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 40.8% of samples, SM clock CV 0.199 (1 s medians), raw SM clock CV 0.2166; warmup 120/120 s ended by the cap (tok/s CV 0.065, trailing temperature slope +0.9 C/min)
+  annotated       mistral-7b/l40s/bf16/21/645/128 t2 [mistral-7b_l40s_bf16_c21_i645_o128_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 40.3% of samples, SM clock CV 0.193 (1 s medians), raw SM clock CV 0.2153; warmup 120/120 s ended by the cap (tok/s CV 0.073, trailing temperature slope +2.7 C/min)
   annotated       mistral-7b/l40s/bf16/52/1918/512 t1 [mistral-7b_l40s_bf16_c52_i1918_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 35.6% of samples, SM clock CV 0.208 (1 s medians), raw SM clock CV 0.2333; warmup 120/120 s ended by the cap (tok/s CV 0.516, trailing temperature slope -11.8 C/min)
+  annotated       mistral-7b/l40s/bf16/52/1918/512 t2 [mistral-7b_l40s_bf16_c52_i1918_o512_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 36.0% of samples, SM clock CV 0.209 (1 s medians), raw SM clock CV 0.2267; warmup 120/120 s ended by the cap (tok/s CV 0.516, trailing temperature slope -12.6 C/min)
   annotated       mistral-7b/l40s/bf16/64/512/128 t1 [mistral-7b_l40s_bf16_c64_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 55.8% of samples, SM clock CV 0.248 (1 s medians), raw SM clock CV 0.2643; warmup 120/120 s ended by the cap (tok/s CV 0.161, trailing temperature slope -2.1 C/min)
+  annotated       mistral-7b/l40s/bf16/64/512/128 t2 [mistral-7b_l40s_bf16_c64_i512_o128_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 56.1% of samples, SM clock CV 0.242 (1 s medians), raw SM clock CV 0.2657; warmup 120/120 s ended by the cap (tok/s CV 0.179, trailing temperature slope -1.2 C/min)
   annotated       phi-3.5-mini/a100/bf16/16/2048/128 t1 [phi-3.5-mini_a100_bf16_c16_i2048_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0123; warmup 120/120 s ended by the cap (tok/s CV 0.115, trailing temperature slope -1.0 C/min)
+  annotated       phi-3.5-mini/a100/bf16/16/2048/128 t2 [phi-3.5-mini_a100_bf16_c16_i2048_o128_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0123; warmup 120/120 s ended by the cap (tok/s CV 0.116, trailing temperature slope +4.0 C/min)
   annotated       phi-3.5-mini/a100/bf16/64/512/128 t1 [phi-3.5-mini_a100_bf16_c64_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0137; warmup 120/120 s ended by the cap (tok/s CV 0.107, trailing temperature slope +0.1 C/min)
   annotated       phi-3.5-mini/h200/bf16/16/2048/128 t1 [phi-3.5-mini_h200_bf16_c16_i2048_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0663; warmup 120/120 s ended by the cap (tok/s CV 0.055, trailing temperature slope +0.6 C/min)
   annotated       phi-3.5-mini/l40s/bf16/19/1058/512 t1 [phi-3.5-mini_l40s_bf16_c19_i1058_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 11.0% of samples, SM clock CV 0.091 (1 s medians), raw SM clock CV 0.1022; warmup 120/120 s ended by the cap (tok/s CV 0.095, trailing temperature slope +5.1 C/min)
   annotated       phi-3.5-mini/l40s/bf16/32/512/128 t1 [phi-3.5-mini_l40s_bf16_c32_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 37.7% of samples, SM clock CV 0.146 (1 s medians), raw SM clock CV 0.1701; warmup 120/120 s ended by the cap (tok/s CV 0.068, trailing temperature slope -0.2 C/min)
+  annotated       phi-3.5-mini/l40s/bf16/32/512/128 t2 [phi-3.5-mini_l40s_bf16_c32_i512_o128_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 36.1% of samples, SM clock CV 0.122 (1 s medians), raw SM clock CV 0.1729; warmup 120/120 s ended by the cap (tok/s CV 0.061, trailing temperature slope -0.2 C/min)
+  annotated       phi-3.5-mini/l40s/bf16/51/422/128 t2 [phi-3.5-mini_l40s_bf16_c51_i422_o128_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 37.7% of samples, SM clock CV 0.153 (1 s medians), raw SM clock CV 0.1845; warmup 120/120 s ended by the cap (tok/s CV 0.057, trailing temperature slope -0.3 C/min)
   annotated       qwen3-1.7b/l40s/bf16/32/1475/512 t1 [qwen3-1.7b_l40s_bf16_c32_i1475_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 18.7% of samples, SM clock CV 0.101 (1 s medians), raw SM clock CV 0.1215; warmup 120/120 s ended by the cap (tok/s CV 0.092, trailing temperature slope +3.5 C/min)
   annotated       qwen3-14b/a100/bf16/9/926/128 t1 [qwen3-14b_a100_bf16_c9_i926_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0133; warmup 120/120 s ended by the cap (tok/s CV 0.100, trailing temperature slope -0.7 C/min)
   annotated       qwen3-14b/a100/bf16/14/426/128 t1 [qwen3-14b_a100_bf16_c14_i426_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0107; warmup 120/120 s ended by the cap (tok/s CV 0.061, trailing temperature slope -2.7 C/min)
@@ -26,7 +36,9 @@
   annotated       qwen3-14b/a100/bf16/64/512/128 t1 [qwen3-14b_a100_bf16_c64_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0195; warmup 120/120 s ended by the cap (tok/s CV 0.307, trailing temperature slope -2.5 C/min)
   annotated       qwen3-14b/h200/bf16/31/1150/512 t1 [qwen3-14b_h200_bf16_c31_i1150_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 36.0% of samples, SM clock CV 0.114 (1 s medians), raw SM clock CV 0.1243; warmup 120/120 s ended by the cap (tok/s CV 0.148, trailing temperature slope +0.2 C/min)
   annotated       qwen3-14b/h200/bf16/32/512/128 t1 [qwen3-14b_h200_bf16_c32_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 63.5% of samples, SM clock CV 0.120 (1 s medians), raw SM clock CV 0.1332; warmup 120/120 s ended by the cap (tok/s CV 0.086, trailing temperature slope -1.9 C/min)
+  annotated       qwen3-14b/h200/bf16/32/512/128 t2 [qwen3-14b_h200_bf16_c32_i512_o128_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 62.6% of samples, SM clock CV 0.120 (1 s medians), raw SM clock CV 0.1311; warmup 120/120 s ended by the cap (tok/s CV 0.070, trailing temperature slope -3.2 C/min)
   annotated       qwen3-14b/h200/bf16/64/512/128 t1 [qwen3-14b_h200_bf16_c64_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 100.0% of samples, SM clock CV 0.121 (1 s medians), raw SM clock CV 0.1282; warmup 120/120 s ended by the cap (tok/s CV 0.092, trailing temperature slope -0.0 C/min)
+  annotated       qwen3-14b/h200/bf16/64/512/128 t2 [qwen3-14b_h200_bf16_c64_i512_o128_t2.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 100.0% of samples, SM clock CV 0.122 (1 s medians), raw SM clock CV 0.1288; warmup 120/120 s ended by the cap (tok/s CV 0.089, trailing temperature slope +0.3 C/min)
   annotated       qwen3-14b/h200/fp8/16/2048/128 t1 [qwen3-14b_h200_fp8_c16_i2048_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 76.8% of samples, SM clock CV 0.167 (1 s medians), raw SM clock CV 0.1965; warmup 120/120 s ended by the cap (tok/s CV 0.086, trailing temperature slope -1.2 C/min)
   annotated       qwen3-14b/h200/fp8/64/512/128 t1 [qwen3-14b_h200_fp8_c64_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 75.9% of samples, SM clock CV 0.176 (1 s medians), raw SM clock CV 0.2012; warmup 120/120 s ended by the cap (tok/s CV 0.108, trailing temperature slope +0.1 C/min)
   annotated       qwen3-14b/l40s/bf16/9/926/128 t1 [qwen3-14b_l40s_bf16_c9_i926_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 30.0% of samples, SM clock CV 0.173 (1 s medians), raw SM clock CV 0.1963; warmup 301/300 s ended by the cap (tok/s CV 0.084, trailing temperature slope -0.8 C/min)
@@ -63,9 +75,13 @@
   annotated       qwen3-4b/l40s/bf16/16/2048/128 t1 [qwen3-4b_l40s_bf16_c16_i2048_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 56.5% of samples, SM clock CV 0.208 (1 s medians), raw SM clock CV 0.2322; warmup 120/120 s ended by the cap (tok/s CV 0.128, trailing temperature slope +5.1 C/min)
   annotated       qwen3-4b/l40s/bf16/28/1202/512 t1 [qwen3-4b_l40s_bf16_c28_i1202_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 20.7% of samples, SM clock CV 0.127 (1 s medians), raw SM clock CV 0.1520; warmup 120/120 s ended by the cap (tok/s CV 0.151, trailing temperature slope +1.1 C/min)
   annotated       qwen3-4b/l40s/bf16/42/688/128 t1 [qwen3-4b_l40s_bf16_c42_i688_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 51.1% of samples, SM clock CV 0.204 (1 s medians), raw SM clock CV 0.2268; warmup 120/120 s ended by the cap (tok/s CV 0.115, trailing temperature slope +2.4 C/min)
+  annotated       qwen3-4b/l40s/bf16/48/512/128 t1 [qwen3-4b_l40s_bf16_c48_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 48.6% of samples, SM clock CV 0.198 (1 s medians), raw SM clock CV 0.2115; warmup 120/120 s ended by the cap (tok/s CV 0.105, trailing temperature slope -0.1 C/min)
   annotated       qwen3-4b/l40s/bf16/64/512/128 t1 [qwen3-4b_l40s_bf16_c64_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 52.4% of samples, SM clock CV 0.176 (1 s medians), raw SM clock CV 0.2152; warmup 120/120 s ended by the cap (tok/s CV 0.079, trailing temperature slope +0.4 C/min)
+  annotated       qwen3-8b/a100/bf16/46/927/512 t1 [qwen3-8b_a100_bf16_c46_i927_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0147; warmup 120/120 s ended by the cap (tok/s CV 0.182, trailing temperature slope +0.2 C/min)
+  annotated       qwen3-8b/a100/bf16/64/512/128 t1 [qwen3-8b_a100_bf16_c64_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0167; warmup 120/120 s ended by the cap (tok/s CV 0.153, trailing temperature slope -1.2 C/min)
   annotated       qwen3-8b/h200/bf16/21/1369/128 t1 [qwen3-8b_h200_bf16_c21_i1369_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 73.8% of samples, SM clock CV 0.114 (1 s medians), raw SM clock CV 0.1265; warmup 120/120 s ended by the cap (tok/s CV 0.056, trailing temperature slope +5.4 C/min)
   annotated       qwen3-8b/h200/fp8/16/2048/128 t1 [qwen3-8b_h200_fp8_c16_i2048_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 80.9% of samples, SM clock CV 0.101 (1 s medians), raw SM clock CV 0.1526; warmup 120/120 s ended by the cap (tok/s CV 0.050, trailing temperature slope +3.6 C/min)
+  annotated       qwen3-8b/h200/fp8/29/1659/128 t1 [qwen3-8b_h200_fp8_c29_i1659_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 78.6% of samples, SM clock CV 0.157 (1 s medians), raw SM clock CV 0.1699; warmup 120/120 s ended by the cap (tok/s CV 0.063, trailing temperature slope -0.1 C/min)
   annotated       qwen3-8b/l40s/bf16/16/512/512 t1 [qwen3-8b_l40s_bf16_c16_i512_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 9.2% of samples, SM clock CV 0.076 (1 s medians), raw SM clock CV 0.0893; warmup 120/120 s ended by the cap (tok/s CV 0.063, trailing temperature slope -0.9 C/min)
   annotated       qwen3-8b/l40s/bf16/16/2048/128 t1 [qwen3-8b_l40s_bf16_c16_i2048_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 55.1% of samples, SM clock CV 0.239 (1 s medians), raw SM clock CV 0.2541; warmup 120/120 s ended by the cap (tok/s CV 0.176, trailing temperature slope -0.1 C/min)
   annotated       qwen3-8b/l40s/bf16/21/1369/128 t1 [qwen3-8b_l40s_bf16_c21_i1369_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 53.0% of samples, SM clock CV 0.233 (1 s medians), raw SM clock CV 0.2508; warmup 120/120 s ended by the cap (tok/s CV 0.148, trailing temperature slope -0.9 C/min)
@@ -74,11 +90,14 @@
   annotated       qwen3-8b/l40s/bf16/46/927/512 t1 [qwen3-8b_l40s_bf16_c46_i927_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 22.2% of samples, SM clock CV 0.167 (1 s medians), raw SM clock CV 0.1846; warmup 120/120 s ended by the cap (tok/s CV 0.187, trailing temperature slope +3.0 C/min)
   annotated       qwen3-8b/l40s/bf16/64/512/128 t1 [qwen3-8b_l40s_bf16_c64_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 51.8% of samples, SM clock CV 0.237 (1 s medians), raw SM clock CV 0.2488; warmup 120/120 s ended by the cap (tok/s CV 0.191, trailing temperature slope -0.4 C/min)
   annotated       qwen3-8b/l40s/fp8/21/1369/128 t1 [qwen3-8b_l40s_fp8_c21_i1369_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 55.0% of samples, SM clock CV 0.203 (1 s medians), raw SM clock CV 0.2470; warmup 120/120 s ended by the cap (tok/s CV 0.083, trailing temperature slope +1.7 C/min)
+  annotated       qwen3-8b/l40s/fp8/24/512/128 t1 [qwen3-8b_l40s_fp8_c24_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 42.9% of samples, SM clock CV 0.131 (1 s medians), raw SM clock CV 0.1913; warmup 120/120 s ended by the cap (tok/s CV 0.056, trailing temperature slope +0.6 C/min)
+  annotated       qwen3-8b/l40s/fp8/29/1659/128 t1 [qwen3-8b_l40s_fp8_c29_i1659_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 62.3% of samples, SM clock CV 0.241 (1 s medians), raw SM clock CV 0.2757; warmup 120/120 s ended by the cap (tok/s CV 0.151, trailing temperature slope -0.0 C/min)
   annotated       qwen3-8b/l40s/fp8/32/512/128 t1 [qwen3-8b_l40s_fp8_c32_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 45.7% of samples, SM clock CV 0.163 (1 s medians), raw SM clock CV 0.2344; warmup 120/120 s ended by the cap (tok/s CV 0.060, trailing temperature slope -1.2 C/min)
   annotated       qwen3-8b/l40s/fp8/46/927/512 t1 [qwen3-8b_l40s_fp8_c46_i927_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 21.8% of samples, SM clock CV 0.143 (1 s medians), raw SM clock CV 0.1757; warmup 120/120 s ended by the cap (tok/s CV 0.225, trailing temperature slope +1.0 C/min)
   discarded       mistral-7b/h200/bf16/8/512/128 t1 [discarded/mistral-7b_h200_bf16_c8_i512_o128_t1.try1.csv:2] anomaly-discarded: GPU temperature slope +3.0 C/min > 3.0; raw SM clock CV 0.0573; warmup 45/120 s ended by temperature slope (tok/s CV 0.001, trailing temperature slope -0.1 C/min)
   discarded       mistral-7b/h200/bf16/9/431/128 t1 [discarded/mistral-7b_h200_bf16_c9_i431_o128_t1.try1.csv:2] anomaly-discarded: GPU temperature slope +4.8 C/min > 3.0; raw SM clock CV 0.0622; warmup 45/120 s ended by temperature slope (tok/s CV 0.002, trailing temperature slope +1.4 C/min)
   discarded       mistral-7b/h200/bf16/32/512/128 t1 [discarded/mistral-7b_h200_bf16_c32_i512_o128_t1.try1.csv:2] anomaly-discarded: GPU temperature slope +5.2 C/min > 3.0; raw SM clock CV 0.1140; warmup 50/120 s ended by temperature slope (tok/s CV 0.028, trailing temperature slope +0.6 C/min)
+  discarded       mistral-7b/l40s/bf16/5/183/128 t2 [discarded/mistral-7b_l40s_bf16_c5_i183_o128_t2.try1.csv:2] anomaly-discarded: GPU temperature slope +3.8 C/min > 3.0; raw SM clock CV 0.0497; warmup 105/300 s ended by temperature slope (tok/s CV 0.009, trailing temperature slope +1.2 C/min)
   discarded       qwen3-0.6b/h200/bf16/1/512/128 t1 [discarded/qwen3-0.6b_h200_bf16_c1_i512_o128_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; warmup 50/300 s ended by temperature slope (tok/s CV 0.029, trailing temperature slope +0.8 C/min)
   discarded       qwen3-0.6b/h200/bf16/2/512/128 t1 [discarded/qwen3-0.6b_h200_bf16_c2_i512_o128_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; warmup 30/120 s ended by tok/s CV (tok/s CV 0.024, trailing temperature slope -2.0 C/min)
   discarded       qwen3-0.6b/h200/bf16/2/798/512 t1 [discarded/qwen3-0.6b_h200_bf16_c2_i798_o512_t1.try1.csv:2] anomaly-discarded: throttle reasons 0x20; warmup 30/120 s ended by tok/s CV (tok/s CV 0.023, trailing temperature slope -2.0 C/min)
@@ -115,54 +134,54 @@
   superseded      qwen3-0.6b/l40s/bf16/64/512/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c64_i512_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.105 > 0.03; warmup 65/120 s ended by temperature slope (tok/s CV 0.012, trailing temperature slope +1.3 C/min)
 == M6 MAPE battery (%; bw columns over cells another GPU also measured; la = llm-analysis out of the box, n_la = cells it predicts)
   slice         metric       n      r1      r2      r3    n_bw      bw   r3@bw    n_la      la
-  random-20%    tok_s       39    91.5    29.0     6.6      38    29.1     6.6      39   119.2
-  random-20%    tpot_ms     39    44.0    21.6     8.3      38    30.6     8.3      39    51.0
-  LOGO-a100     tok_s      162    94.2    30.2    10.4     159    11.7    10.4     162   117.6
-  LOGO-a100     tpot_ms    162    48.4    22.9    16.2     159     9.2    16.0     162    50.9
-  LOGO-h200     tok_s      214   128.9    53.6    10.1     210    39.2    10.2     214   152.9
-  LOGO-h200     tpot_ms    214    53.2    30.3    14.5     210    24.8    14.3     214    55.4
-  LOGO-l40s     tok_s      212    45.9    24.8     7.4     203    32.1     7.5     212    60.6
-  LOGO-l40s     tpot_ms    212    32.2    38.8    11.2     203    49.6    11.1     212    35.3
-  LOMO-phi      tok_s       54    66.7    16.1     7.4      54    25.9     7.4      54    48.2
-  LOMO-phi      tpot_ms     54    40.9    17.5    11.9      54    26.4    11.9      54    29.8
-  LOMO-mistral  tok_s       54    46.2    11.7     5.2      54    16.1     5.2      54    71.8
-  LOMO-mistral  tpot_ms     54    35.3    17.3    10.1      54    14.7    10.1      54    43.4
+  random-20%    tok_s       52    86.1    25.5     7.0      51    28.4     7.0      52   108.9
+  random-20%    tpot_ms     52    43.3    20.0     8.8      51    29.9     8.9      52    49.2
+  LOGO-a100     tok_s      185    87.8    26.8     9.2     185    10.7     9.2     185   110.9
+  LOGO-a100     tpot_ms    185    46.9    20.8    14.9     185     8.1    14.9     185    49.9
+  LOGO-h200     tok_s      251   125.4    51.1     9.7     245    37.9     9.7     251   147.2
+  LOGO-h200     tpot_ms    251    53.3    30.2    14.0     245    24.5    13.8     251    55.4
+  LOGO-l40s     tok_s      235    46.8    24.1     7.5     235    31.3     7.5     235    61.1
+  LOGO-l40s     tpot_ms    235    32.8    37.2    11.2     235    47.7    11.2     235    35.6
+  LOMO-phi      tok_s       54    67.1    16.3     7.3      54    26.1     7.3      54    48.5
+  LOMO-phi      tpot_ms     54    41.0    17.7    11.6      54    26.7    11.6      54    30.0
+  LOMO-mistral  tok_s       54    46.3    10.9     5.4      54    16.2     5.4      54    72.0
+  LOMO-mistral  tpot_ms     54    35.2    16.4    10.2      54    14.7    10.2      54    43.3
 == noise floor: daily sentinel qwen3-8b bf16 C16 512/128, CV and max/min spread of output tok/s across days
-  a100: LOGO-a100 rung-3 tok/s MAPE 10.4% vs noise floor n/a (1 sentinel day)
-  h200: LOGO-h200 rung-3 tok/s MAPE 10.1% vs noise floor n/a (1 sentinel day)
-  l40s: LOGO-l40s rung-3 tok/s MAPE 7.4% vs noise floor n/a (1 sentinel day)
-  second measure, median trial CV of output tok/s: 0.1% over 10 cells
+  a100: LOGO-a100 rung-3 tok/s MAPE 9.2% vs noise floor n/a (1 sentinel day)
+  h200: LOGO-h200 rung-3 tok/s MAPE 9.7% vs noise floor n/a (1 sentinel day)
+  l40s: LOGO-l40s rung-3 tok/s MAPE 7.5% vs noise floor n/a (1 sentinel day)
+  second measure, median trial CV of output tok/s: 0.1% over 112 cells
   +2 trials (spread > 5%): cells measured on a sentinel off day {}
-== constants: prior vs fitted on all train cells (n=549)
-  rung 2 mbu_max       prior 0.75     fitted 0.6046 (0.806x prior)
-  rung 2 mfu_eff       prior 0.5      fitted 0.7387 (1.48x prior)
-  rung 3 mbu_max       prior 0.75     fitted 0.7962 (1.06x prior)
-  rung 3 mfu_eff       prior 0.5      fitted 0.6021 (1.2x prior)
+== constants: prior vs fitted on all train cells (n=619)
+  rung 2 mbu_max       prior 0.75     fitted 0.6055 (0.807x prior)
+  rung 2 mfu_eff       prior 0.5      fitted 0.7402 (1.48x prior)
+  rung 3 mbu_max       prior 0.75     fitted 0.7912 (1.05x prior)
+  rung 3 mfu_eff       prior 0.5      fitted 0.6151 (1.23x prior)
   rung 3 b_half        prior 2        fitted 0.001 (0.0005x prior)
-  rung 3 t_overhead_s  prior 2.5e-05  fitted 0.001427 (57.1x prior)
-== M6 VERDICT: LOGO-l40s rung-3 MAPE 7.4% (n=212) -> GO: headline claim stands
+  rung 3 t_overhead_s  prior 2.5e-05  fitted 0.001457 (58.3x prior)
+== M6 VERDICT: LOGO-l40s rung-3 MAPE 7.5% (n=235) -> GO: headline claim stands
 == rung 3 beats rung 1 AND BW-ratio baseline on every slice: YES
    headline slice = LOGO-l40s; thresholds from MILESTONES M6 / kill-pivot table
-== A6 sensitivity: MAPE battery (%), A6 rule (588 cells) | rows the pre-A6 rule also keeps (296 cells; 109 cells with power-capped trials, 292 with a pre-A6 failure)
+== A6 sensitivity: MAPE battery (%), A6 rule (671 cells) | rows the pre-A6 rule also keeps (338 cells; 121 cells with power-capped trials, 335 with a pre-A6 failure)
   slice         metric         n     r1     r2     r3 |      n     r1     r2     r3
-  random-20%    tok_s         39   91.5   29.0    6.6 |     26  114.6   27.0    7.1
-  random-20%    tpot_ms       39   44.0   21.6    8.3 |     26   50.6   22.5    9.3
-  LOGO-a100     tok_s        162   94.2   30.2   10.4 |    162   94.2   41.0   16.0
-  LOGO-a100     tpot_ms      162   48.4   22.9   16.2 |    162   48.4   20.4   18.1
-  LOGO-h200     tok_s        214  128.9   53.6   10.1 |    112  178.4   64.4   14.1
-  LOGO-h200     tpot_ms      214   53.2   30.3   14.5 |    112   58.4   30.6   21.3
-  LOGO-l40s     tok_s        212   45.9   24.8    7.4 |     22   51.0   27.1   13.6
-  LOGO-l40s     tpot_ms      212   32.2   38.8   11.2 |     22   32.0   41.3   16.9
-  LOMO-phi      tok_s         54   66.7   16.1    7.4 |     28   71.7   13.6    4.4
-  LOMO-phi      tpot_ms       54   40.9   17.5   11.9 |     28   43.6   17.8    8.9
-  LOMO-mistral  tok_s         54   46.2   11.7    5.2 |     25   48.6   23.5    5.8
-  LOMO-mistral  tpot_ms       54   35.3   17.3   10.1 |     25   37.7   34.4   11.4
-  A6 rule:     M6 VERDICT: LOGO-l40s rung-3 MAPE 7.4% (n=212) -> GO: headline claim stands
+  random-20%    tok_s         52   86.1   25.5    7.0 |     29  110.5   27.0    6.9
+  random-20%    tpot_ms       52   43.3   20.0    8.8 |     29   49.7   22.2    8.9
+  LOGO-a100     tok_s        185   87.8   26.8    9.2 |    185   87.8   40.1   15.4
+  LOGO-a100     tpot_ms      185   46.9   20.8   14.9 |    185   46.9   20.6   16.8
+  LOGO-h200     tok_s        251  125.4   51.1    9.7 |    128  170.1   63.5   13.3
+  LOGO-h200     tpot_ms      251   53.3   30.2   14.0 |    128   57.8   30.7   20.0
+  LOGO-l40s     tok_s        235   46.8   24.1    7.5 |     25   51.4   25.6   13.1
+  LOGO-l40s     tpot_ms      235   32.8   37.2   11.2 |     25   32.3   38.2   15.9
+  LOMO-phi      tok_s         54   67.1   16.3    7.3 |     29   70.6   13.8    4.4
+  LOMO-phi      tpot_ms       54   41.0   17.7   11.6 |     29   43.0   17.3    8.9
+  LOMO-mistral  tok_s         54   46.3   10.9    5.4 |     25   48.6   21.7    5.4
+  LOMO-mistral  tpot_ms       54   35.2   16.4   10.2 |     25   37.7   31.6   11.4
+  A6 rule:     M6 VERDICT: LOGO-l40s rung-3 MAPE 7.5% (n=235) -> GO: headline claim stands
   A6 rule:     rung 3 beats rung 1 AND BW-ratio baseline on every slice: YES
-  pre-A6 rule: M6 VERDICT: LOGO-l40s rung-3 MAPE 13.6% (n=22) -> GO: headline claim stands
-  pre-A6 rule: rung 3 beats rung 1 AND BW-ratio baseline on every slice: NO | fails: LOMO-mistral
-== warmup sensitivity: cells with converged warmup (511 of 588)
-  converged only: M6 VERDICT: LOGO-l40s rung-3 MAPE 8.0% (n=173) -> GO: headline claim stands
+  pre-A6 rule: M6 VERDICT: LOGO-l40s rung-3 MAPE 13.1% (n=25) -> GO: headline claim stands
+  pre-A6 rule: rung 3 beats rung 1 AND BW-ratio baseline on every slice: YES
+== warmup sensitivity: cells with converged warmup (591 of 671)
+  converged only: M6 VERDICT: LOGO-l40s rung-3 MAPE 8.0% (n=195) -> GO: headline claim stands
   converged only: rung 3 beats rung 1 AND BW-ratio baseline on every slice: YES
 == Tier-D confirmation (RTX A6000, rung 3 with constants frozen after M6): no data/tier_d/predictions.csv: nothing frozen yet
 == best GPU per model (batch profile, best over C at S_in=512 S_out=128)
@@ -197,19 +216,20 @@
   qwen3-8b     fp8  tok_per_usd  winner=h200
   qwen3-8b     fp8  tok_per_j    winner=h200
 == RQ2 L40S tok/$ crossover (R > 1.5 = robust win across +-20% prices)
-  mistral-7b bf16 512/128  R(C) C1:0.86 C2:0.80 C4:0.81 C8:0.84 C16:0.82 C32:0.84 C64:0.87
-  phi-3.5-mini bf16 512/128  R(C) C1:1.07 C2:1.02 C4:1.00 C8:1.02 C16:1.03 C32:1.04 C64:1.05
+  mistral-7b bf16 512/128  R(C) C1:0.85 C2:0.80 C4:0.81 C8:0.84 C16:0.83 C32:0.84 C64:0.87
+  phi-3.5-mini bf16 512/128  R(C) C1:1.09 C2:1.03 C4:1.02 C8:1.02 C16:1.04 C32:1.05 C64:1.05
   qwen3-0.6b bf16 128/128  R(C) C8:1.77 C16:1.74 C24:1.63 C32:1.65 C48:1.58 C64:1.57
-  qwen3-0.6b bf16 512/128  R(C) C1:1.61 C2:1.77 C4:1.75 C8:1.69 C16:1.57 C24:1.41 C32:1.47 C48:1.34 C64:1.30
+  qwen3-0.6b bf16 512/128  R(C) C1:1.60 C2:1.77 C4:1.75 C8:1.69 C16:1.57 C24:1.41 C32:1.47 C48:1.34 C64:1.30
   qwen3-1.7b bf16 128/128  R(C) C8:1.20 C16:1.22 C24:1.21 C32:1.25 C48:1.25 C64:1.29
   qwen3-1.7b bf16 512/128  R(C) C1:1.25 C2:1.19 C4:1.18 C8:1.16 C16:1.15 C24:1.15 C32:1.11 C48:1.10 C64:1.07
-  qwen3-14b bf16 512/128  R(C) C1:0.78 C2:0.73 C4:0.76 C8:0.77 C16:0.78 C32:0.79 C64:0.84
+  qwen3-14b bf16 512/128  R(C) C1:0.78 C2:0.73 C4:0.76 C8:0.77 C16:0.78 C32:0.79 C64:0.83
   qwen3-14b fp8 128/128  R(C) C8:0.82 C16:0.82 C24:1.00 C32:0.96 C48:0.85 C64:0.85
   qwen3-14b fp8 512/128  R(C) C1:0.80 C2:0.80 C4:0.82 C8:0.83 C16:0.83 C24:0.96 C32:0.93 C48:0.87 C64:0.84
-  qwen3-4b bf16 128/128  R(C) C8:0.98 C16:0.99 C24:0.97 C32:1.08
-  qwen3-4b bf16 512/128  R(C) C1:1.07 C2:1.02 C4:1.04 C8:0.99 C16:0.98 C24:1.10 C32:0.95 C64:0.91
+  qwen3-4b bf16 128/128  R(C) C8:0.98 C16:0.99 C24:0.97 C32:0.96 C48:0.94 C64:0.95
+  qwen3-4b bf16 512/128  R(C) C1:1.07 C2:1.02 C4:1.04 C8:0.99 C16:0.98 C24:0.96 C32:0.95 C48:0.90 C64:0.91
   qwen3-8b bf16 512/128  R(C) C1:0.84 C2:0.80 C4:0.80 C8:0.83 C16:0.82 C32:0.83 C64:0.86
-  qwen3-8b fp8 512/128  R(C) C1:0.91 C2:0.88 C4:0.89 C8:0.90 C16:0.89 C32:0.96 C64:0.88
+  qwen3-8b fp8 128/128  R(C) C8:0.89 C16:0.90 C24:1.08 C32:1.04 C48:0.96
+  qwen3-8b fp8 512/128  R(C) C1:0.91 C2:0.88 C4:0.89 C8:0.90 C16:0.89 C24:1.01 C32:0.96 C64:0.88
   crossover: largest model with a robust L40S tok/$ win = qwen3-0.6b (C in [1, 2, 3, 4, 5, 6, 8, 11, 16, 17, 24, 30, 32, 48, 64]); robust wins per model: qwen3-0.6b@C[1, 2, 3, 4, 5, 6, 8, 11, 16, 17, 24, 30, 32, 48, 64]
 == RQ4 energy winner vs cost winner
   enforced power limits (from .env.md): a100 500 W (datasheet 400 W), h200 700 W (datasheet 700 W), l40s 350 W (datasheet 350 W)
@@ -226,5 +246,5 @@
 == FP8 vs BF16 decomposition (rung-3 constants: fitted all-train)
   qwen3-14b h200: median speedup 1.47x vs bytes bound 1.94x, compute ratio 2.0x (n=18) -> memory win (51% of the bytes bound)
   qwen3-14b l40s: median speedup 1.56x vs bytes bound 1.94x, compute ratio 1.0x (n=18) -> memory win (63% of the bytes bound)
-  qwen3-8b h200: median speedup 1.36x vs bytes bound 1.88x, compute ratio 2.0x (n=12) -> memory win (41% of the bytes bound)
-  qwen3-8b l40s: median speedup 1.48x vs bytes bound 1.85x, compute ratio 1.0x (n=15) -> memory win (57% of the bytes bound)
+  qwen3-8b h200: median speedup 1.38x vs bytes bound 1.90x, compute ratio 2.0x (n=26) -> memory win (41% of the bytes bound)
+  qwen3-8b l40s: median speedup 1.50x vs bytes bound 1.90x, compute ratio 1.0x (n=26) -> memory win (57% of the bytes bound)

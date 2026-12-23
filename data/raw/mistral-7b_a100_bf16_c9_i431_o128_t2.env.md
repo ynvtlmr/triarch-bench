@@ -1,0 +1,21 @@
+# ENV fingerprint (generated — do not edit)
+
+- **timestamp_utc**: 2026-12-23T20:24:36.254195+00:00
+- **node**: d1029
+- **host_cpu**: AMD EPYC 7543 32-Core Processor
+- **kernel**: 5.14.0-362.13.1.el9_3.x86_64
+- **slurm_job_id**: 12853945
+- **slurm_cpus_per_task**: 8
+- **slurm_mem**: 65536
+- **image_digest**: sha256:3de11aaf1d2aa1c6245a93e9279cc10af6d0b9f5eb3b34704fbd099a8ac42c7d
+- **apptainer_version**: apptainer version 1.2.5-1.el9
+- **loadavg**: 6.29 6.28 6.73 5/1373 1019226
+- **gpu_name**: NVIDIA A100-SXM4-80GB
+- **driver_version**: 570.86.15
+- **gpu_mem_mib**: 81920 MiB
+- **power_limit_w**: 500.00 W
+- **sm_clock_max_mhz**: 1410 MHz
+- **engine_flags**: `{"bench": ["--backend", "vllm", "--endpoint", "/v1/completions", "--dataset-name", "random", "--random-range-ratio", "0", "--request-rate", "inf", "--ignore-eos", "--temperature", "0", "--percentile-metrics", "ttft,tpot,itl", "--metric-percentiles", "50,90,99", "--disable-tqdm", "--save-result"], "serve": ["--host", "127.0.0.1", "--dtype", "bfloat16", "--kv-cache-dtype", "auto", "--gpu-memory-utilization", "0.90", "--max-model-len", "4096", "--max-num-seqs", "256", "--max-num-batched-tokens", "8192", "--enable-chunked-prefill", "--no-enable-prefix-caching", "--disable-uvicorn-access-log"]}`
+- **engine_flags_hash**: e8112862ac6df096
+- **vllm_version**: 0.24.0+cu129
+- **bench_argv**: vllm bench serve --port 33945 --model /scratch/y.talmor/hf/hub/models--mistralai--Mistral-7B-v0.3/snapshots/caa1feb0e54d415e2df31207e5f4e273e33509b1 --served-model-name mistralai/Mistral-7B-v0.3 --max-concurrency 9 --num-prompts 252 --seed 2563017118 --random-input-len 431 --random-output-len 128 --result-dir /scratch/y.talmor/triarch/raw --result-filename mistral-7b_a100_bf16_c9_i431_o128_t2.bench.json --backend vllm --endpoint /v1/completions --dataset-name random --random-range-ratio 0 --request-rate inf --ignore-eos --temperature 0 --percentile-metrics ttft,tpot,itl --metric-percentiles 50,90,99 --disable-tqdm --save-result
