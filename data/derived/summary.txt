@@ -1,4 +1,4 @@
-== data: 306 cells with >= 1 ok trial | issues {'annotated': 37, 'discarded': 16, 'missing': 677, 'superseded': 18}
+== data: 344 cells with >= 1 ok trial | issues {'annotated': 37, 'discarded': 16, 'missing': 677, 'superseded': 18}
   annotated       mistral-7b/a100/bf16/16/2048/128 t1 [mistral-7b_a100_bf16_c16_i2048_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0175; warmup 120/120 s ended by the cap (tok/s CV 0.200, trailing temperature slope +1.9 C/min)
   annotated       mistral-7b/a100/bf16/52/1918/512 t1 [mistral-7b_a100_bf16_c52_i1918_o512_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0196; warmup 120/120 s ended by the cap (tok/s CV 0.506, trailing temperature slope -5.4 C/min)
   annotated       mistral-7b/a100/bf16/64/512/128 t1 [mistral-7b_a100_bf16_c64_i512_o128_t1.csv:2] warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0171; warmup 120/120 s ended by the cap (tok/s CV 0.127, trailing temperature slope +1.1 C/min)
@@ -72,52 +72,55 @@
   superseded      qwen3-0.6b/l40s/bf16/64/512/128 t1 [discarded/pre-A6/qwen3-0.6b_l40s_bf16_c64_i512_o128_t1.try1.csv:2] pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.105 > 0.03; warmup 65/120 s ended by temperature slope (tok/s CV 0.012, trailing temperature slope +1.3 C/min)
 == M6 MAPE battery (%; bw columns over cells another GPU also measured)
   slice         metric       n      r1      r2      r3    n_bw      bw   r3@bw
-  random-20%    tok_s       23    96.4    32.2     6.6      23    34.2     6.6
-  random-20%    tpot_ms     23    43.7    23.2     8.9      23    35.5     8.9
-  LOGO-a100     tok_s      111   111.0    39.9    13.0     103    20.3    13.3
-  LOGO-a100     tpot_ms    111    50.4    27.0    17.7     103    15.2    17.7
-  LOGO-h200     tok_s       82   187.4    87.9    12.8      79    53.9    13.1
-  LOGO-h200     tpot_ms     82    58.5    37.4    18.5      79    30.9    18.7
-  LOGO-l40s     tok_s      113    48.0    29.8     8.3      99    37.2     8.6
-  LOGO-l40s     tpot_ms    113    31.6    49.2    10.7      99    65.1    10.7
-  LOMO-phi      tok_s       49    68.3    16.1     7.7      48    27.2     7.8
-  LOMO-phi      tpot_ms     49    40.8    17.5    11.7      48    28.0    11.7
-  LOMO-mistral  tok_s       43    46.5    19.9     4.9      42    13.2     4.8
-  LOMO-mistral  tpot_ms     43    33.5    22.6     6.8      42    13.3     6.2
+  random-20%    tok_s       23    96.4    33.9     6.8      23    34.2     6.8
+  random-20%    tpot_ms     23    43.7    23.0     8.9      23    35.5     8.9
+  LOGO-a100     tok_s      125   103.1    37.9    12.4     113    20.1    13.1
+  LOGO-a100     tpot_ms    125    49.3    25.7    17.8     113    14.6    18.2
+  LOGO-h200     tok_s       86   181.4    87.2    12.3      86    51.1    12.3
+  LOGO-h200     tpot_ms     86    58.2    37.0    18.2      86    29.4    18.2
+  LOGO-l40s     tok_s      133    47.0    27.7     8.1     113    35.6     8.4
+  LOGO-l40s     tpot_ms    133    31.8    45.1    11.3     113    60.1    11.0
+  LOMO-phi      tok_s       54    66.7    16.4     7.6      54    25.9     7.6
+  LOMO-phi      tpot_ms     54    40.9    17.7    12.4      54    26.4    12.4
+  LOMO-mistral  tok_s       54    46.2    14.6     4.7      54    16.1     4.7
+  LOMO-mistral  tpot_ms     54    35.3    21.0    10.2      54    14.7    10.2
 == noise floor: daily sentinel qwen3-8b bf16 C16 512/128, CV and max/min spread of output tok/s across days
-  a100: LOGO-a100 rung-3 tok/s MAPE 13.0% vs noise floor n/a (1 sentinel day)
-  h200: LOGO-h200 rung-3 tok/s MAPE 12.8% vs noise floor n/a (1 sentinel day)
-  l40s: LOGO-l40s rung-3 tok/s MAPE 8.3% vs noise floor n/a (1 sentinel day)
+  a100: LOGO-a100 rung-3 tok/s MAPE 12.4% vs noise floor n/a (1 sentinel day)
+  h200: LOGO-h200 rung-3 tok/s MAPE 12.3% vs noise floor n/a (1 sentinel day)
+  l40s: LOGO-l40s rung-3 tok/s MAPE 8.1% vs noise floor n/a (1 sentinel day)
   second measure, median trial CV of output tok/s: n/a
   +2 trials (spread > 5%): cells measured on a sentinel off day {}
-== constants: prior vs fitted on all train cells (n=283)
-  rung 2 mbu_max       prior 0.75     fitted 0.6015 (0.802x prior)
-  rung 2 mfu_eff       prior 0.5      fitted 0.6125 (1.23x prior)
-  rung 3 mbu_max       prior 0.75     fitted 0.8313 (1.11x prior)
-  rung 3 mfu_eff       prior 0.5      fitted 0.5439 (1.09x prior)
+== constants: prior vs fitted on all train cells (n=321)
+  rung 2 mbu_max       prior 0.75     fitted 0.611 (0.815x prior)
+  rung 2 mfu_eff       prior 0.5      fitted 0.7394 (1.48x prior)
+  rung 3 mbu_max       prior 0.75     fitted 0.8174 (1.09x prior)
+  rung 3 mfu_eff       prior 0.5      fitted 0.5887 (1.18x prior)
   rung 3 b_half        prior 2        fitted 0.001 (0.0005x prior)
-  rung 3 t_overhead_s  prior 2.5e-05  fitted 0.001447 (57.9x prior)
-== M6 VERDICT: LOGO-l40s rung-3 MAPE 8.3% (n=113) -> GO: headline claim stands
+  rung 3 t_overhead_s  prior 2.5e-05  fitted 0.001438 (57.5x prior)
+== M6 VERDICT: LOGO-l40s rung-3 MAPE 8.1% (n=133) -> GO: headline claim stands
 == rung 3 beats rung 1 AND BW-ratio baseline on every slice: YES
    headline slice = LOGO-l40s; thresholds from MILESTONES M6 / kill-pivot table
-== A6 sensitivity: MAPE battery (%), A6 rule (306 cells) | rows the pre-A6 rule also keeps (183 cells; 19 cells with power-capped trials, 123 with a pre-A6 failure)
+== A6 sensitivity: MAPE battery (%), A6 rule (344 cells) | rows the pre-A6 rule also keeps (197 cells; 42 cells with power-capped trials, 147 with a pre-A6 failure)
   slice         metric         n     r1     r2     r3 |      n     r1     r2     r3
-  random-20%    tok_s         23   96.4   32.2    6.6 |     16  118.1   32.3    7.5
-  random-20%    tpot_ms       23   43.7   23.2    8.9 |     16   49.1   30.7   10.5
-  LOGO-a100     tok_s        111  111.0   39.9   13.0 |    111  111.0   47.7   15.1
-  LOGO-a100     tpot_ms      111   50.4   27.0   17.7 |    111   50.4   26.2   20.2
-  LOGO-h200     tok_s         82  187.4   87.9   12.8 |     55  243.4   93.6   17.3
-  LOGO-h200     tpot_ms       82   58.5   37.4   18.5 |     55   64.8   39.4   28.1
-  LOGO-l40s     tok_s        113   48.0   29.8    8.3 |     17   55.6   30.2   14.2
-  LOGO-l40s     tpot_ms      113   31.6   49.2   10.7 |     17   33.9   47.9   18.0
-  LOMO-phi      tok_s         49   68.3   16.1    7.7 |     26   73.7   19.4    5.3
-  LOMO-phi      tpot_ms       49   40.8   17.5   11.7 |     26   43.4   28.4    8.7
-  LOMO-mistral  tok_s         43   46.5   19.9    4.9 |     22   49.3   35.3    6.4
-  LOMO-mistral  tpot_ms       43   33.5   22.6    6.8 |     22   35.3   60.2    7.0
-  A6 rule:     M6 VERDICT: LOGO-l40s rung-3 MAPE 8.3% (n=113) -> GO: headline claim stands
+  random-20%    tok_s         23   96.4   33.9    6.8 |     16  118.1   32.6    7.7
+  random-20%    tpot_ms       23   43.7   23.0    8.9 |     16   49.1   29.4   10.6
+  LOGO-a100     tok_s        125  103.1   37.9   12.4 |    125  103.1   51.0   16.5
+  LOGO-a100     tpot_ms      125   49.3   25.7   17.8 |    125   49.3   28.8   21.0
+  LOGO-h200     tok_s         86  181.4   87.2   12.3 |     55  243.4   97.4   17.2
+  LOGO-h200     tpot_ms       86   58.2   37.0   18.2 |     55   64.8   39.9   27.9
+  LOGO-l40s     tok_s        133   47.0   27.7    8.1 |     17   55.6   28.3   14.6
+  LOGO-l40s     tpot_ms      133   31.8   45.1   11.3 |     17   33.9   44.0   18.6
+  LOMO-phi      tok_s         54   66.7   16.4    7.6 |     28   71.7   17.7    4.6
+  LOMO-phi      tpot_ms       54   40.9   17.7   12.4 |     28   43.6   24.8    9.5
+  LOMO-mistral  tok_s         54   46.2   14.6    4.7 |     25   48.6   29.8    5.6
+  LOMO-mistral  tpot_ms       54   35.3   21.0   10.2 |     25   37.8   47.0   11.0
+  A6 rule:     M6 VERDICT: LOGO-l40s rung-3 MAPE 8.1% (n=133) -> GO: headline claim stands
   A6 rule:     rung 3 beats rung 1 AND BW-ratio baseline on every slice: YES
-  pre-A6 rule: M6 VERDICT: LOGO-l40s rung-3 MAPE 14.2% (n=17) -> GO: headline claim stands
+  pre-A6 rule: M6 VERDICT: LOGO-l40s rung-3 MAPE 14.6% (n=17) -> GO: headline claim stands
   pre-A6 rule: rung 3 beats rung 1 AND BW-ratio baseline on every slice: YES
+== warmup sensitivity: cells with converged warmup (307 of 344)
+  converged only: M6 VERDICT: LOGO-l40s rung-3 MAPE 8.4% (n=113) -> GO: headline claim stands
+  converged only: rung 3 beats rung 1 AND BW-ratio baseline on every slice: YES
 == best GPU per model (batch profile, best over C at S_in=512 S_out=128)
   mistral-7b   bf16 tok_s        winner=h200
   mistral-7b   bf16 tok_per_usd  winner=h200
@@ -132,7 +135,7 @@
   qwen3-1.7b   bf16 tok_per_usd  winner=l40s
   qwen3-1.7b   bf16 tok_per_j    winner=h200
   qwen3-14b    bf16 tok_s        winner=h200
-  qwen3-14b    bf16 tok_per_usd  winner=h200
+  qwen3-14b    bf16 tok_per_usd  winner=l40s
   qwen3-14b    bf16 tok_per_j    winner=h200
   qwen3-14b    fp8  tok_s        winner=insufficient data
   qwen3-14b    fp8  tok_per_usd  winner=insufficient data
@@ -144,13 +147,13 @@
   qwen3-4b     bf16 tok_per_usd  winner=insufficient data
   qwen3-4b     bf16 tok_per_j    winner=insufficient data
 == RQ2 L40S tok/$ crossover (R > 1.5 = robust win across +-20% prices)
-  mistral-7b bf16 512/128  R(C) C1:0.86 C2:0.80 C4:0.81 C8:0.84 C32:0.84
-  phi-3.5-mini bf16 512/128  R(C) C1:1.07 C2:1.02 C4:1.00 C8:1.02 C16:1.03 C64:1.09
+  mistral-7b bf16 512/128  R(C) C1:0.86 C2:0.80 C4:0.81 C8:0.84 C16:0.82 C32:0.84 C64:0.87
+  phi-3.5-mini bf16 512/128  R(C) C1:1.07 C2:1.02 C4:1.00 C8:1.02 C16:1.03 C32:1.04 C64:1.05
   qwen3-0.6b bf16 128/128  R(C) C8:1.77 C16:1.74 C24:1.63 C32:1.65 C48:1.58 C64:1.57
   qwen3-0.6b bf16 512/128  R(C) C1:1.61 C2:1.77 C4:1.75 C8:1.69 C16:1.57 C24:1.41 C32:1.47 C48:1.34 C64:1.30
   qwen3-1.7b bf16 128/128  R(C) C8:1.22 C16:1.22 C24:1.21 C32:1.25 C48:1.25
   qwen3-1.7b bf16 512/128  R(C) C1:1.25 C2:1.19 C4:1.18 C8:1.16 C16:1.15 C24:1.18 C32:1.11 C64:1.19
-  qwen3-14b bf16 512/128  R(C) C1:0.78 C2:0.73 C4:0.76 C8:0.77
+  qwen3-14b bf16 512/128  R(C) C1:0.78 C2:0.73 C4:0.76 C8:0.77 C16:0.78
   crossover: largest model with a robust L40S tok/$ win = qwen3-0.6b (C in [1, 2, 3, 4, 5, 6, 8, 11, 16, 17, 24, 30, 32, 48, 64]); robust wins per model: qwen3-0.6b@C[1, 2, 3, 4, 5, 6, 8, 11, 16, 17, 24, 30, 32, 48, 64]
 == RQ4 energy winner vs cost winner
   enforced power limits (from .env.md): a100 500 W (datasheet 400 W), h200 700 W (datasheet 700 W), l40s 350 W (datasheet 350 W)
@@ -158,6 +161,6 @@
   phi-3.5-mini bf16  cost=l40s  energy=h200  DIFFERENT GPUs
   qwen3-0.6b   bf16  cost=l40s  energy=h200  DIFFERENT GPUs
   qwen3-1.7b   bf16  cost=l40s  energy=h200  DIFFERENT GPUs
-  qwen3-14b    bf16  cost=h200  energy=h200  same GPU
+  qwen3-14b    bf16  cost=l40s  energy=h200  DIFFERENT GPUs
 == FP8 vs BF16 decomposition (rung-3 constants: fitted all-train)
-  qwen3-14b l40s: median speedup 1.60x vs bytes bound 1.97x, compute ratio 1.0x (n=5) -> memory win (62% of the bytes bound)
+  qwen3-14b l40s: median speedup 1.56x vs bytes bound 1.93x, compute ratio 1.0x (n=10) -> memory win (63% of the bytes bound)

@@ -3,4 +3,4 @@ mistral-7b,bf16,h200,h200,True
 phi-3.5-mini,bf16,l40s,h200,False
 qwen3-0.6b,bf16,l40s,h200,False
 qwen3-1.7b,bf16,l40s,h200,False
-qwen3-14b,bf16,h200,h200,True
+qwen3-14b,bf16,l40s,h200,False

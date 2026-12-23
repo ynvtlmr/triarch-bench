@@ -153,6 +153,12 @@ def main(argv: list[str] | None = None) -> int:
         out.append(f"  {t['slice']:<14}{t['metric']:<9}{a6} |{old}")
     out += [f"  A6 rule:     {line}" for line in verdict(results)]
     out += [f"  pre-A6 rule: {line}" for line in verdict(pre)]
+    conv_cells, _ = load(a.raw, a.manifest, converged_only=True)
+    conv = {name: run_slice(name, conv_cells) for name in SLICES}
+    out.append(
+        f"== warmup sensitivity: cells with converged warmup ({len(conv_cells)} of {len(cells)})"
+    )
+    out += [f"  converged only: {line}" for line in verdict(conv)]
 
     # --- cost / energy tables + M7 -------------------------------------------------------------
     prices = tables.load_prices(a.prices)

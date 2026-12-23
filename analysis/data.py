@@ -112,9 +112,15 @@ def _cell_id(key: tuple, trial: int) -> str:
 
 
 def load(
-    raw_dir: Path, manifest_path: Path, trials: int = 3, pre_a6: bool = False
+    raw_dir: Path,
+    manifest_path: Path,
+    trials: int = 3,
+    pre_a6: bool = False,
+    converged_only: bool = False,
 ) -> tuple[list[Cell], list[Issue]]:
-    """pre_a6=True keeps only the ok rows the pre-A6 rule also keeps (A6 sensitivity analysis)."""
+    """pre_a6=True keeps only the ok rows the pre-A6 rule also keeps (A6 sensitivity analysis).
+    converged_only=True also drops warmup-not-converged rows (sensitivity; by default they are
+    fitted, since DESIGN §4 makes them an annotation, not a discard)."""
     manifest = load_manifest(manifest_path)
     issues: list[Issue] = []
     ok: dict[Key, list[tuple[dict, float | None]]] = defaultdict(list)
@@ -157,6 +163,12 @@ def load(
                     caused.add((key, trial))
                     if kind == "discarded":
                         tries[key, trial] += 1
+                    elif (
+                        row["status"] == "warmup-not-converged"
+                        and not converged_only
+                        and (not pre_a6 or pre_a6_rule_pass(row))
+                    ):
+                        ok[key].append((row, limit))
                 elif not pre_a6 or pre_a6_rule_pass(row):
                     ok[key].append((row, limit))
 

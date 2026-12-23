@@ -242,6 +242,11 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
   (`submit_sessions.py --extra-trials`), and those trials enter the median. (4) The watchdog runs the
   submitter every pass, also after trials 1-3 are complete, and counts only trials 1-3 toward the
   expected total.
+- **Analysis note (2026-12-23): `warmup-not-converged` rows are fitted.** DESIGN §4 makes them an
+  annotation, and only `kv-thrash` is excluded from fits (§3). The first M6 code had excluded them; on
+  2026-12-23 they were 37 of about 350 rows, mostly long-sequence cells whose request waves make 5 s
+  throughput buckets swing. Their full measured window is kept. The analysis prints the verdict on
+  converged-only cells beside the main one.
 
 ## Decision index
 

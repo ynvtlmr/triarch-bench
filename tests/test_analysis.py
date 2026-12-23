@@ -236,3 +236,16 @@ def test_sealed_manifest_unchanged_by_predictor_refactor(tmp_path):
     """The prior constants feed the sealed pred_* columns: regenerating must be byte-identical."""
     write_manifest(str(tmp_path / "m.csv"))
     assert (tmp_path / "m.csv").read_bytes() == MANIFEST.read_bytes()
+
+
+def test_warmup_not_converged_rows_are_fitted_unless_converged_only(tmp_path):
+    cell = next(c for c in manifest_cells(MANIFEST) if c["split"] == "train")
+    row = make_row(cell, 1) | {
+        "status": "warmup-not-converged",
+        "anomaly_note": "warmup tok/s CV >= 0.05 at the cap",
+    }
+    write(row, tmp_path)
+    cells, issues = load(tmp_path, MANIFEST)
+    assert [(c.model, c.hw) for c in cells] == [(cell["model"], cell["hw"])]
+    assert [i.kind for i in issues if i.kind != "missing"] == ["annotated"]
+    assert load(tmp_path, MANIFEST, converged_only=True)[0] == []
