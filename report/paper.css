@@ -1,0 +1,64 @@
+/* Print stylesheet for `make paper`: pandoc HTML, printed to PDF by headless Chrome. */
+@page { size: letter; margin: 0.7in 0.7in 0.75in; }
+
+body {
+  font: 9pt/1.3 "Latin Modern Roman", "Liberation Serif", "Times New Roman", serif;
+  color: #111;
+  margin: 0;
+  hyphens: auto;
+  text-align: justify;
+  column-count: 2;
+  column-gap: 0.28in;
+  counter-reset: table figure;
+}
+/* Two columns like a conference paper; `::: wide` and `::: pair` divs span both. */
+header#title-block-header, div.wide, div.pair { column-span: all; }
+div.pair { display: flex; gap: 0.28in; align-items: flex-start; }
+div.pair figure { flex: 1; margin: 0.6em 0; }
+div.pair img { width: 100%; }
+
+header#title-block-header { text-align: center; margin-bottom: 1.2em; }
+h1.title { font-size: 16pt; line-height: 1.25; margin: 0 0 0.5em; }
+p.author, p.date { margin: 0.1em 0; text-align: center; }
+.abstract { margin: 1em 2.5em 0; font-size: 9pt; text-align: justify; }
+.abstract-title { font-weight: bold; text-align: center; margin-bottom: 0.3em; }
+
+h1 { font-size: 11pt; margin: 1.1em 0 0.35em; }
+h2 { font-size: 9.5pt; margin: 0.9em 0 0.3em; }
+h1, h2 { break-after: avoid; text-align: left; }
+.header-section-number { margin-right: 0.5em; }
+p { margin: 0.45em 0; }
+ul, ol { margin: 0.4em 0; padding-left: 1.6em; }
+li { margin: 0.15em 0; }
+
+code { font: 7.5pt "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+td code { white-space: nowrap; }
+pre { font-size: 7pt; background: #f6f6f6; padding: 0.5em 0.8em; white-space: pre-wrap; break-inside: avoid; }
+math[display="block"] { margin: 0.5em 0; }
+
+table {
+  border-collapse: collapse;
+  margin: 0.8em auto;
+  font-size: 8pt;
+  line-height: 1.2;
+  text-align: left;
+  break-inside: avoid;
+}
+th, td { padding: 0.15em 0.5em; vertical-align: top; }
+thead th { border-top: 1.5px solid #000; border-bottom: 1px solid #000; }
+tbody tr:last-child td { border-bottom: 1.5px solid #000; }
+caption { caption-side: top; font-size: 8.5pt; text-align: justify; margin-bottom: 0.4em; }
+caption::before { counter-increment: table; content: "Table " counter(table) ". "; font-weight: bold; }
+
+figure { margin: 1em 0; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figcaption { font-size: 8.5pt; text-align: justify; margin-top: 0.3em; }
+figcaption::before { counter-increment: figure; content: "Figure " counter(figure) ". "; font-weight: bold; }
+
+/* Results slots: unfilled numbers and undecided branches stay visible in drafts. */
+.slot { background: #fff3c4; padding: 0 0.15em; }
+.draft { border-left: 3px solid #e0b000; padding-left: 0.8em; margin: 0.6em 0; color: #333; }
+
+#refs { font-size: 8pt; text-align: left; }
+.csl-entry { margin: 0.2em 0; }
+a { color: inherit; text-decoration: none; }
