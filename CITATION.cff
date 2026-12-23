@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "If you use this software or its data, please cite it as below."
+type: software
+title: "triarch-bench: cross-accelerator LLM inference benchmark and roofline predictor (A100, H200, L40S)"
+version: "v0.3" # the release tag; update for each release
+authors:
+  - family-names: Talmor
+    given-names: Yaniv
+repository-code: "https://github.com/ynvtlmr/triarch-bench"
+url: "https://github.com/ynvtlmr/triarch-bench"
+license: MIT
+abstract: >-
+  Pre-registered measurements of LLM inference throughput, cost and energy for eight
+  open-weight models on NVIDIA A100-80GB, H200 and L40S under one pinned vLLM container and
+  one driver, with a datasheet-only roofline predictor scored by leave-one-GPU-out MAPE. The
+  sweep manifest, held-out split, folds and prior predictions were sealed in release
+  v0.2-seal on 2026-07-07, before the first measurement. The repository holds the raw rows,
+  per-try power and clock traces, environment records, derived tables and the code that
+  regenerates every table and figure. Code is MIT licensed; the paper in report/ is
+  CC BY 4.0.
+keywords:
+  - LLM inference
+  - GPU benchmarking
+  - roofline model
+  - performance prediction
+  - pre-registration
+  - energy efficiency
+  - vLLM
+  - NVIDIA A100
+  - NVIDIA H200
+  - NVIDIA L40S
+preferred-citation:
+  type: article
+  status: preprint # add doi: and url: once Preprints.org posts it
+  title: "Predicting LLM inference throughput on a GPU the model never saw: a pre-registered roofline study on A100, H200 and L40S"
+  authors:
+    - family-names: Talmor
+      given-names: Yaniv
+  year: 2026 # the posting year; change it if the preprint posts in 2027
+  license: CC-BY-4.0
+  repository-code: "https://github.com/ynvtlmr/triarch-bench"

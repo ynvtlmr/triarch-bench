@@ -1,0 +1,34 @@
+{
+  "upload_type": "software",
+  "title": "triarch-bench: cross-accelerator LLM inference benchmark and roofline predictor (A100, H200, L40S)",
+  "version": "v0.3",
+  "creators": [
+    {
+      "name": "Talmor, Yaniv"
+    }
+  ],
+  "description": "Pre-registered measurements of LLM inference throughput, cost and energy for eight open-weight models on NVIDIA A100-80GB, H200 and L40S under one pinned vLLM container and one driver, with a datasheet-only roofline predictor scored by leave-one-GPU-out MAPE. The sweep manifest, held-out split, folds and prior predictions were sealed in GitHub release v0.2-seal on 2026-07-07T21:41:03Z (manifest SHA-256 37b9d8ca537af760ed50de26f5fa9c2bbbb404b64bcfa369b1b7fc4c5a37c356), before the first measurement. The archive holds the raw rows, per-try power and clock traces, environment records, derived tables, figures and the code that regenerates every table and figure with make repro.",
+  "access_right": "open",
+  "license": "MIT",
+  "keywords": [
+    "LLM inference",
+    "GPU benchmarking",
+    "roofline model",
+    "performance prediction",
+    "pre-registration",
+    "energy efficiency",
+    "vLLM",
+    "NVIDIA A100",
+    "NVIDIA H200",
+    "NVIDIA L40S"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/ynvtlmr/triarch-bench",
+      "relation": "isSupplementTo",
+      "resource_type": "software",
+      "scheme": "url"
+    }
+  ],
+  "notes": "Licenses: the code is MIT. The paper in report/ (paper.md and the PDF and Word files built from it) is CC BY 4.0. This work was completed in part using the Explorer Cluster, supported by Northeastern University's Research Computing team. The author designed the study. Claude, an AI model by Anthropic, was used to write and review analysis and benchmark code and to draft text, under the author's direction and review."
+}
