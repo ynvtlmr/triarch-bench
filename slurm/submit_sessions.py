@@ -72,6 +72,9 @@ from bench.sentinel import (  # noqa: E402
 
 TRIALS = (1, 2, 3)
 HW_ORDER = ("l40s", "a100", "h200")  # scarcity order
+# A100 and H200 share the gpu partition's 8 submit slots; without a split, A100 sessions that
+# wait on 2 nodes fill all 8 and starve H200 and the sentinels (seen 2026-12-23)
+HW_SLOT_CAP = {"a100": 4, "h200": 4}
 # MaxSubmitPU (queued + running jobs per user) per partition QOS, from sacctmgr on 2026-12-23
 QOS_SUBMIT_FALLBACK = {"sharing": 4, "gpu": 8}
 SPLIT_FRACTION = 0.85
@@ -391,6 +394,11 @@ def main() -> int:
     used = Counter(part for parts, _, _ in queued for part in parts & GPU_PARTITIONS)
     caps = qos_submit_caps()
     free = {part: cap - used[part] for part, (cap, _) in caps.items()}
+    hw_used = Counter(
+        f[2]
+        for _, name, state in queued
+        if state not in GONE_STATES and len(f := name.split("_")) == 5 and f[0] == "tri"
+    )
     in_scope = sorted({PARTITION[g[1]]["partition"] for g in groups})
     for part in in_scope:
         print(
@@ -466,7 +474,7 @@ def main() -> int:
         if job_name(group, trial) in in_queue:
             print(f"# skip {tag}: already queued or running")
             continue
-        if free[part] <= 0:
+        if free[part] <= 0 or (hw in HW_SLOT_CAP and hw_used[hw] >= HW_SLOT_CAP[hw]):
             deferred[part] += 1
             continue
         est, cap = group_est_s(todo[group, trial]), CAP_S[hw]
@@ -501,6 +509,7 @@ def main() -> int:
             print(f"submitted {tag} -> job {res.stdout.strip()}")
         submitted[part] += 1
         free[part] -= 1
+        hw_used[hw] += 1
 
     verb = "submitted" if args.submit else "would submit"
     n, d = sum(submitted.values()), sum(deferred.values())

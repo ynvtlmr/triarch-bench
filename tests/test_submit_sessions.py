@@ -54,7 +54,9 @@ def test_fills_free_qos_slots_per_partition_in_scarcity_order(tmp_path, monkeypa
     for job in l40s:
         assert "--gres=gpu:l40s:1" in job and "_t1 " in job and "--exclude=d4050 " in job
         assert f"--job-name={queued} " not in job
-    assert all("--gres=gpu:a100:1" in j for j in gpu)  # A100 before H200 on gpu
+    a100 = [j for j in gpu if "--gres=gpu:a100:1" in j]
+    assert (len(a100), len(gpu) - len(a100)) == (4, 3)  # A100 first, capped at 4 of 8
+    assert gpu[:4] == a100
     assert out[-1].startswith("# 9 session(s) would submit;")
 
 
@@ -160,3 +162,11 @@ def test_node_health_excludes_after_two_slowdown_discards_and_logs_why(
     jobs = [line for line in out if line.startswith("sbatch")]
     assert any(f"--job-name={gone} " in j for j in jobs)
     assert all("--exclude=d4053 " in j for j in jobs)
+
+
+def test_a100_cannot_hold_every_gpu_slot(tmp_path, monkeypatch, capsys):
+    queue = [({"gpu"}, f"tri_m{i}_a100_bf16_t1", "PENDING") for i in range(4)]
+    out = _run(monkeypatch, capsys, tmp_path, queue, "--trial", "1")
+    gpu = [line for line in out if line.startswith("sbatch") and " -p gpu " in line]
+    assert gpu and all("--gres=gpu:h200:1" in j for j in gpu)
+    assert len(gpu) == 4
