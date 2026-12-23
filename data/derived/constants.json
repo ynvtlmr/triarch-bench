@@ -1,81 +1,81 @@
 {
   "fits": {
     "LOGO-a100": {
-      "n_train_cells": 112,
+      "n_train_cells": 181,
       "rung2": {
-        "mbu_max": 0.6176,
-        "mfu_eff": 0.6506
+        "mbu_max": 0.6507,
+        "mfu_eff": 0.5078
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.8646,
-        "mfu_eff": 0.4601,
-        "t_overhead_s": 0.001296
+        "mbu_max": 0.8489,
+        "mfu_eff": 0.4686,
+        "t_overhead_s": 0.001282
       }
     },
     "LOGO-h200": {
-      "n_train_cells": 149,
+      "n_train_cells": 206,
       "rung2": {
-        "mbu_max": 0.6029,
-        "mfu_eff": 0.7225
+        "mbu_max": 0.6561,
+        "mfu_eff": 0.5966
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.8713,
-        "mfu_eff": 0.5598,
-        "t_overhead_s": 0.001833
+        "mbu_max": 0.8568,
+        "mfu_eff": 0.568,
+        "t_overhead_s": 0.001783
       }
     },
     "LOGO-l40s": {
-      "n_train_cells": 121,
+      "n_train_cells": 179,
       "rung2": {
-        "mbu_max": 0.4378,
+        "mbu_max": 0.4586,
         "mfu_eff": 1.0
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7746,
-        "mfu_eff": 0.66,
-        "t_overhead_s": 0.001533
+        "mbu_max": 0.7748,
+        "mfu_eff": 0.6533,
+        "t_overhead_s": 0.001491
       }
     },
     "LOMO-mistral": {
-      "n_train_cells": 131,
+      "n_train_cells": 197,
       "rung2": {
-        "mbu_max": 0.4863,
-        "mfu_eff": 0.5669
+        "mbu_max": 0.5503,
+        "mfu_eff": 0.5196
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.8733,
-        "mfu_eff": 0.4336,
-        "t_overhead_s": 0.001488
+        "mbu_max": 0.8362,
+        "mfu_eff": 0.5148,
+        "t_overhead_s": 0.001438
       }
     },
     "LOMO-phi": {
-      "n_train_cells": 167,
+      "n_train_cells": 237,
       "rung2": {
-        "mbu_max": 0.5444,
-        "mfu_eff": 0.6962
+        "mbu_max": 0.6014,
+        "mfu_eff": 0.5961
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.8492,
-        "mfu_eff": 0.5348,
-        "t_overhead_s": 0.001486
+        "mbu_max": 0.8313,
+        "mfu_eff": 0.5663,
+        "t_overhead_s": 0.001432
       }
     },
     "random-20%": {
-      "n_train_cells": 191,
+      "n_train_cells": 283,
       "rung2": {
-        "mbu_max": 0.5706,
-        "mfu_eff": 0.7331
+        "mbu_max": 0.6015,
+        "mfu_eff": 0.6125
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.8432,
-        "mfu_eff": 0.5395,
-        "t_overhead_s": 0.001489
+        "mbu_max": 0.8313,
+        "mfu_eff": 0.5439,
+        "t_overhead_s": 0.001447
       }
     }
   },
