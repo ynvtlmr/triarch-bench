@@ -6,4 +6,4 @@ qwen3-1.7b,bf16,l40s,h200,False
 qwen3-14b,bf16,h200,h200,True
 qwen3-14b,fp8,h200,h200,True
 qwen3-32b,bf16,h200,h200,True
-qwen3-4b,bf16,l40s,a100,False
+qwen3-4b,bf16,l40s,h200,False
