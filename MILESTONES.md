@@ -166,6 +166,16 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
   fallback primary-cs.LG pending dropdown test. License at submission: CC BY 4.0, NOT CC0.
 - 📝 Ops lesson recorded: heavy copies + long work on Explorer go through **sbatch/detached**, never bare ssh/login-node.
 
+## Post-seal amendments (made before any measured row exists)
+
+- **A1 (2026-12-22): A100 venue.** The sealed primary venue (sharing DGX, driver 580.126.20) is unusable: 5 of 6
+  nodes DOWN, and sharing A100 requests now land on PCIe cards with driver 545.23.08 and a 300 W cap. A100 cells
+  move to `gpu` + `--constraint=a100@80g` (d1028/d1029, SXM4-80GB). `drivers.lock` a100 = 570.86.15, so all
+  three GPUs now share one driver. d1029 enforces a 500 W power limit vs the 400 W datasheet TDP: power
+  validation uses the node's enforced limit, and the energy tables report it. The predictor (`specs.py`,
+  400 W) and the sealed manifest are unchanged. Probe data: `docs/RESEARCH.md` §2.
+- **Preprint venue (2026-12-22):** the M8 preprint goes to a venue that needs no endorsement, not arXiv cs.PF.
+
 ## Decision index
 
 All design decisions D1–D18 locked; full rationale in `PREFLIGHT.md` §6 (log) + §11–§16 (specs).

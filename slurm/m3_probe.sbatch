@@ -20,7 +20,7 @@ set -euo pipefail
 GPU="${1:?usage: m3_probe.sbatch <h200|a100|l40s>}"
 case "${GPU}" in
   h200) PART="gpu"; GRES="gpu:h200:1"; WALL="00:15:00" ;;
-  a100) PART="sharing"; GRES="gpu:a100:1"; WALL="00:15:00" ;;
+  a100) PART="gpu"; GRES="gpu:a100:1"; WALL="00:15:00"; CONS="a100@80g" ;;  # amendment A1
   l40s) PART="sharing"; GRES="gpu:l40s:1"; WALL="00:15:00" ;;
   *) echo "unknown GPU '${GPU}' (want h200|a100|l40s)" >&2; exit 2 ;;
 esac
@@ -30,7 +30,7 @@ if [[ -z "${SLURM_JOB_ID:-}" ]]; then
   : "${TRIARCH_IMAGE:?set TRIARCH_IMAGE to the pinned .sif before submitting}"
   OUT="${TRIARCH_SCRATCH:-$PWD}/logs/m3_probe_${GPU}_%j.out"
   mkdir -p "$(dirname "${OUT/\%j/x}")" 2>/dev/null || true
-  exec sbatch -p "${PART}" --gres="${GRES}" -t "${WALL}" \
+  exec sbatch -p "${PART}" --gres="${GRES}" -t "${WALL}" ${CONS:+--constraint="${CONS}"} \
     --job-name="m3_probe_${GPU}" --output="${OUT}" \
     --export=ALL,TRIARCH_IMAGE="${TRIARCH_IMAGE}",TRIARCH_IMAGE_DIGEST="${TRIARCH_IMAGE_DIGEST:-}" \
     "$0" "${GPU}"

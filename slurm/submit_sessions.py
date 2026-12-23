@@ -4,7 +4,9 @@
 DESIGN.md §6/§7. Reads the sealed data/manifest.csv, drops pruned-vram and tier-d cells
 (matching slurm/run_session.sh and predictor.manifest.session_plan), groups the survivors by
 (model, hw, dtype) and emits an sbatch command per group per trial (3 trials). Each job runs
-slurm/run_session.sh, which iterates every cell in the group with done-marker idempotency.
+slurm/run_session.sh, which iterates every cell in the group with done-marker idempotency and
+runs the vLLM server and bench/run_cell.py inside $TRIARCH_IMAGE (apptainer exec --nv). The job
+inherits the submitting shell's env (--export=ALL), so HF_HOME must point at the staged cache.
 
 Session-splitting is NOT done here. A group whose total estimated duration exceeds the
 partition cap * 0.85 (SPLIT_FRACTION) is still submitted as a single job; run_session.sh
@@ -37,10 +39,16 @@ SPLIT_FRACTION = 0.85
 # partition / gres / walltime per GPU venue (task spec; drivers.lock + RESEARCH.md §2).
 PARTITION = {
     "h200": {"partition": "gpu", "gres": "gpu:h200:1", "time": "08:00:00"},
-    "a100": {"partition": "sharing", "gres": "gpu:a100:1", "time": "01:00:00"},
+    # amendment A1 (2026-12-22): sharing DGX A100s down or off-lock; pin 570.86.15 SXM4 nodes
+    "a100": {
+        "partition": "gpu",
+        "gres": "gpu:a100:1",
+        "time": "08:00:00",
+        "constraint": "a100@80g",
+    },
     "l40s": {"partition": "sharing", "gres": "gpu:l40s:1", "time": "01:00:00"},
 }
-CAP_S = {"h200": 8 * 3600, "a100": 3600, "l40s": 3600}
+CAP_S = {"h200": 8 * 3600, "a100": 8 * 3600, "l40s": 3600}
 ENV_VARS = ("TRIARCH_ROOT", "TRIARCH_SCRATCH", "TRIARCH_IMAGE", "TRIARCH_IMAGE_DIGEST")
 
 
@@ -136,11 +144,17 @@ def resolve_env(strict: bool) -> dict[str, str]:
 
 
 def build_sbatch(
-    group: tuple[str, str, str], trial: int, env: dict[str, str], exclude_node: str | None
+    group: tuple[str, str, str],
+    trial: int,
+    env: dict[str, str],
+    exclude_node: str | None,
+    manifest: Path,
 ) -> list[str]:
     model, hw, dtype = group
     spec = PARTITION[hw]
+    # the job reads the same manifest this submitter grouped (e.g. a one-cell subset for M3)
     export = "ALL," + ",".join(f"{k}={env[k]}" for k in ENV_VARS)
+    export += f",TRIARCH_MANIFEST={manifest.resolve()}"
     argv = [
         "sbatch",
         "--parsable",
@@ -156,6 +170,8 @@ def build_sbatch(
         f"--output={env['TRIARCH_SCRATCH']}/logs/%x-%j.out",
         f"--export={export}",
     ]
+    if "constraint" in spec:
+        argv.append(f"--constraint={spec['constraint']}")
     if exclude_node:
         argv.append(f"--exclude={exclude_node}")
     argv += [f"{env['TRIARCH_ROOT']}/slurm/run_session.sh", model, hw, dtype, str(trial)]
@@ -190,6 +206,13 @@ def main() -> int:
         choices=sorted(PARTITION),
         help="restrict to one or more GPU venues (repeatable)",
     )
+    ap.add_argument(
+        "--trial",
+        type=int,
+        action="append",
+        choices=TRIALS,
+        help="restrict to one or more trials (repeatable; default all three)",
+    )
     args = ap.parse_args()
 
     if not args.manifest.is_file():
@@ -217,12 +240,12 @@ def main() -> int:
                 f"resubmits via --only-missing ({len(cells)} cells)"
             )
         node1 = trial1_node(scratch, group, cells) if args.exclude_nodes else None
-        for trial in TRIALS:
+        for trial in args.trial or TRIALS:
             if args.only_missing and trial_complete(scratch, group, cells, trial, row_hash):
                 print(f"# skip {model}/{hw}/{dtype} t{trial}: all {len(cells)} cells valid")
                 continue
             exclude = node1 if (args.exclude_nodes and trial != 1) else None
-            argv = build_sbatch(group, trial, env, exclude)
+            argv = build_sbatch(group, trial, env, exclude, args.manifest)
             if args.submit:
                 res = subprocess.run(argv, check=False, capture_output=True, text=True)
                 jid = res.stdout.strip()

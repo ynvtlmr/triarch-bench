@@ -1,40 +1,472 @@
-"""Single-cell bench driver — M3 implements this. M2 ships the interface + hard stub.
+"""Single-cell bench driver (M3). Runs INSIDE the pinned vLLM image; see slurm/run_session.sh.
 
-Contract (DESIGN.md §1–§5, §7):
-  1. Ensure the session vLLM server is up (pinned image, flags per DESIGN §2/§3).
-  2. Drive `vllm bench serve` closed-loop for this cell; scrape /metrics telemetry.
-  3. Read NVML energy counter at window boundaries; 100 ms power/clock trace.
-  4. Build the 43-column row (bench.schema.COLUMNS), validate IN-JOB.
-  5. Write row -> <row>.tmp -> atomic rename; write marker LAST containing row_hash(row).
+  python3 -m bench.run_cell serve --model K --dtype D --port P
+      exec `vllm serve` with the pinned engine flags (DESIGN.md §2/§3). One server per session.
 
-The stub exits non-zero unconditionally so a mis-wired session can never fabricate rows.
+  python3 -m bench.run_cell --model K --hw H --dtype D --concurrency C --seq-in I --seq-out O
+                            --trial T --port P --row R --marker M [--pred-tok-s X]
+      measure one cell against that session server (DESIGN.md §1-§5, §7):
+  1. Check the session server on 127.0.0.1:P serves this model; sample idle power.
+  2. Closed-loop warmup at C until output tok/s CV < 5% over the trailing 6x5 s buckets
+     (120 s cap). Warmup traffic keeps the GPU loaded until the bench starts its timed run.
+  3. `vllm bench serve` closed loop (rate inf, max-concurrency C), sized from the warmup rate:
+     C <= 4 -> ~240 s; otherwise >= 100 completions and >= 45 s. /metrics snapshots and the
+     NVML energy counter are read at the window boundaries, with a 100 ms power/clock trace.
+  4. Build the 43-column row (bench.schema.COLUMNS) and validate it in-job.
+  5. Row -> <row>.tmp -> validate -> atomic rename -> marker LAST containing row_hash(row).
+
+Any failure raises: no row, no marker, non-zero exit. The last stderr line is the reason that
+run_session.sh copies into annotations.tsv.
 """
 
+from __future__ import annotations
+
 import argparse
+import csv
+import json
+import math
+import os
+import random
+import statistics
+import subprocess
 import sys
+import threading
+import time
+import urllib.request
+import zlib
+from collections.abc import Callable
+from importlib import metadata
+from pathlib import Path
+
+from bench import env_fingerprint
+from bench.nvml import (
+    THROTTLE_ANOMALY_MASK,
+    PowerStats,
+    PowerTrace,
+    PynvmlBackend,
+    sample_idle_power,
+)
+from bench.schema import COLUMNS, row_hash, validate_csv
+from bench.telemetry import (
+    GENERATION_TOKENS,
+    MetricsDelta,
+    RunningBatchSampler,
+    delta,
+    metric,
+    snapshot,
+    start_sampler,
+)
+from predictor.model import GPU_MEM_UTIL
+from predictor.specs import HARDWARE, MODELS
+
+# DESIGN §2/§3: identical on every GPU; hashed into engine_flags_hash. max-model-len covers the
+# manifest's longest S_in + S_out (2560); KV dtype auto = bf16 for both weight dtypes (§8).
+# TRIARCH_GPU_MEM_UTIL is test-only (desktop GPUs shared with a display); unset on the cluster.
+_MEM_UTIL = os.environ.get("TRIARCH_GPU_MEM_UTIL", f"{GPU_MEM_UTIL:.2f}")
+SERVE_FLAGS = (
+    "--host 127.0.0.1 --dtype bfloat16 --kv-cache-dtype auto "
+    f"--gpu-memory-utilization {_MEM_UTIL} --max-model-len 4096 --max-num-seqs 256 "
+    "--max-num-batched-tokens 8192 --enable-chunked-prefill --no-enable-prefix-caching "
+    "--disable-uvicorn-access-log"
+).split()
+BENCH_FLAGS = [
+    "--backend",
+    "vllm",
+    "--endpoint",
+    "/v1/completions",
+    "--dataset-name",
+    "random",
+    "--random-range-ratio",
+    "0",
+    "--request-rate",
+    "inf",
+    "--ignore-eos",
+    "--temperature",
+    "0",
+    "--percentile-metrics",
+    "ttft,tpot,itl",
+    "--metric-percentiles",
+    "50,90,99",
+    "--disable-tqdm",
+    "--save-result",
+]
+
+# DESIGN §4 window/warmup/clock rules
+BUCKET_S, N_BUCKETS, CV_MAX, WARMUP_CAP_S = 5.0, 6, 0.05, 120.0
+M_MIN, MIN_WINDOW_S, LOW_C_WINDOW_S = 100, 45.0, 240.0
+SM_CLOCK_CV_MAX = 0.03
+
+# Loopback calls must bypass the compute-node HTTP proxy.
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
-def main() -> int:
-    p = argparse.ArgumentParser()
-    for flag in (
-        "--model",
-        "--hw",
-        "--dtype",
-        "--concurrency",
-        "--seq-in",
-        "--seq-out",
-        "--trial",
-        "--row",
-        "--marker",
-    ):
-        p.add_argument(flag, required=True)
-    args = p.parse_args()
-    print(
-        f"run_cell STUB (M3 not implemented): {args.model}/{args.hw}/{args.dtype} "
-        f"C={args.concurrency} {args.seq_in}/{args.seq_out} trial={args.trial}",
-        file=sys.stderr,
+def _get(url: str, timeout: float) -> str | None:
+    try:
+        with _OPENER.open(url, timeout=timeout) as r:
+            return r.read().decode()
+    except OSError:
+        return None
+
+
+def engine_flags(dtype: str) -> dict:
+    serve = SERVE_FLAGS + (["--quantization", "fp8"] if dtype == "fp8" else [])
+    return {"serve": serve, "bench": BENCH_FLAGS}
+
+
+def snapshot_path(repo: str, revision: str) -> Path:
+    """Pinned revision inside the offline HF cache (HF_HUB_OFFLINE=1 in the job)."""
+    hf_home = os.environ.get("HF_HOME", os.path.expanduser("~/.cache/huggingface"))
+    hub = os.environ.get("HF_HUB_CACHE", os.path.join(hf_home, "hub"))
+    path = Path(hub) / f"models--{repo.replace('/', '--')}" / "snapshots" / revision
+    if not (path / "config.json").is_file():
+        raise RuntimeError(f"{repo}@{revision} is not staged in {hub}")
+    return path
+
+
+def warmup(
+    gen_tokens: Callable[[], float],
+    *,
+    now: Callable[[], float],
+    sleep: Callable[[float], None],
+) -> tuple[bool, float, float]:
+    """Wait out the warmup (DESIGN §4). Returns (converged, warmup_s, trailing mean tok/s)."""
+    t0 = t_prev = now()
+    prev, rates = gen_tokens(), []
+    while True:
+        sleep(BUCKET_S)
+        t, cur = now(), gen_tokens()
+        rates.append((cur - prev) / (t - t_prev))
+        prev, t_prev = cur, t
+        tail = rates[-N_BUCKETS:]
+        mean = statistics.fmean(tail)
+        if len(tail) == N_BUCKETS and mean > 0 and statistics.pstdev(tail) / mean < CV_MAX:
+            return True, t - t0, mean
+        if t - t0 >= WARMUP_CAP_S:
+            return False, t - t0, mean
+
+
+def num_prompts(concurrency: int, seq_out: int, tok_s: float) -> int:
+    """Bench size for the DESIGN §4 window, in whole waves of C. C <= 4 follows the manifest's
+    fixed-window rule (predictor.manifest._window_s); every other C uses the M-completions rule."""
+    per_s = tok_s / seq_out
+    target = LOW_C_WINDOW_S * per_s if concurrency <= 4 else max(M_MIN, MIN_WINDOW_S * per_s)
+    return max(1, math.ceil(target / concurrency)) * concurrency
+
+
+def classify(stats: PowerStats, preemptions: float, converged: bool) -> tuple[str, str]:
+    """Row status + note: the first failed invariant names the status, the note lists all."""
+    checks = [
+        ("kv-thrash", preemptions > 0, f"{preemptions:.0f} KV preemptions in window"),
+        (
+            "anomaly-discarded",
+            bool(stats.throttle_flags & THROTTLE_ANOMALY_MASK),
+            f"throttle reasons 0x{stats.throttle_flags:x}",
+        ),
+        (
+            "anomaly-discarded",
+            stats.sm_clock_cv > SM_CLOCK_CV_MAX,
+            f"SM clock CV {stats.sm_clock_cv:.3f} > {SM_CLOCK_CV_MAX}",
+        ),
+        (
+            "warmup-not-converged",
+            not converged,
+            f"warmup CV >= {CV_MAX} at the {WARMUP_CAP_S:.0f} s cap",
+        ),
+    ]
+    failed = [(status, note) for status, bad, note in checks if bad]
+    return (failed[0][0] if failed else "ok"), "; ".join(note for _, note in failed)
+
+
+def build_row(
+    a: argparse.Namespace,
+    fp: dict,
+    res: dict,
+    stats: PowerStats,
+    idle_w: float,
+    converged: bool,
+    warmup_s: float,
+    tel: MetricsDelta,
+    running: float,
+) -> dict:
+    status, note = classify(stats, tel.preemptions, converged)
+    if running < 0.9 * a.concurrency:  # M3 gate: effective decode batch vs C
+        note = "; ".join(filter(None, [note, f"mean running batch {running:.1f} < 0.9*C"]))
+    if fp["slurm_mem"]:
+        mem_gb = int(fp["slurm_mem"]) / 1024
+    else:
+        mem_gb = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
+    return {
+        "model": a.model,
+        "hw": a.hw,
+        "dtype": a.dtype,
+        "kv_dtype": "bf16",
+        "concurrency": a.concurrency,
+        "seq_in": a.seq_in,
+        "seq_out": a.seq_out,
+        "trial": a.trial,
+        "node": fp["node"],
+        "driver_version": fp["driver_version"],
+        "gpu_name": fp["gpu_name"],
+        "host_cpu": fp["host_cpu"],
+        "cpus_per_task": fp["slurm_cpus_per_task"] or len(os.sched_getaffinity(0)),
+        "mem_gb_alloc": round(mem_gb, 1),
+        "vllm_version": fp["vllm_version"],
+        "image_digest": fp["image_digest"],
+        "engine_flags_hash": fp["engine_flags_hash"],
+        "timestamp_utc": fp["timestamp_utc"],
+        "output_tok_s": res["output_throughput"],
+        "total_tok_s": res["total_token_throughput"],
+        "ttft_p50_ms": res["median_ttft_ms"],
+        "ttft_p99_ms": res["p99_ttft_ms"],
+        "itl_p50_ms": res["median_itl_ms"],
+        "itl_p90_ms": res["p90_itl_ms"],
+        "tpot_p50_ms": res["median_tpot_ms"],
+        "completions_measured": res["completed"],
+        "warmup_s": round(warmup_s, 1),
+        "window_s": res["duration"],
+        "warmup_converged": converged,
+        "mean_running_batch": running,
+        # telemetry.py: decode rate ~ sequences decoding concurrently / per-token step time
+        "decode_tok_s_telemetry": running / (res["median_tpot_ms"] / 1000.0),
+        "prefill_tok_frac": tel.prefill_tok_frac,
+        "num_kv_preemptions": tel.preemptions,
+        "energy_j": stats.energy_j,
+        "mean_power_w": stats.mean_power_w,
+        "power_p99_w": stats.power_p99_w,
+        "idle_power_w": idle_w,
+        "throttle_flags": stats.throttle_flags,
+        "sm_clock_mean_mhz": stats.sm_clock_mean_mhz,
+        "sm_clock_cv": stats.sm_clock_cv,
+        "status": status,
+        "anomaly_note": note,
+    }
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def write_row(row: dict, row_path: Path, marker_path: Path, tdp_w: float | None) -> str:
+    """DESIGN §7: <row>.tmp -> in-job validation -> atomic rename -> marker LAST (row hash)."""
+    tmp = row_path.with_name(row_path.name + ".tmp")
+    with tmp.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLUMNS)
+        w.writeheader()
+        w.writerow(row)
+        f.flush()
+        os.fsync(f.fileno())
+    bad = validate_csv(str(tmp), {row["hw"]: tdp_w} if tdp_w else None)
+    if bad:
+        tmp.unlink()
+        raise RuntimeError(f"row failed validation: {bad}")
+    with tmp.open(newline="") as f:
+        digest = row_hash(next(csv.DictReader(f)))  # hash what readers will see, not the dict
+    os.replace(tmp, row_path)
+    _atomic_write_text(marker_path, digest + "\n")
+    return digest
+
+
+def is_done(row_path: Path, marker_path: Path) -> bool:
+    """Done = row AND marker AND matching hash (DESIGN §7)."""
+    try:
+        with row_path.open(newline="") as f:
+            return marker_path.read_text().strip() == row_hash(next(csv.DictReader(f)))
+    except (OSError, StopIteration):
+        return False
+
+
+def _warmup_client(
+    base: str,
+    served: str,
+    seq_in: int,
+    seq_out: int,
+    seed: int,
+    stop: threading.Event,
+    errors: list,
+) -> None:
+    """One closed-loop warmup stream. Closing the stream on `stop` makes the server abort it."""
+    rng = random.Random(seed)
+    while not stop.is_set():
+        body = {
+            "model": served,
+            "prompt": [rng.randrange(1000, 20000) for _ in range(seq_in)],
+            "max_tokens": seq_out,
+            "ignore_eos": True,
+            "temperature": 0,
+            "stream": True,
+        }
+        req = urllib.request.Request(
+            base + "/v1/completions",
+            json.dumps(body).encode(),
+            {"Content-Type": "application/json"},
+        )
+        try:
+            with _OPENER.open(req, timeout=600) as resp:
+                while not stop.is_set() and resp.readline():
+                    pass
+        except OSError as e:
+            errors.append(e)
+            return
+
+
+def measure(a: argparse.Namespace) -> tuple[dict, dict]:
+    """GPU side of the contract: returns (row, fingerprint). Raises on any failure."""
+    m = MODELS[a.model]
+    base = f"http://127.0.0.1:{a.port}"
+    served = [d["id"] for d in json.loads(_get(base + "/v1/models", 10.0) or '{"data":[]}')["data"]]
+    if m.hf_repo not in served:
+        raise RuntimeError(f"session server on :{a.port} serves {served}, not {m.hf_repo}")
+
+    nv = PynvmlBackend()
+    fp = env_fingerprint.collect(engine_flags(a.dtype), gpu_index=nv.index)
+    if a.hw.lower() not in fp["gpu_name"].lower():
+        raise RuntimeError(f"--hw {a.hw} but the measured GPU is {fp['gpu_name']!r}")
+    fp["vllm_version"] = metadata.version("vllm")
+    idle_w = sample_idle_power(nv, sleep=time.sleep)
+
+    metrics_url = base + "/metrics"
+    seed = zlib.crc32(f"{a.model}|{a.concurrency}|{a.seq_in}|{a.seq_out}".encode())
+    stop_warmup, errors = threading.Event(), []
+    for i in range(a.concurrency):
+        threading.Thread(
+            target=_warmup_client,
+            args=(base, m.hf_repo, a.seq_in, a.seq_out, seed + i, stop_warmup, errors),
+            daemon=True,
+        ).start()
+    converged, warmup_s, tok_s = warmup(
+        lambda: metric(snapshot(_get, metrics_url), GENERATION_TOKENS) or 0.0,
+        now=time.monotonic,
+        sleep=time.sleep,
     )
-    return 66  # EX_NOINPUT — deliberate hard failure
+    if tok_s <= 0:
+        stop_warmup.set()
+        raise RuntimeError(f"no tokens generated during warmup: {errors[:1]}")
+    n = num_prompts(a.concurrency, a.seq_out, tok_s)
+
+    result = a.row.with_name(a.row.stem + ".bench.json")
+    argv = [
+        *("vllm", "bench", "serve", "--port", str(a.port)),
+        *("--model", str(snapshot_path(m.hf_repo, m.revision)), "--served-model-name", m.hf_repo),
+        *("--max-concurrency", str(a.concurrency), "--num-prompts", str(n), "--seed", str(seed)),
+        *("--random-input-len", str(a.seq_in), "--random-output-len", str(a.seq_out)),
+        *("--result-dir", str(result.parent), "--result-filename", result.name),
+        *BENCH_FLAGS,
+    ]
+    fp["bench_argv"] = " ".join(argv)
+    trace = PowerTrace(nv, time.monotonic)
+    batch = RunningBatchSampler(_get, metrics_url)
+    stop_window = threading.Event()
+    before = after = None
+    samplers: list[threading.Thread] = []
+    proc = subprocess.Popen(
+        argv,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        env={**os.environ, "PYTHONUNBUFFERED": "1"},
+    )
+    killer = threading.Timer(3 * n * a.seq_out / tok_s + 600, proc.kill)  # a hung bench idles
+    killer.start()
+    try:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            print(line, end="", flush=True)
+            if before is None and "Starting main benchmark run" in line:
+                stop_warmup.set()
+                trace.start()
+                before = snapshot(_get, metrics_url)
+                samplers = [
+                    start_sampler(trace.sample, 0.1, stop_window),
+                    start_sampler(batch.sample, 2.0, stop_window),
+                ]
+            elif before is not None and after is None and "Serving Benchmark Result" in line:
+                trace.stop()
+                stop_window.set()
+                after = snapshot(_get, metrics_url)
+        rc = proc.wait()
+    finally:
+        killer.cancel()
+        stop_warmup.set()
+        stop_window.set()
+        if proc.poll() is None:
+            proc.kill()
+    for t in samplers:
+        t.join()
+    if rc != 0 or before is None or after is None:
+        raise RuntimeError(
+            f"vllm bench serve rc={rc}; window start seen={before is not None}, "
+            f"end seen={after is not None}"
+        )
+
+    res = json.loads(result.read_text())
+    if res["completed"] != n or res["failed"] or res["total_output_tokens"] != n * a.seq_out:
+        raise RuntimeError(
+            f"request contract broken: {res['completed']}/{n} completed, {res['failed']} failed, "
+            f"{res['total_output_tokens']} output tokens != {n}x{a.seq_out}"
+        )
+    tel = delta(before, after)
+    row = build_row(a, fp, res, trace.stats(), idle_w, converged, warmup_s, tel, batch.mean())
+    return row, fp
+
+
+def serve(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(prog="run_cell serve")
+    p.add_argument("--model", required=True, choices=MODELS)
+    p.add_argument("--dtype", required=True, choices=("bf16", "fp8"))
+    p.add_argument("--port", required=True, type=int)
+    a = p.parse_args(argv)
+    m = MODELS[a.model]
+    cmd = [
+        *("vllm", "serve", str(snapshot_path(m.hf_repo, m.revision))),
+        *("--served-model-name", m.hf_repo, "--port", str(a.port)),
+        *engine_flags(a.dtype)["serve"],
+    ]
+    print(" ".join(cmd), flush=True)
+    os.execvp(cmd[0], cmd)
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["serve"]:
+        return serve(argv[1:])
+    p = argparse.ArgumentParser()
+    p.add_argument("--model", required=True, choices=MODELS)
+    p.add_argument("--hw", required=True)
+    p.add_argument("--dtype", required=True, choices=("bf16", "fp8"))
+    for flag in ("--concurrency", "--seq-in", "--seq-out", "--trial", "--port"):
+        p.add_argument(flag, required=True, type=int)
+    p.add_argument("--row", required=True, type=Path)
+    p.add_argument("--marker", required=True, type=Path)
+    p.add_argument("--pred-tok-s", type=float, help="sealed pred_composite_r3, for the delta log")
+    a = p.parse_args(argv)
+
+    if is_done(a.row, a.marker):
+        print(f"skip {a.row.name}: valid row + marker already present")
+        return 0
+    a.marker.unlink(missing_ok=True)  # stale marker = not done; never trust it again
+    row, fp = measure(a)
+    tdp = HARDWARE[a.hw].tdp_w if a.hw in HARDWARE else None
+    # validate against the node's enforced cap when above datasheet TDP (d1029 A100 = 500 W)
+    limit = str(fp.get("power_limit_w", "")).split()
+    if tdp and limit and limit[0].replace(".", "", 1).isdigit():
+        tdp = max(tdp, float(limit[0]))
+    digest = write_row(row, a.row, a.marker, tdp)
+    a.row.with_suffix(".env.md").write_text(env_fingerprint.to_markdown(fp))
+    print(
+        f"row {a.row.name} status={row['status']} output_tok_s={row['output_tok_s']:.1f} "
+        f"energy_j={row['energy_j']:.1f} ({row['energy_j'] / row['window_s']:.1f} W) hash={digest}"
+    )
+    if a.pred_tok_s:
+        d = row["output_tok_s"] / a.pred_tok_s - 1
+        print(
+            f"pred composite {a.pred_tok_s:.1f} tok/s, measured {row['output_tok_s']:.1f}: {d:+.1%}"
+        )
+    return 0
 
 
 if __name__ == "__main__":

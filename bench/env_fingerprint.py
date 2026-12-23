@@ -21,12 +21,13 @@ def _cmd(args: list[str]) -> str:
         return f"<error: {e}>"
 
 
-def _nvidia() -> dict:
+def _nvidia(gpu_index: int) -> dict:
     if not shutil.which("nvidia-smi"):
         return {"gpu_name": "<no nvidia-smi>", "driver_version": "", "gpu_mem_mib": ""}
     q = _cmd(
         [
             "nvidia-smi",
+            f"--id={gpu_index}",
             "--query-gpu=name,driver_version,memory.total,power.limit,clocks.max.sm",
             "--format=csv,noheader",
         ]
@@ -36,8 +37,9 @@ def _nvidia() -> dict:
     return dict(zip(keys, parts + [""] * (len(keys) - len(parts)), strict=True))
 
 
-def collect(engine_flags: dict | None = None) -> dict:
-    """Gather the full fingerprint. `engine_flags` = the exact vLLM/bench flags for this session."""
+def collect(engine_flags: dict | None = None, gpu_index: int = 0) -> dict:
+    """Gather the full fingerprint. `engine_flags` = the exact vLLM/bench flags for this session;
+    `gpu_index` = the NVML index of the measured GPU (bench.nvml.PynvmlBackend.index)."""
     fp = {
         "timestamp_utc": datetime.now(UTC).isoformat(),
         "node": platform.node(),
@@ -50,7 +52,7 @@ def collect(engine_flags: dict | None = None) -> dict:
         "image_digest": os.environ.get("TRIARCH_IMAGE_DIGEST", ""),
         "apptainer_version": _cmd(["apptainer", "--version"]) if shutil.which("apptainer") else "",
         "loadavg": _cmd(["cat", "/proc/loadavg"]),
-        **_nvidia(),
+        **_nvidia(gpu_index),
     }
     if engine_flags is not None:
         canon = json.dumps(engine_flags, sort_keys=True)

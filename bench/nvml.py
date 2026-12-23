@@ -13,6 +13,7 @@ records which path fired.
 from __future__ import annotations
 
 import math
+import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -43,11 +44,15 @@ class NvmlBackend(Protocol):
 class PynvmlBackend:
     """Real NVML backend — GPU-node only (lazy import of nvidia-ml-py)."""
 
-    def __init__(self, index: int = 0) -> None:
+    def __init__(self, index: int | None = None) -> None:
         import pynvml  # ty: ignore[unresolved-import] — job-side dependency, lazy by design
 
         self._nv = pynvml
         pynvml.nvmlInit()
+        if index is None:  # NVML ignores CUDA_VISIBLE_DEVICES; on a shared node pick the job's GPU
+            cvd = os.environ.get("CUDA_VISIBLE_DEVICES", "0").split(",")[0]
+            index = 0 if pynvml.nvmlDeviceGetCount() == 1 else int(cvd)
+        self.index = index
         self._h = pynvml.nvmlDeviceGetHandleByIndex(index)
 
     def power_w(self) -> float:
