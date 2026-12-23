@@ -1,0 +1,9 @@
+{
+  "name": "h200",
+  "mem_per_GPU_in_GB": 141.0,
+  "hbm_bandwidth_in_GB_per_sec": 4800.0,
+  "peak_fp16_TFLOPS": 989.5,
+  "intra_node_bandwidth_in_GB_per_sec": null,
+  "intra_node_min_message_latency": null,
+  "peak_i8_TFLOPS": 1979.0
+}

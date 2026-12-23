@@ -1,4 +1,4 @@
-.PHONY: predict manifest test lint type ci bench analyze plots repro freeze-tier-d paper
+.PHONY: predict manifest test lint type ci bench analyze plots llm-analysis repro freeze-tier-d paper
 
 predict:
 	uv run python -m predictor --write-exclusions
@@ -36,6 +36,13 @@ analyze:
 
 plots:
 	uv run python -m analysis
+
+# DESIGN §9 baseline: llm-analysis 0.2.2 out of the box on every sweep cell. It cannot install on
+# Python 3.13+, so it runs in a throwaway 3.11 env outside uv.lock and writes the committed cache
+# data/llm_analysis/predictions.csv, which make plots and make repro only read.
+llm-analysis:
+	uv run --no-project --python 3.11 --with llm-analysis==0.2.2 \
+		python -m analysis.llm_analysis_baseline
 
 # Tier-D (DESIGN §6): freeze the all-train rung-3 constants and the A6000 predictions in data/tier_d/
 # after M6; commit and push both before `slurm/submit_sessions.py --tier-d`. Refuses to overwrite.

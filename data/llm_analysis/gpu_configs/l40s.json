@@ -1,0 +1,9 @@
+{
+  "name": "l40s",
+  "mem_per_GPU_in_GB": 48.0,
+  "hbm_bandwidth_in_GB_per_sec": 864.0,
+  "peak_fp16_TFLOPS": 362.05,
+  "intra_node_bandwidth_in_GB_per_sec": null,
+  "intra_node_min_message_latency": null,
+  "peak_i8_TFLOPS": 733.0
+}

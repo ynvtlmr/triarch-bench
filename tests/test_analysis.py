@@ -11,7 +11,16 @@ from synthetic import TRUE, cell_id, make_row, manifest_cells, write, write_raw
 from analysis import tables
 from analysis.__main__ import main
 from analysis.data import load
-from analysis.fit import SLICES, SliceResult, TrainSet, fit, train_set, verdict
+from analysis.fit import (
+    SLICES,
+    SliceResult,
+    TrainSet,
+    fit,
+    llm_analysis_preds,
+    run_slice,
+    train_set,
+    verdict,
+)
 from bench import run_cell
 from predictor.manifest import write_manifest
 from predictor.specs import HARDWARE
@@ -64,6 +73,22 @@ def test_held_out_measurements_cannot_move_any_fit(cells, fits):
     ]
     assert fit(train_set(l40s, SLICES["LOGO-l40s"][0]), 3) == fits["LOGO-l40s"]
     assert fit(train_set(l40s, SLICES["random-20%"][0]), 3) != fits["random-20%"]
+
+
+def test_llm_analysis_column_skips_blank_cells_and_counts_them(cells, tmp_path):
+    """DESIGN §9: the llm-analysis MAPE runs on the slice's eval cells; a blank prediction (a cell
+    llm-analysis rejects) drops out of n_la and is never filled in."""
+    held = [c for c in cells if c.split == "holdout"]
+    lines = ["model,hw,dtype,concurrency,seq_in,seq_out,pred_tok_s,pred_tpot_ms,note"]
+    for c in cells:
+        pred = ",,,assert" if c is held[0] else f",{1.1 * c.output_tok_s},{0.8 * c.tpot_ms},"
+        lines.append(",".join(map(str, c.key)) + pred)
+    (tmp_path / "la.csv").write_text("\n".join(lines) + "\n")
+    table = run_slice("random-20%", cells, llm_analysis_preds(tmp_path / "la.csv")).table
+    t = {row["metric"]: row for row in table}
+    assert t["tok_s"]["n_eval"] == len(held) and t["tok_s"]["n_la"] == len(held) - 1
+    assert t["tok_s"]["mape_la"] == pytest.approx(10.0)
+    assert t["tpot_ms"]["mape_la"] == pytest.approx(20.0)
 
 
 def _result(name: str, mape_r3: float, beats: str = "True") -> SliceResult:

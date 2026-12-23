@@ -20,7 +20,7 @@ from predictor.model import PRIOR
 
 from . import tables, tier_d
 from .data import load
-from .fit import HEADLINE, PARAMS, SLICES, constants_doc, run_slice, verdict
+from .fit import HEADLINE, PARAMS, SLICES, constants_doc, llm_analysis_preds, run_slice, verdict
 
 
 def _fmt(v):
@@ -49,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=Path("data/derived"))
     p.add_argument("--plots", type=Path, default=Path("plots"))
     p.add_argument("--tier-d", type=Path, default=Path("data/tier_d"), help="frozen Tier-D dir")
+    p.add_argument("--llm-analysis", type=Path, default=Path("data/llm_analysis/predictions.csv"))
     p.add_argument("--no-plots", action="store_true")
     a = p.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -69,20 +70,27 @@ def main(argv: list[str] | None = None) -> int:
         a.out / "cell_status.csv", [{**asdict(i), "key": "/".join(map(str, i.key))} for i in issues]
     )
     # --- M6: fit on train only, MAPE battery, verdict ----------------------------------------
-    results = {name: run_slice(name, cells) for name in SLICES}
+    la = llm_analysis_preds(a.llm_analysis)
+    results = {name: run_slice(name, cells, la) for name in SLICES}
     (a.out / "constants.json").write_text(
         json.dumps(constants_doc(results), indent=2, sort_keys=True) + "\n"
     )
     table = [t for r in results.values() for t in r.table]
     write_csv(a.out / "mape_battery.csv", table)
     write_csv(a.out / "residuals.csv", [row for r in results.values() for row in r.rows])
-    out.append("== M6 MAPE battery (%; bw columns over cells another GPU also measured)")
-    cols = ("r1", "r2", "r3", "n_bw", "bw", "r3@bw")
+    out.append(
+        "== M6 MAPE battery (%; bw columns over cells another GPU also measured; la = "
+        "llm-analysis out of the box, n_la = cells it predicts)"
+    )
+    cols = ("r1", "r2", "r3", "n_bw", "bw", "r3@bw", "n_la", "la")
     out.append(f"  {'slice':<14}{'metric':<9}{'n':>5}" + "".join(f"{c:>8}" for c in cols))
     for t in table:
         nums = "".join(f"{_pct(t[c]):>8}" for c in ("mape_r1", "mape_r2", "mape_r3"))
         bw = "".join(f"{_pct(t[c]):>8}" for c in ("mape_bw", "mape_r3_on_bw"))
-        out.append(f"  {t['slice']:<14}{t['metric']:<9}{t['n_eval']:>5}{nums}{t['n_bw']:>8}{bw}")
+        la_col = f"{t['n_la']:>8}{_pct(t['mape_la']):>8}"
+        out.append(
+            f"  {t['slice']:<14}{t['metric']:<9}{t['n_eval']:>5}{nums}{t['n_bw']:>8}{bw}{la_col}"
+        )
 
     # --- noise floor beside the MAPE table (DESIGN §4, amendment A7) ---------------------------
     days, sentinel_rows = sentinel_days(a.raw), []
@@ -134,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # --- A6 sensitivity: the same battery without the rows the pre-A6 rule would discard ------
     pre_cells, _ = load(a.raw, a.manifest, pre_a6=True)
-    pre = {name: run_slice(name, pre_cells) for name in SLICES}
+    pre = {name: run_slice(name, pre_cells, la) for name in SLICES}
     pre_by = {(t["slice"], t["metric"]): t for r in pre.values() for t in r.table}
     out.append(
         f"== A6 sensitivity: MAPE battery (%), A6 rule ({len(cells)} cells) | rows the pre-A6 "
@@ -155,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     out += [f"  A6 rule:     {line}" for line in verdict(results)]
     out += [f"  pre-A6 rule: {line}" for line in verdict(pre)]
     conv_cells, _ = load(a.raw, a.manifest, converged_only=True)
-    conv = {name: run_slice(name, conv_cells) for name in SLICES}
+    conv = {name: run_slice(name, conv_cells, la) for name in SLICES}
     out.append(
         f"== warmup sensitivity: cells with converged warmup ({len(conv_cells)} of {len(cells)})"
     )

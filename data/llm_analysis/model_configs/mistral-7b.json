@@ -1,0 +1,10 @@
+{
+  "name": "mistral-7b",
+  "num_layers": 32,
+  "n_head": 32,
+  "hidden_dim": 4096,
+  "vocab_size": 32768,
+  "num_key_value_heads": 8,
+  "ffn_embed_dim": 14336,
+  "expansion_ratio": 3.5
+}

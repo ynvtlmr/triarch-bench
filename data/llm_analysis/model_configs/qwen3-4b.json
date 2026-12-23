@@ -1,0 +1,10 @@
+{
+  "name": "qwen3-4b",
+  "num_layers": 36,
+  "n_head": 32,
+  "hidden_dim": 2560,
+  "vocab_size": 151936,
+  "num_key_value_heads": 8,
+  "ffn_embed_dim": 9728,
+  "expansion_ratio": 3.8
+}

@@ -7,11 +7,13 @@ holds any cell whose sealed manifest split is not "train". Every slice's fit set
 
 from __future__ import annotations
 
+import csv
 import math
 import statistics
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
+from pathlib import Path
 
 import numpy as np
 from scipy.optimize import least_squares
@@ -19,7 +21,7 @@ from scipy.optimize import least_squares
 from predictor.model import PRIOR, Constants, predict
 from predictor.specs import HARDWARE
 
-from .data import Cell
+from .data import Cell, Key, _key
 
 PARAMS = {2: ("mbu_max", "mfu_eff"), 3: ("mbu_max", "mfu_eff", "b_half", "t_overhead_s")}
 # Wide bounds: per-step overhead for tiny models measured ~4 ms off-study (prior 25 us).
@@ -125,6 +127,15 @@ def bw(hw: str) -> float:
     return HARDWARE[hw].mem_bw_gbs
 
 
+def llm_analysis_preds(path: Path) -> dict[Key, dict[str, float]]:
+    """DESIGN §9 baseline per sweep cell, cached by `make llm-analysis`; a blank (a cell
+    llm-analysis rejects) is nan and leaves that cell out of its MAPE."""
+    with path.open(newline="") as f:
+        return {
+            _key(r): {m: float(r[f"pred_{m}"] or "nan") for m in METRICS} for r in csv.DictReader(f)
+        }
+
+
 def mape(pairs: list[tuple[float, float]]) -> float:
     return 100 * statistics.fmean(abs(p / m - 1) for p, m in pairs) if pairs else math.nan
 
@@ -139,7 +150,7 @@ class SliceResult:
     table: list[dict]  # per metric MAPE row
 
 
-def run_slice(name: str, cells: list[Cell]) -> SliceResult:
+def run_slice(name: str, cells: list[Cell], la: dict[Key, dict[str, float]]) -> SliceResult:
     fold, held = SLICES[name]
     train = train_set(cells, fold)
     k2, k3 = fit(train, 2), fit(train, 3)
@@ -157,6 +168,7 @@ def run_slice(name: str, cells: list[Cell]) -> SliceResult:
             r["pred_r3"] = pred(c, 3, k3, metric) if k3 else math.nan
             b = bw_baseline(c, siblings[sans_hw(c)], metric)
             r["pred_bw"] = math.nan if b is None else b
+            r["pred_la"] = la.get(c.key, {}).get(metric, math.nan)
             mrows.append(r)
         rows += mrows
         table.append(_mape_row(name, metric, mrows, k3 is not None))
@@ -168,6 +180,7 @@ def _mape_row(name: str, metric: str, rows: list[dict], fitted: bool) -> dict:
         return mape([(r[col], r["measured"]) for r in rs if not math.isnan(r[col])])
 
     with_bw = [r for r in rows if not math.isnan(r["pred_bw"])]
+    with_la = [r for r in rows if not math.isnan(r["pred_la"])]
     out = {
         "slice": name,
         "metric": metric,
@@ -182,6 +195,7 @@ def _mape_row(name: str, metric: str, rows: list[dict], fitted: bool) -> dict:
     ok = fitted and rows
     out["r3_beats_r1"] = str(out["mape_r3"] < out["mape_r1"]) if ok else "n/a"
     out["r3_beats_bw"] = str(out["mape_r3_on_bw"] < out["mape_bw"]) if ok and with_bw else "n/a"
+    out["n_la"], out["mape_la"] = len(with_la), m("pred_la", with_la)
     return out
 
 

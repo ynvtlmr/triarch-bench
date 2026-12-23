@@ -1,0 +1,9 @@
+{
+  "name": "qwen3-32b",
+  "num_layers": 64,
+  "n_head": 64,
+  "hidden_dim": 5120,
+  "vocab_size": 151936,
+  "num_key_value_heads": 8,
+  "ffn_embed_dim": 25600
+}
