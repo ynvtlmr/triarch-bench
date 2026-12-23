@@ -22,7 +22,7 @@ dev = [
 
 [tool.pytest.ini_options]
 addopts = "-q --tb=line --no-header"
-testpaths = ["tests"]
+testpaths = ["tests", "report"]
 
 [tool.ruff]
 line-length = 100

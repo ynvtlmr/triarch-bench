@@ -19,3 +19,15 @@ jobs:
         run: uv run python -m predictor --write-exclusions
       - name: sweep manifest deterministic + walltime gate
         run: uv run python -m predictor.manifest
+
+  # M8 gate: a clean checkout regenerates every derived CSV and figure from the committed raw CSVs,
+  # byte-identical to the commit.
+  repro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: install (frozen lockfile)
+        run: uv sync --frozen
+      - name: make repro (predict, manifest, plots; fails on any byte change)
+        run: make repro

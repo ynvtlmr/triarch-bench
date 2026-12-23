@@ -1,4 +1,5 @@
-.PHONY: predict manifest test lint type ci bench analyze plots llm-analysis repro freeze-tier-d paper
+.PHONY: predict manifest test lint type ci bench analyze plots llm-analysis repro freeze-tier-d paper \
+	readme
 
 predict:
 	uv run python -m predictor --write-exclusions
@@ -61,7 +62,12 @@ repro: predict manifest plots
 CHROME ?= google-chrome
 # --columns=1000 keeps pipe tables at natural column widths instead of equal-width columns.
 PANDOC_REFS = --citeproc --bibliography=report/references.bib --csl=report/ieee.csl --columns=1000
-paper:
+# M8: the claim table between the claims markers in README.md and report/RELEASE_NOTES.md, from
+# data/derived. Not part of repro: data commits land without it during the sweep.
+readme:
+	uv run python -m report.readme README.md report/RELEASE_NOTES.md
+
+paper: readme
 	uv run python -m report.fill
 	pandoc report/build/paper.md $(PANDOC_REFS) --number-sections --mathml --standalone \
 		--embed-resources --css=report/paper.css --resource-path=. -o report/build/paper.html
