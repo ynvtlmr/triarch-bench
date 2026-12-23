@@ -131,8 +131,9 @@ slice (data with no thesis).
 
 Explorer availability is nobody's to promise. The plan is made **indifferent to it** rather than dependent on it:
 
-1. **Dual-partition submission** — every A100/H200 cell submitted to `gpu` (8h) AND `gpu-short` (2h) with a
-   shared done-marker; first to run wins, the other exits as no-op. Halves median queue wait.
+1. ~~**Dual-partition submission** — every A100/H200 cell submitted to `gpu` (8h) AND `gpu-short` (2h) with a
+   shared done-marker; first to run wins, the other exits as no-op. Halves median queue wait.~~
+   Dropped by amendment A3: the duplicates would use half of the 5-job QOS limit.
 2. **L40S requeue-on-preempt** — `sharing` is `lowpriority`; every L40S array task uses `--requeue` + idempotent
    cells (done-marker check on start). Preemption costs the cell, never the sweep.
 3. **Start collection the moment M3 passes** — M5 cells trickle-submitted continuously (fire-and-forget arrays),
@@ -175,6 +176,17 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
   validation uses the node's enforced limit, and the energy tables report it. The predictor (`specs.py`,
   400 W) and the sealed manifest are unchanged. Probe data: `docs/RESEARCH.md` §2.
 - **Preprint venue (2026-12-22):** the M8 preprint goes to a venue that needs no endorsement, not arXiv cs.PF.
+- **A2 (2026-12-23): discarded trials are re-run.** The M4 L40S row was `anomaly-discarded` (SM clock CV 0.064)
+  yet got a done-marker, so the trial would never have been re-run. Now an anomaly-discarded try gets no
+  marker: it is kept as evidence in `data/raw/discarded/<cell>.try<N>.csv`, annotated, and re-run. After 3
+  discarded tries the cell-trial is final and counts as annotated-failed in the M5 95% gate. `kv-thrash` and
+  `warmup-not-converged` keep their marker (DESIGN §3/§4 annotate them). The 3% clock threshold is unchanged;
+  `docs/L40S_DVFS.md` lists what changing it would need.
+- **A3 (2026-12-23): queue limit.** The QOS allows 5 queued plus running GPU jobs per user across `gpu` and
+  `sharing` (QOSMaxSubmitJobPerUserLimit). The dual-partition submission (queue hardening #1) is dropped. The
+  submitter counts the user's jobs with `squeue`, fills the free slots in scarcity order (L40S, A100, H200),
+  skips sessions already queued, and the watchdog tops up each pass. Nodes that failed the driver lock
+  (`driver_mismatch.log`, e.g. L40S d4050 on 595.58.03) are excluded for that GPU.
 
 ## Decision index
 

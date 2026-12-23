@@ -14,6 +14,8 @@
      NVML energy counter are read at the window boundaries, with a 100 ms power/clock trace.
   4. Build the 43-column row (bench.schema.COLUMNS) and validate it in-job.
   5. Row -> <row>.tmp -> validate -> atomic rename -> marker LAST containing row_hash(row).
+     An anomaly-discarded row goes to raw/discarded/<cell>.try<N>.csv with no marker, so the
+     trial is re-run, up to MAX_DISCARDED_TRIES tries (DESIGN §5).
 
 Any failure raises: no row, no marker, non-zero exit. The last stderr line is the reason that
 run_session.sh copies into annotations.tsv.
@@ -46,11 +48,16 @@ from bench.nvml import (
     PynvmlBackend,
     sample_idle_power,
 )
-from bench.schema import COLUMNS, row_hash, validate_csv
+from bench.schema import (
+    COLUMNS,
+    MAX_DISCARDED_TRIES,
+    discarded_tries,
+    row_hash,
+    validate_csv,
+)
 from bench.telemetry import (
     GENERATION_TOKENS,
     MetricsDelta,
-    RunningBatchSampler,
     delta,
     metric,
     snapshot,
@@ -186,9 +193,9 @@ def build_row(
     converged: bool,
     warmup_s: float,
     tel: MetricsDelta,
-    running: float,
 ) -> dict:
     status, note = classify(stats, tel.preemptions, converged)
+    running = tel.running_s / res["duration"]  # Little's law, see bench.telemetry
     if running < 0.9 * a.concurrency:  # M3 gate: effective decode batch vs C
         note = "; ".join(filter(None, [note, f"mean running batch {running:.1f} < 0.9*C"]))
     if fp["slurm_mem"]:
@@ -251,8 +258,9 @@ def _atomic_write_text(path: Path, text: str) -> None:
     os.replace(tmp, path)
 
 
-def write_row(row: dict, row_path: Path, marker_path: Path, tdp_w: float | None) -> str:
-    """DESIGN §7: <row>.tmp -> in-job validation -> atomic rename -> marker LAST (row hash)."""
+def write_row(row: dict, row_path: Path, marker_path: Path | None, tdp_w: float | None) -> str:
+    """DESIGN §7: <row>.tmp -> in-job validation -> atomic rename -> marker LAST (row hash).
+    marker_path None (a discarded try) writes the row only."""
     tmp = row_path.with_name(row_path.name + ".tmp")
     with tmp.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=COLUMNS)
@@ -267,7 +275,8 @@ def write_row(row: dict, row_path: Path, marker_path: Path, tdp_w: float | None)
     with tmp.open(newline="") as f:
         digest = row_hash(next(csv.DictReader(f)))  # hash what readers will see, not the dict
     os.replace(tmp, row_path)
-    _atomic_write_text(marker_path, digest + "\n")
+    if marker_path is not None:
+        _atomic_write_text(marker_path, digest + "\n")
     return digest
 
 
@@ -359,7 +368,6 @@ def measure(a: argparse.Namespace) -> tuple[dict, dict]:
     ]
     fp["bench_argv"] = " ".join(argv)
     trace = PowerTrace(nv, time.monotonic)
-    batch = RunningBatchSampler(_get, metrics_url)
     stop_window = threading.Event()
     before = after = None
     samplers: list[threading.Thread] = []
@@ -380,10 +388,7 @@ def measure(a: argparse.Namespace) -> tuple[dict, dict]:
                 stop_warmup.set()
                 trace.start()
                 before = snapshot(_get, metrics_url)
-                samplers = [
-                    start_sampler(trace.sample, 0.1, stop_window),
-                    start_sampler(batch.sample, 2.0, stop_window),
-                ]
+                samplers = [start_sampler(trace.sample, 0.1, stop_window)]
             elif before is not None and after is None and "Serving Benchmark Result" in line:
                 trace.stop()
                 stop_window.set()
@@ -410,7 +415,7 @@ def measure(a: argparse.Namespace) -> tuple[dict, dict]:
             f"{res['total_output_tokens']} output tokens != {n}x{a.seq_out}"
         )
     tel = delta(before, after)
-    row = build_row(a, fp, res, trace.stats(), idle_w, converged, warmup_s, tel, batch.mean())
+    row = build_row(a, fp, res, trace.stats(), idle_w, converged, warmup_s, tel)
     return row, fp
 
 
@@ -455,10 +460,16 @@ def main(argv: list[str] | None = None) -> int:
     limit = str(fp.get("power_limit_w", "")).split()
     if tdp and limit and limit[0].replace(".", "", 1).isdigit():
         tdp = max(tdp, float(limit[0]))
-    digest = write_row(row, a.row, a.marker, tdp)
-    a.row.with_suffix(".env.md").write_text(env_fingerprint.to_markdown(fp))
+    dest, tries = a.row, 0
+    if row["status"] == "anomaly-discarded":  # keep as evidence; no marker, so it is re-run
+        tries = len(discarded_tries(a.row.parent, a.row.stem)) + 1
+        dest = a.row.parent / "discarded" / f"{a.row.stem}.try{tries}.csv"
+        dest.parent.mkdir(exist_ok=True)
+        a.row.with_name(a.row.stem + ".bench.json").replace(dest.with_suffix(".bench.json"))
+    dest.with_suffix(".env.md").write_text(env_fingerprint.to_markdown(fp))
+    digest = write_row(row, dest, None if tries else a.marker, tdp)
     print(
-        f"row {a.row.name} status={row['status']} output_tok_s={row['output_tok_s']:.1f} "
+        f"row {dest.name} status={row['status']} output_tok_s={row['output_tok_s']:.1f} "
         f"energy_j={row['energy_j']:.1f} ({row['energy_j'] / row['window_s']:.1f} W) hash={digest}"
     )
     if a.pred_tok_s:
@@ -466,6 +477,10 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"pred composite {a.pred_tok_s:.1f} tok/s, measured {row['output_tok_s']:.1f}: {d:+.1%}"
         )
+    if tries:  # last line: run_session.sh copies it into annotations.tsv
+        left = "final, not re-run" if tries >= MAX_DISCARDED_TRIES else "re-run pending"
+        note = row["anomaly_note"]
+        print(f"anomaly-discarded try {tries}/{MAX_DISCARDED_TRIES} ({left}): {note}")
     return 0
 
 

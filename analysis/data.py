@@ -1,7 +1,8 @@
 """Load data/raw/*.csv: schema-validate every row, join the sealed manifest, aggregate trials.
 
 Nothing is dropped silently: every row or manifest cell that does not reach the analysis becomes
-an Issue (kind + cause), written to data/derived/cell_status.csv.
+an Issue (kind + cause), written to data/derived/cell_status.csv. Anomaly-discarded tries kept in
+data/raw/discarded/ (DESIGN §5) are listed one Issue per try.
 """
 
 from __future__ import annotations
@@ -9,11 +10,11 @@ from __future__ import annotations
 import csv
 import re
 import statistics
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from bench.schema import validate_csv
+from bench.schema import MAX_DISCARDED_TRIES, validate_csv
 from predictor.specs import HARDWARE
 
 # Amendment A1: the A100 venue (d1028/d1029) enforces 500 W. Used for validation only when a
@@ -53,7 +54,8 @@ class Cell:
 
 @dataclass(frozen=True)
 class Issue:
-    kind: str  # invalid | annotated | not-in-manifest | pruned | tier-d | failed | missing
+    # invalid | annotated | discarded | not-in-manifest | pruned | tier-d | failed | missing
+    kind: str
     key: tuple
     trial: str
     source: str
@@ -107,16 +109,19 @@ def load(raw_dir: Path, manifest_path: Path, trials: int = 3) -> tuple[list[Cell
     manifest = load_manifest(manifest_path)
     issues: list[Issue] = []
     ok: dict[Key, list[tuple[dict, float | None]]] = defaultdict(list)
-    for path in sorted(raw_dir.glob("*.csv")):
+    caused: set[tuple[Key, str]] = set()  # cell-trials whose kept row names why it is not ok
+    tries: Counter[tuple[Key, str]] = Counter()
+    for path in sorted(raw_dir.glob("*.csv")) + sorted(raw_dir.glob("discarded/*.csv")):
+        name = path.relative_to(raw_dir).as_posix()
         limit = env_power_limit(path)
         tdp = {k: max(h.tdp_w, limit or A1_ENFORCED_W.get(k, 0.0)) for k, h in HARDWARE.items()}
         bad = validate_csv(str(path), tdp)
         if 0 in bad:
-            issues.append(Issue("invalid", (), "", path.name, bad[0][0].message))
+            issues.append(Issue("invalid", (), "", name, bad[0][0].message))
             continue
         with path.open(newline="") as f:
             for line, row in enumerate(csv.DictReader(f), start=2):
-                src, trial = f"{path.name}:{line}", str(row.get("trial"))
+                src, trial = f"{name}:{line}", str(row.get("trial"))
                 if line in bad:  # raw strings: an invalid row may not even parse
                     raw = tuple(str(row.get(c)) for c in KEY_COLS)
                     cause = "; ".join(f"{v.column}: {v.message}" for v in bad[line])
@@ -130,9 +135,13 @@ def load(raw_dir: Path, manifest_path: Path, trials: int = 3) -> tuple[list[Cell
                     issues.append(Issue("tier-d", key, trial, src, cause))
                 elif manifest[key]["feasibility"] == "pruned-vram":
                     issues.append(Issue("pruned", key, trial, src, manifest[key]["reason"]))
-                elif row["status"] != "ok":
+                elif row["status"] != "ok" or path.parent != raw_dir:
+                    kind = "annotated" if path.parent == raw_dir else "discarded"
                     cause = f"{row['status']}: {row['anomaly_note']}"
-                    issues.append(Issue("annotated", key, trial, src, cause))
+                    issues.append(Issue(kind, key, trial, src, cause))
+                    caused.add((key, trial))
+                    if kind == "discarded":
+                        tries[key, trial] += 1
                 else:
                     ok[key].append((row, limit))
 
@@ -147,8 +156,13 @@ def load(raw_dir: Path, manifest_path: Path, trials: int = 3) -> tuple[list[Cell
         for t in range(1, trials + 1):
             if str(t) in have:
                 continue
-            cid = _cell_id(key, t)
-            if cid in notes:
+            cid, n = _cell_id(key, t), tries[key, str(t)]
+            if n >= MAX_DISCARDED_TRIES:
+                cause = f"anomaly-discarded on {n} tries, not re-run"
+                issues.append(Issue("failed", key, str(t), "discarded/", cause))
+            elif (key, str(t)) in caused:
+                continue  # its annotated row or discarded try is already listed with the cause
+            elif cid in notes:
                 issues.append(Issue("failed", key, str(t), "annotations.tsv", notes[cid]))
             else:
                 missing.append(str(t))

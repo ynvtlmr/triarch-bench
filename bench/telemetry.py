@@ -9,6 +9,13 @@ estimated as mean_running_batch / tpot_p50_s — the average number of sequences
 concurrently divided by the median per-output-token latency. This ignores prefill
 interleaving inside a scheduler step, which is exactly the composite-vs-decode gap the
 predictor models explicitly.
+
+mean_running_batch is a time average by Little's law: the window's increase in
+vllm:request_inference_time_seconds_sum (each finished request's scheduled-to-last-token time)
+divided by the window length. Client-aborted requests (the warmup streams) are not recorded.
+Sampling the vllm:num_requests_running gauge every 2 s instead aliased with the period of
+fixed-length closed-loop waves: on the M4 A100 run the wave took 0.50 s, the samples hit the
+same phase and read 11.5 running where the requests' own timings give about 14 to 16.
 """
 
 from __future__ import annotations
@@ -23,7 +30,7 @@ HttpGet = Callable[[str, float], str | None]
 PROMPT_TOKENS = ("vllm:prompt_tokens_total", "vllm:prompt_tokens")
 GENERATION_TOKENS = ("vllm:generation_tokens_total", "vllm:generation_tokens")
 PREEMPTIONS = ("vllm:num_preemptions_total", "vllm:num_preemptions", "vllm:preemptions_total")
-RUNNING = ("vllm:num_requests_running",)
+RUNNING_S = ("vllm:request_inference_time_seconds_sum",)
 
 
 def parse_prom(text: str) -> dict[str, float]:
@@ -63,6 +70,7 @@ class MetricsDelta:
     prompt_tokens: float
     generation_tokens: float
     preemptions: float
+    running_s: float  # summed scheduled-to-last-token seconds of the requests finished in-window
 
     @property
     def prefill_tok_frac(self) -> float:
@@ -79,27 +87,7 @@ def delta(before: dict[str, float], after: dict[str, float]) -> MetricsDelta:
             return 0.0
         return a - (metric(before, variants) or 0.0)
 
-    return MetricsDelta(d(PROMPT_TOKENS), d(GENERATION_TOKENS), d(PREEMPTIONS))
-
-
-class RunningBatchSampler:
-    """Samples vllm:num_requests_running every 2 s during the measured run (DESIGN §4)."""
-
-    def __init__(self, http_get: HttpGet, url: str) -> None:
-        self._http_get = http_get
-        self._url = url
-        self.samples: list[float] = []
-
-    def sample(self) -> None:
-        body = self._http_get(self._url, 5.0)
-        if body is None:
-            return
-        val = metric(parse_prom(body), RUNNING)
-        if val is not None:
-            self.samples.append(val)
-
-    def mean(self) -> float:
-        return sum(self.samples) / len(self.samples) if self.samples else 0.0
+    return MetricsDelta(d(PROMPT_TOKENS), d(GENERATION_TOKENS), d(PREEMPTIONS), d(RUNNING_S))
 
 
 def start_sampler(

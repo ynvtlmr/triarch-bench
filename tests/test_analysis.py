@@ -2,15 +2,17 @@
 
 import csv
 import dataclasses
+from collections import defaultdict
 from pathlib import Path
 
 import pytest
-from synthetic import TRUE, make_row, manifest_cells, write, write_raw
+from synthetic import TRUE, cell_id, make_row, manifest_cells, write, write_raw
 
 from analysis import tables
 from analysis.__main__ import main
 from analysis.data import load
 from analysis.fit import SLICES, SliceResult, TrainSet, fit, train_set, verdict
+from bench import run_cell
 from predictor.manifest import write_manifest
 from predictor.specs import HARDWARE
 
@@ -84,10 +86,20 @@ def test_verdict_thresholds(mape, word):
 def _small_raw(raw: Path) -> None:
     """Two models' rows plus one row or note per drop-out path the pipeline must list."""
     picked = [c for c in manifest_cells(MANIFEST) if c["model"] in ("qwen3-0.6b", "qwen3-8b")]
+    hot = next(c for c in picked if (c["model"], c["hw"]) == ("qwen3-0.6b", "l40s"))
     for cell in picked:
         for t in (1, 2, 3):
-            if (cell["model"], cell["hw"], cell["concurrency"], t) != ("qwen3-8b", "l40s", "1", 3):
+            if (cell["model"], cell["hw"], cell["concurrency"], t) == ("qwen3-8b", "l40s", "1", 3):
+                continue
+            if cell is not hot or t == 1:
                 write(make_row(cell, t), raw)
+    # DESIGN §5: discarded tries kept without a marker; t2 awaits its re-run, t3 used all 3 tries
+    (raw / "discarded").mkdir()
+    discard = {"status": "anomaly-discarded", "anomaly_note": "SM clock CV 0.064"}
+    for t, n in ((2, 1), (3, 3)):
+        row = make_row(hot, t) | discard
+        for i in range(1, n + 1):
+            run_cell.write_row(row, raw / "discarded" / f"{cell_id(row)}.try{i}.csv", None, 350.0)
     thrash = next(c for c in picked if c["hw"] == "h200")
     write(make_row(thrash, 4, preemptions=2), raw)  # status kv-thrash, valid row
     bad = make_row(picked[0], 5) | {"image_digest": "", "concurrency": "abc"}
@@ -107,12 +119,22 @@ def test_pipeline_lists_every_drop_and_writes_outputs(tmp_path):
     _small_raw(raw)
     assert main(["--raw", str(raw), "--out", str(out), "--plots", str(plots)]) == 0
     with (out / "cell_status.csv").open(newline="") as f:
-        kinds = {r["kind"]: r["cause"] for r in csv.DictReader(f)}
-    assert kinds["annotated"].startswith("kv-thrash")
-    assert "image_digest" in kinds["invalid"]
-    assert kinds["not-in-manifest"] == "no sealed cell"
-    assert kinds["failed"] == "rc=1 server died"
-    assert kinds["missing"] == "no ok row yet"
+        status = list(csv.DictReader(f))
+    causes = defaultdict(set)
+    for r in status:
+        causes[r["kind"]].add(r["cause"])
+    assert {c.split(":")[0] for c in causes["annotated"]} == {"kv-thrash"}
+    assert any("image_digest" in c for c in causes["invalid"])
+    assert causes["not-in-manifest"] == {"no sealed cell"}
+    assert causes["failed"] == {"rc=1 server died", "anomaly-discarded on 3 tries, not re-run"}
+    assert causes["missing"] == {"no ok row yet"}
+    hot = [r for r in status if r["key"].startswith("qwen3-0.6b/l40s/") and r["trial"] != "1"]
+    assert sorted((r["kind"], r["trial"]) for r in hot) == [
+        ("discarded", "2"),
+        *[("discarded", "3")] * 3,
+        ("failed", "3"),
+    ]
+    assert causes["discarded"] == {"anomaly-discarded: SM clock CV 0.064"}
     summary = (out / "summary.txt").read_text()
     assert "M6 VERDICT: LOGO-l40s rung-3 MAPE" in summary
     assert "a100 500 W (datasheet 400 W)" in summary  # A1 enforced limit from .env.md

@@ -11,7 +11,10 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
 - **Primary metric = composite steady-state output tok/s** — the closed-loop window rate including
   continuous-batching re-prefill. This is what the predictor's `composite_tok_s` pre-registers.
 - **Pure decode tok/s** extracted from engine telemetry (`/metrics`: per-step prefill/generation token
-  counts, running batch) — validates `decode_tok_s` and the MBU tie.
+  counts, running batch) — validates `decode_tok_s` and the MBU tie. The mean running batch is the
+  window's increase in `vllm:request_inference_time_seconds_sum` divided by the window length
+  (Little's law); a gauge sampled every 2 s aliased with the closed-loop wave period
+  (`bench/telemetry.py`).
 - **ITL/TPOT p50** independently validates predicted `t_step` (separate battery row).
 - **TTFT**: predicted/validated at **C=1 only**; at higher C closed-loop TTFT is queue wait —
   relabeled "loaded TTFT", excluded from cross-GPU latency claims.
@@ -55,6 +58,10 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
 - M3 gate: counter probed **monotone on all three GPUs**; pre-decided fallback = 100 ms trapezoidal
   integration of power trace with stated aliasing bound.
 - 100 ms power + clock + throttle-reason trace: window alignment, anomaly discard (L40S thermal).
+- Idle power (PREFLIGHT §13 "no load"): mean board power over 3 s before each cell's warmup, with the
+  session server up and the model resident but no requests. It is the floor of the
+  power ∈ [idle, TDP] invariant, not a bare-GPU figure: the M3 H200 read 119 W this way and 81 W
+  with no process on the GPU.
 - Report both board tokens/W and facility-adjusted (P_board + form-factor host share) × PUE 1.3.
 
 ## 6. Sweep manifest + seal (D8/D9 + #8/#9)
@@ -77,9 +84,14 @@ Closed-loop `vllm bench serve --request-rate inf --max-concurrency C`, C ∈ {1,
 
 - Row → `<cell>.csv.tmp` → in-job schema validation → atomic rename → done-marker LAST containing the
   row hash. Marker-without-row / row-without-marker = not done.
-- Watchdog (login scrontab): diff sealed manifest vs valid markers → resubmit missing; rsync
+- `anomaly-discarded` (amendment A2): no marker; the row is kept as `raw/discarded/<cell>.try<N>.csv`
+  with its `.env.md` and `.bench.json`, annotated, and the trial is re-run. After 3 discarded tries
+  the trial is final (annotated failure). `kv-thrash` and `warmup-not-converged` rows keep their
+  marker: they are annotated, not discarded (§3, §4).
+- Watchdog (scrontab): diff sealed manifest vs valid markers → resubmit missing; rsync
   data/raw + markers to home; commit validated rows to a data branch after every session.
-- `drivers.lock` at repo root; prologue mismatch → exit without writing (annotated, resubmitted).
+- `drivers.lock` at repo root; prologue mismatch → exit without writing (annotated, resubmitted
+  with that node excluded for that GPU).
 - A100 venue = `sharing`/580.126.20 primary. M3 entry probes `sacctmgr show qos lowpriority`
   (PreemptMode/GraceTime) + scratch purge policy → RESEARCH.md §2.
 

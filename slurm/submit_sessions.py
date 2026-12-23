@@ -15,6 +15,12 @@ the unfinished session via `--submit --only-missing`. So one (group, trial) == o
 and long groups converge over successive watchdog passes. A `# split-note` comment is printed
 for every group that will need at least one resubmission.
 
+Submission order is L40S, A100, H200 (MILESTONES queue hardening #5), trial 1 of every group
+before trial 2. The QOS allows QOS_MAX_GPU_JOBS queued + running GPU jobs per user, so each call
+counts the user's jobs with squeue and submits at most the free slots; a (group, trial) already in
+the queue is not submitted twice. The watchdog tops up on every pass. Nodes listed in
+$TRIARCH_SCRATCH/driver_mismatch.log for the current lock value are excluded for that GPU.
+
 Dry-run by default (prints the sbatch lines; with TRIARCH_* env set they are copy-pasteable —
 unset env leaves quoted `$VAR` placeholders that will NOT expand if pasted). --submit to sbatch.
 """
@@ -23,8 +29,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import getpass
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -33,7 +41,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from bench.schema import cell_done  # noqa: E402  (needs REPO_ROOT on sys.path)
+
 TRIALS = (1, 2, 3)
+HW_ORDER = ("l40s", "a100", "h200")  # scarcity order
+QOS_MAX_GPU_JOBS = 5  # QOSMaxSubmitJobPerUserLimit, queued + running, gpu and sharing together
 SPLIT_FRACTION = 0.85
 
 # partition / gres / walltime per GPU venue (task spec; drivers.lock + RESEARCH.md §2).
@@ -49,21 +61,8 @@ PARTITION = {
     "l40s": {"partition": "sharing", "gres": "gpu:l40s:1", "time": "01:00:00"},
 }
 CAP_S = {"h200": 8 * 3600, "a100": 8 * 3600, "l40s": 3600}
+GPU_PARTITIONS = {spec["partition"] for spec in PARTITION.values()}
 ENV_VARS = ("TRIARCH_ROOT", "TRIARCH_SCRATCH", "TRIARCH_IMAGE", "TRIARCH_IMAGE_DIGEST")
-
-
-def _load_row_hash():
-    """Return bench.schema.row_hash if importable, else None (best-effort existence check)."""
-    try:
-        from bench.schema import row_hash
-    except Exception as exc:  # pragma: no cover - depends on cluster checkout
-        print(
-            f"# WARN bench.schema.row_hash unavailable ({exc}); --only-missing "
-            "falls back to marker+row existence (no hash verify)",
-            file=sys.stderr,
-        )
-        return None
-    return row_hash
 
 
 def read_groups(manifest: Path) -> dict[tuple[str, str, str], list[dict]]:
@@ -89,26 +88,46 @@ def _cell_id(group: tuple[str, str, str], cell: dict, trial: int) -> str:
     )
 
 
-def marker_valid(scratch: Path, cid: str, row_hash) -> bool:
-    """True iff done-marker + row + (when possible) matching hash all present (DESIGN.md §7)."""
-    marker = scratch / "markers" / f"{cid}.done"
-    row = scratch / "raw" / f"{cid}.csv"
-    if not (marker.is_file() and row.is_file()):
-        return False
-    if row_hash is None:
-        return True
-    try:
-        with row.open(newline="") as f:
-            first = next(csv.DictReader(f))
-        return marker.read_text().strip() == row_hash(first)
-    except Exception:
-        return False
-
-
 def trial_complete(
-    scratch: Path, group: tuple[str, str, str], cells: list[dict], trial: int, row_hash
+    scratch: Path, group: tuple[str, str, str], cells: list[dict], trial: int
 ) -> bool:
-    return all(marker_valid(scratch, _cell_id(group, c, trial), row_hash) for c in cells)
+    """Every cell done (valid marker + row + hash) or final (3 anomaly-discarded tries)."""
+    raw, markers = scratch / "raw", scratch / "markers"
+    return all(cell_done(raw, markers, _cell_id(group, c, trial)) for c in cells)
+
+
+def lock_mismatch_nodes(scratch: Path, lock: Path) -> dict[str, set[str]]:
+    """Nodes that failed the driver lock, per GPU, from run_session.sh's driver_mismatch.log
+    (`ts hw node want=X have=Y`). Only lines wanting the current lock value count, so a lock
+    amendment clears the list."""
+    want = {}
+    for line in lock.read_text().splitlines():
+        hw, sep, val = line.partition("=")
+        if sep and not hw.startswith("#"):
+            want[hw.strip()] = val.split()[0]
+    log = scratch / "driver_mismatch.log"
+    bad: dict[str, set[str]] = {}
+    for line in log.read_text().splitlines() if log.is_file() else []:
+        f = line.split()
+        if len(f) == 5 and f[3] == f"want={want.get(f[1])}":
+            bad.setdefault(f[1], set()).add(f[2])
+    return bad
+
+
+def queued_jobs() -> list[tuple[set[str], str]] | None:
+    """(partitions, job name) of the user's queued + running jobs; None if squeue is absent."""
+    if not shutil.which("squeue"):
+        return None
+    out = subprocess.run(
+        ["squeue", "-h", "-u", getpass.getuser(), "-o", "%P|%j"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    return [
+        (set(part.split(",")), name)
+        for part, _, name in (line.partition("|") for line in out.splitlines())
+    ]
 
 
 def trial1_node(scratch: Path, group: tuple[str, str, str], cells: list[dict]) -> str | None:
@@ -143,11 +162,15 @@ def resolve_env(strict: bool) -> dict[str, str]:
     return env
 
 
+def job_name(group: tuple[str, str, str], trial: int) -> str:
+    return "tri_{}_{}_{}_t{}".format(*group, trial)
+
+
 def build_sbatch(
     group: tuple[str, str, str],
     trial: int,
     env: dict[str, str],
-    exclude_node: str | None,
+    exclude: str | None,
     manifest: Path,
 ) -> list[str]:
     model, hw, dtype = group
@@ -158,7 +181,7 @@ def build_sbatch(
     argv = [
         "sbatch",
         "--parsable",
-        f"--job-name=tri_{model}_{hw}_{dtype}_t{trial}",
+        f"--job-name={job_name(group, trial)}",
         "-p",
         spec["partition"],
         f"--gres={spec['gres']}",
@@ -172,8 +195,8 @@ def build_sbatch(
     ]
     if "constraint" in spec:
         argv.append(f"--constraint={spec['constraint']}")
-    if exclude_node:
-        argv.append(f"--exclude={exclude_node}")
+    if exclude:
+        argv.append(f"--exclude={exclude}")
     argv += [f"{env['TRIARCH_ROOT']}/slurm/run_session.sh", model, hw, dtype, str(trial)]
     return argv
 
@@ -191,8 +214,8 @@ def main() -> int:
     ap.add_argument(
         "--only-missing",
         action="store_true",
-        help="skip a (group, trial) whose every cell already has a valid "
-        "marker+row+hash (used by the watchdog for resubmission)",
+        help="skip a (group, trial) whose every cell already has a valid marker+row+hash "
+        "or 3 discarded tries (used by the watchdog for resubmission)",
     )
     ap.add_argument(
         "--exclude-nodes",
@@ -223,15 +246,23 @@ def main() -> int:
     if args.submit:
         # sbatch --output dies at launch if logs/ is missing on fresh scratch (audit D1)
         (scratch / "logs").mkdir(parents=True, exist_ok=True)
-    row_hash = _load_row_hash() if args.only_missing else None
-    groups = read_groups(args.manifest)
+    groups = {
+        g: cells
+        for g, cells in read_groups(args.manifest).items()
+        if not args.only_hw or g[1] in args.only_hw
+    }
+    queued = queued_jobs()
+    if queued is None:
+        if args.submit:
+            sys.exit("submit_sessions: squeue not found; cannot respect the QOS job limit")
+        print("# squeue not found: dry run assumes an empty queue", file=sys.stderr)
+        queued = []
+    in_queue = {name for _, name in queued}
+    slots = QOS_MAX_GPU_JOBS - sum(1 for parts, _ in queued if parts & GPU_PARTITIONS)
+    lock = Path(os.environ.get("TRIARCH_DRIVERS_LOCK", REPO_ROOT / "drivers.lock"))
+    off_lock = lock_mismatch_nodes(scratch, lock)
 
-    submitted = 0
-    for group in sorted(groups):
-        model, hw, dtype = group
-        if args.only_hw and hw not in args.only_hw:
-            continue
-        cells = groups[group]
+    for (model, hw, dtype), cells in sorted(groups.items()):
         est, cap = group_est_s(cells), CAP_S[hw]
         if est > cap * SPLIT_FRACTION:
             print(
@@ -239,30 +270,43 @@ def main() -> int:
                 f"({cap * SPLIT_FRACTION:.0f}s) -> run_session.sh clean-exits; watchdog "
                 f"resubmits via --only-missing ({len(cells)} cells)"
             )
-        node1 = trial1_node(scratch, group, cells) if args.exclude_nodes else None
-        for trial in args.trial or TRIALS:
-            if args.only_missing and trial_complete(scratch, group, cells, trial, row_hash):
-                print(f"# skip {model}/{hw}/{dtype} t{trial}: all {len(cells)} cells valid")
-                continue
-            exclude = node1 if (args.exclude_nodes and trial != 1) else None
-            argv = build_sbatch(group, trial, env, exclude, args.manifest)
-            if args.submit:
-                res = subprocess.run(argv, check=False, capture_output=True, text=True)
-                jid = res.stdout.strip()
-                if res.returncode != 0:
-                    print(
-                        f"# FAILED {model}/{hw}/{dtype} t{trial}: {res.stderr.strip()}",
-                        file=sys.stderr,
-                    )
-                else:
-                    print(f"submitted {model}/{hw}/{dtype} t{trial} -> job {jid}")
-                    submitted += 1
-            else:
-                print(" ".join(shlex.quote(a) for a in argv))
-                submitted += 1
 
-    if args.submit:
-        print(f"# {submitted} session(s) submitted")
+    plan = sorted(
+        ((group, trial) for group in groups for trial in args.trial or TRIALS),
+        key=lambda gt: (HW_ORDER.index(gt[0][1]), gt[1], gt[0]),
+    )
+    submitted = deferred = 0
+    for group, trial in plan:
+        model, hw, dtype = group
+        tag = f"{model}/{hw}/{dtype} t{trial}"
+        cells = groups[group]
+        if args.only_missing and trial_complete(scratch, group, cells, trial):
+            print(f"# skip {tag}: all {len(cells)} cells done or final")
+            continue
+        if job_name(group, trial) in in_queue:
+            print(f"# skip {tag}: already queued or running")
+            continue
+        if slots <= 0:
+            deferred += 1
+            continue
+        exclude = set(off_lock.get(hw, ()))
+        node1 = trial1_node(scratch, group, cells) if args.exclude_nodes and trial != 1 else None
+        if node1:
+            exclude.add(node1)
+        argv = build_sbatch(group, trial, env, ",".join(sorted(exclude)) or None, args.manifest)
+        if not args.submit:
+            print(" ".join(shlex.quote(a) for a in argv))
+        else:
+            res = subprocess.run(argv, check=False, capture_output=True, text=True)
+            if res.returncode != 0:
+                print(f"# FAILED {tag}: {res.stderr.strip()}", file=sys.stderr)
+                continue
+            print(f"submitted {tag} -> job {res.stdout.strip()}")
+        submitted += 1
+        slots -= 1
+
+    verb = "submitted" if args.submit else "would submit"
+    print(f"# {submitted} session(s) {verb}; {deferred} deferred to a later pass (QOS job limit)")
     return 0
 
 

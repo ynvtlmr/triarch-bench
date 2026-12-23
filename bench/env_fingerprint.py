@@ -50,7 +50,9 @@ def collect(engine_flags: dict | None = None, gpu_index: int = 0) -> dict:
         "slurm_cpus_per_task": os.environ.get("SLURM_CPUS_PER_TASK", ""),
         "slurm_mem": os.environ.get("SLURM_MEM_PER_NODE", ""),
         "image_digest": os.environ.get("TRIARCH_IMAGE_DIGEST", ""),
-        "apptainer_version": _cmd(["apptainer", "--version"]) if shutil.which("apptainer") else "",
+        # the image has no apptainer binary: run_session.sh exports the host's version
+        "apptainer_version": os.environ.get("TRIARCH_APPTAINER_VERSION")
+        or (_cmd(["apptainer", "--version"]) if shutil.which("apptainer") else ""),
         "loadavg": _cmd(["cat", "/proc/loadavg"]),
         **_nvidia(gpu_index),
     }

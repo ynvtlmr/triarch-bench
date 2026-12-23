@@ -1,4 +1,4 @@
-.PHONY: predict manifest test lint type ci analyze plots repro paper
+.PHONY: predict manifest test lint type ci bench analyze plots repro paper
 
 predict:
 	uv run python -m predictor --write-exclusions
@@ -16,6 +16,19 @@ type:
 	uv run ty check
 
 ci: lint type test predict manifest
+
+# M3 one-cell baseline (C16, S_in 512, S_out 128, bf16, trial 1): writes the one-row manifest and
+# prints its sbatch line. SUBMIT=1 submits it; that needs the TRIARCH_* env (triarch.env.example).
+GPU ?= h200
+MODEL ?= qwen3-0.6b
+BENCH_MANIFEST = build/bench_$(MODEL)_$(GPU).csv
+bench:
+	@mkdir -p build
+	awk -F, -v m=$(MODEL) -v g=$(GPU) 'NR == 1 || ($$1 == m && $$2 == g && $$3 == "bf16" && \
+		$$4 == 16 && $$5 == 512 && $$6 == 128) {print; n++} END {exit n != 2}' \
+		data/manifest.csv > $(BENCH_MANIFEST)
+	python3 slurm/submit_sessions.py --manifest $(BENCH_MANIFEST) --trial 1 --only-missing \
+		$(if $(SUBMIT),--submit)
 
 # M6/M7 analysis: data/raw/*.csv -> data/derived/ (analyze), plus figures in plots/ (plots)
 analyze:

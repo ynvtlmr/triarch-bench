@@ -1,30 +1,37 @@
 #!/usr/bin/env bash
-# Login-node watchdog for the Triarch sweep (DESIGN.md §7). Intended for scrontab, e.g.:
-#   #SCRON -p short -t 00:10:00
-#   */15 * * * * TRIARCH_ROOT=$HOME/triarch-bench TRIARCH_SCRATCH=/scratch/y.talmor/triarch \
-#                $HOME/triarch-bench/slurm/watchdog.sh
+# Watchdog for the Triarch sweep (DESIGN.md §7). Runs from scrontab, e.g. (`scrontab -e`):
+#   #SCRON -p short -t 00:10:00 -o /scratch/y.talmor/triarch/logs/watchdog-%j.out
+#   */15 * * * * $HOME/triarch-bench/slurm/watchdog.sh
+# scrontab starts it as a batch job on a compute node, so it assumes nothing about cwd, PATH or
+# the login shell's environment: TRIARCH_ROOT defaults to this checkout and everything else comes
+# from $TRIARCH_ENV or $TRIARCH_ROOT/triarch.env (see triarch.env.example).
 #
 # Each pass, in order:
-#   1. diff sealed manifest cell-trials vs VALID markers (marker + row + matching hash present),
-#   2. resubmit the missing sessions   -> submit_sessions.py --submit --only-missing,
-#   3. rsync raw/ + markers/ to $HOME/triarch_backup/  (scratch is purgeable, RESEARCH.md §2),
-#   4. if the repo has a 'data' branch: commit the newly VALIDATED rows to it via a dedicated
-#      worktree -- never touching the checked-out (main) working tree.
+#   1. count sealed manifest cell-trials that are done (marker + row + matching hash) or final
+#      (3 anomaly-discarded tries, bench.schema.cell_done),
+#   2. top up the queue -> submit_sessions.py --submit --only-missing (QOS slot limit applies),
+#   3. rsync raw/ (with discarded/) + markers/ + the two logs to $HOME/triarch_backup/
+#      (scratch is purgeable, RESEARCH.md §2),
+#   4. if the repo has a 'data' branch: commit done rows with their .env.md and .bench.json,
+#      every discarded try and annotations.tsv to it via a dedicated worktree, never touching
+#      the checked-out (main) working tree.
 set -euo pipefail
 
-: "${TRIARCH_ROOT:?set TRIARCH_ROOT to the cluster repo checkout}"
-: "${TRIARCH_SCRATCH:?set TRIARCH_SCRATCH to the scratch root}"
+export PATH="${PATH:+$PATH:}/usr/local/bin:/usr/bin:/bin"
+TRIARCH_ROOT=${TRIARCH_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
+ENV_FILE=${TRIARCH_ENV:-$TRIARCH_ROOT/triarch.env}
+if [[ -f "$ENV_FILE" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
+fi
+export TRIARCH_ROOT
+: "${TRIARCH_SCRATCH:?set TRIARCH_SCRATCH (e.g. in triarch.env)}"
+# sessions submitted from inside this job must not inherit its Slurm context
+unset $(compgen -e | grep '^SLURM_') 2>/dev/null || true
 BACKUP="${TRIARCH_BACKUP:-$HOME/triarch_backup}"
 DATA_WT="${TRIARCH_DATA_WORKTREE:-$HOME/triarch_data_wt}"
-
-# Optional env file (image digest, HF_HOME, ...) so scrontab needs only the two vars above.
-if [[ -n "${TRIARCH_ENV:-}" && -f "${TRIARCH_ENV}" ]]; then
-  # shellcheck disable=SC1090
-  source "${TRIARCH_ENV}"
-elif [[ -f "${TRIARCH_ROOT}/triarch.env" ]]; then
-  # shellcheck disable=SC1091
-  source "${TRIARCH_ROOT}/triarch.env"
-fi
 
 cd "${TRIARCH_ROOT}"
 RAW="${TRIARCH_SCRATCH}/raw"
@@ -32,32 +39,24 @@ MARK="${TRIARCH_SCRATCH}/markers"
 mkdir -p "${RAW}" "${MARK}" "${BACKUP}"
 log() { printf '%s watchdog: %s\n' "$(date -u +%FT%TZ)" "$*"; }
 
-# --- emit the list of VALID cell ids (marker + row + matching hash) to stdout of the helper ---
-# Reused for both the manifest diff summary and the data-branch commit file list.
-valid_ids() {
+# --- "done <id>" / "final <id>" for every settled cell-trial on scratch (cwd = TRIARCH_ROOT) ---
+cell_states() {
   python3 - "${TRIARCH_SCRATCH}" <<'PY'
-import csv, pathlib, sys
-sys.path.insert(0, ".")  # TRIARCH_ROOT == cwd
-from bench.schema import row_hash
+import pathlib, sys
+from bench.schema import cell_done
 
 scratch = pathlib.Path(sys.argv[1])
 raw, mark = scratch / "raw", scratch / "markers"
-for marker in sorted(mark.glob("*.done")):
-    cid = marker.stem
-    row = raw / f"{cid}.csv"
-    if not row.is_file():
-        continue
-    try:
-        with row.open(newline="") as fh:
-            first = next(csv.DictReader(fh))
-    except Exception:
-        continue
-    if marker.read_text().strip() == row_hash(first):
-        print(cid)
+ids = {p.stem for p in mark.glob("*.done")}
+ids |= {p.name.split(".try")[0] for p in raw.glob("discarded/*.try*.csv")}
+for cid in sorted(ids):
+    state = cell_done(raw, mark, cid)
+    if state:
+        print(state, cid)
 PY
 }
 
-# --- 1. diff: expected in-scope cell-trials vs valid markers -----------------------------------
+# --- 1. diff: expected in-scope cell-trials vs settled ones -----------------------------------
 EXPECTED=$(python3 - <<'PY'
 import csv
 n = 0
@@ -68,16 +67,18 @@ with open("data/manifest.csv", newline="") as fh:
 print(n * 3)  # 3 trials/cell (DESIGN.md §4)
 PY
 )
-VALID_TXT=$(mktemp)
-valid_ids > "${VALID_TXT}"
-VALID_COUNT=$(wc -l < "${VALID_TXT}" | tr -d ' ')
-log "valid ${VALID_COUNT} / expected ${EXPECTED} cell-trials"
+STATES=$(mktemp)
+cell_states > "${STATES}"
+DONE_COUNT=$(grep -c '^done ' "${STATES}" || true)
+FINAL_COUNT=$(grep -c '^final ' "${STATES}" || true)
+log "done ${DONE_COUNT} + final ${FINAL_COUNT} / expected ${EXPECTED} cell-trials"
 
-# --- 2. resubmit missing sessions --------------------------------------------------------------
-if [[ "${VALID_COUNT}" -lt "${EXPECTED}" ]]; then
-  log "resubmitting missing sessions"
+# --- 2. top up the queue -----------------------------------------------------------------------
+if (( DONE_COUNT + FINAL_COUNT < EXPECTED )); then
   if [[ -z "${TRIARCH_IMAGE:-}" || -z "${TRIARCH_IMAGE_DIGEST:-}" ]]; then
     log "SWEEP STALLED: TRIARCH_IMAGE(_DIGEST) unset — triarch.env missing? resubmit skipped"
+  elif ! command -v sbatch >/dev/null || ! command -v squeue >/dev/null; then
+    log "SWEEP STALLED: sbatch/squeue not on PATH (${PATH}) — resubmit skipped"
   else
     python3 slurm/submit_sessions.py --submit --only-missing --exclude-nodes || \
       log "submit_sessions returned non-zero (continuing)"
@@ -86,13 +87,16 @@ else
   log "sweep complete; nothing to resubmit"
 fi
 
-# --- 3. backup raw/ + markers/ to home (belt-and-braces; scratch is purgeable) -----------------
+# --- 3. backup to home (belt-and-braces; scratch is purgeable) --------------------------------
 # append-only: NO --delete flags — the backup must survive a scratch purge (audit D2)
 rsync -a "${RAW}/" "${BACKUP}/raw/"
 rsync -a "${MARK}/" "${BACKUP}/markers/"
+for f in annotations.tsv driver_mismatch.log; do
+  if [[ -f "${TRIARCH_SCRATCH}/${f}" ]]; then cp "${TRIARCH_SCRATCH}/${f}" "${BACKUP}/"; fi
+done
 log "backup synced to ${BACKUP}"
 
-# --- 4. commit validated rows to the 'data' branch (never touch main) --------------------------
+# --- 4. commit settled rows to the 'data' branch (never touch main) ----------------------------
 if git rev-parse --git-dir >/dev/null 2>&1 && \
    git show-ref --verify --quiet refs/heads/data; then
   if [[ ! -d "${DATA_WT}/.git" && ! -f "${DATA_WT}/.git" ]]; then
@@ -105,27 +109,38 @@ if git rev-parse --git-dir >/dev/null 2>&1 && \
     log "data worktree not on 'data' (on '${CUR:-none}') -- refusing to commit"
   else
     mkdir -p "${DATA_WT}/data/raw" "${DATA_WT}/data/markers"
-    # Ship ONLY validated ids (both the row and its marker) into the data branch.
+    # done rows with their sidecars and marker, plus every kept discarded try (validated in-job)
     FILES=$(mktemp)
-    while IFS= read -r cid; do
-      [[ -n "${cid}" ]] || continue
-      printf 'raw/%s.csv\n' "${cid}"
-      printf 'markers/%s.done\n' "${cid}"
-    done < "${VALID_TXT}" > "${FILES}"
-    rsync -a --files-from="${FILES}" "${TRIARCH_SCRATCH}/" "${DATA_WT}/data/"
+    {
+      while read -r state cid; do
+        [[ "${state}" == done ]] || continue
+        printf '%s\n' "raw/${cid}.csv" "raw/${cid}.env.md" "raw/${cid}.bench.json" \
+          "markers/${cid}.done"
+      done < "${STATES}"
+      for try in "${RAW}"/discarded/*.try*.csv; do
+        [[ -f "${try}" ]] || continue
+        b=raw/discarded/$(basename "${try}" .csv)
+        printf '%s\n' "${b}.csv" "${b}.env.md" "${b}.bench.json"
+      done
+    } > "${FILES}"
+    # --ignore-missing-args: an older row may lack a sidecar
+    rsync -a --ignore-missing-args --files-from="${FILES}" "${TRIARCH_SCRATCH}/" "${DATA_WT}/data/"
     rm -f "${FILES}"
+    if [[ -f "${TRIARCH_SCRATCH}/annotations.tsv" ]]; then
+      cp "${TRIARCH_SCRATCH}/annotations.tsv" "${DATA_WT}/data/raw/annotations.tsv"
+    fi
     git -C "${DATA_WT}" add data/raw data/markers
     if git -C "${DATA_WT}" diff --cached --quiet; then
-      log "data branch: no new validated rows"
+      log "data branch: no new rows"
     else
       git -C "${DATA_WT}" commit -q \
-        -m "data: validated rows $(date -u +%FT%TZ) (${VALID_COUNT} cell-trials)"
-      log "data branch: committed (${VALID_COUNT} valid cell-trials)"
+        -m "data: $(date -u +%FT%TZ) (${DONE_COUNT} done + ${FINAL_COUNT} final cell-trials)"
+      log "data branch: committed (${DONE_COUNT} done + ${FINAL_COUNT} final)"
     fi
   fi
 else
   log "no 'data' branch (or not a git checkout) -- skipping commit"
 fi
 
-rm -f "${VALID_TXT}"
+rm -f "${STATES}"
 log "pass complete"

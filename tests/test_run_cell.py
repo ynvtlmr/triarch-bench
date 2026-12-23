@@ -8,8 +8,8 @@ import pytest
 
 from bench import run_cell
 from bench.nvml import PowerTrace
-from bench.schema import COLUMNS, row_hash, validate_row
-from bench.telemetry import MetricsDelta
+from bench.schema import COLUMNS, cell_done, row_hash, validate_row
+from bench.telemetry import MetricsDelta, delta, parse_prom
 
 
 class FakeNvml:
@@ -80,14 +80,16 @@ RES = {
     "completed": 112,
     "duration": 7.0,
 }
-TEL = MetricsDelta(prompt_tokens=112 * 512, generation_tokens=112 * 128, preemptions=0)
+TEL = MetricsDelta(
+    prompt_tokens=112 * 512, generation_tokens=112 * 128, preemptions=0, running_s=15.8 * 7.0
+)
 
 
 def _row(**overrides):
     kw = {"stats": _stats(), "converged": True, "tel": TEL, "res": RES}
     kw.update(overrides)
     return run_cell.build_row(
-        ARGS, FP, kw["res"], kw["stats"], 80.0, kw["converged"], 35.0, kw["tel"], 15.8
+        ARGS, FP, kw["res"], kw["stats"], 80.0, kw["converged"], 35.0, kw["tel"]
     )
 
 
@@ -106,6 +108,19 @@ def test_build_row_complete_valid_ok():
     assert row["status"] == "ok" and row["anomaly_note"] == ""
     assert row["energy_j"] == pytest.approx(1500.0)  # counter delta, not trapezoid
     assert row["mem_gb_alloc"] == 64.0
+    assert row["mean_running_batch"] == pytest.approx(15.8)
+
+
+def test_running_batch_is_a_time_average_from_the_inference_time_counter():
+    def page(inference_s: float) -> dict[str, float]:
+        labels = '{engine="0",model_name="Qwen/Qwen3-0.6B"}'
+        return parse_prom(
+            f"vllm:request_inference_time_seconds_sum{labels} {inference_s}\n"
+            f'vllm:request_inference_time_seconds_bucket{{le="0.5",engine="0"}} 9.0\n'
+        )
+
+    tel = delta(page(2.0), page(2.0 + 14.5 * 7.0))  # 14.5 requests running over the 7 s window
+    assert _row(tel=tel)["mean_running_batch"] == pytest.approx(14.5)
 
 
 def test_status_annotations():
@@ -169,6 +184,32 @@ def test_failed_measurement_leaves_no_row_or_marker(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="server died"):
         run_cell.main(_cli(row_p, mark_p))
     assert list(tmp_path.iterdir()) == []
+
+
+def test_discarded_tries_keep_evidence_without_marker(tmp_path, monkeypatch, capsys):
+    """DESIGN §5: anomaly-discarded = re-run, at most 3 tries; kv-thrash stays done + annotated."""
+    row_p, mark_p = tmp_path / "c.csv", tmp_path / "c.done"
+    hot = _row(stats=_stats(throttle=0x40))
+
+    def measure(a):
+        a.row.with_name("c.bench.json").write_text("{}")
+        return hot, FP
+
+    monkeypatch.setattr(run_cell, "measure", measure)
+    for _ in range(3):
+        assert cell_done(tmp_path, tmp_path, "c") is None
+        assert run_cell.main(_cli(row_p, mark_p)) == 0
+        assert not row_p.exists() and not mark_p.exists()
+    assert sorted(p.name for p in (tmp_path / "discarded").iterdir()) == [
+        f"c.try{n}.{ext}" for n in (1, 2, 3) for ext in ("bench.json", "csv", "env.md")
+    ]
+    assert capsys.readouterr().out.splitlines()[-1].startswith("anomaly-discarded try 3/3 (final")
+    assert cell_done(tmp_path, tmp_path, "c") == "final"
+
+    thrash = _row(tel=dataclasses.replace(TEL, preemptions=3))
+    monkeypatch.setattr(run_cell, "measure", lambda a: (thrash, FP))
+    assert run_cell.main(_cli(tmp_path / "k.csv", tmp_path / "k.done")) == 0
+    assert cell_done(tmp_path, tmp_path, "k") == "done"
 
 
 def test_warmup_converges_after_six_flat_buckets():

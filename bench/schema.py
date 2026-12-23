@@ -6,8 +6,10 @@ validator passes in-job; the marker contains the row's content hash (PLAN_REVIEW
 
 from __future__ import annotations
 
+import csv
 import hashlib
 from dataclasses import dataclass, fields
+from pathlib import Path
 
 # Ordered CSV columns. Provenance columns are mandatory — a row without full provenance is invalid.
 COLUMNS = [
@@ -92,6 +94,10 @@ NUMERIC = {
 
 VALID_STATUS = {"ok", "harness-limited", "kv-thrash", "warmup-not-converged", "anomaly-discarded"}
 
+# DESIGN §5 discard rule: an anomaly-discarded trial gets no marker and is re-run. Each try is kept
+# as evidence in raw/discarded/<cell_id>.try<N>.csv; after MAX_DISCARDED_TRIES the trial is final.
+MAX_DISCARDED_TRIES = 3
+
 
 @dataclass
 class Violation:
@@ -174,8 +180,6 @@ def validate_csv(
     path: str, tdp_by_hw: dict[str, float] | None = None
 ) -> dict[int, list[Violation]]:
     """Validate every row of a raw CSV. Returns {line_number: violations} for bad rows only."""
-    import csv
-
     bad: dict[int, list[Violation]] = {}
     with open(path, newline="") as f:
         reader = csv.DictReader(f)
@@ -188,6 +192,24 @@ def validate_csv(
             if issues:
                 bad[i] = issues
     return bad
+
+
+def discarded_tries(raw_dir: str | Path, cell_id: str) -> list[Path]:
+    """The kept anomaly-discarded tries of one cell-trial, oldest first."""
+    return sorted(Path(raw_dir, "discarded").glob(f"{cell_id}.try*.csv"))
+
+
+def cell_done(raw_dir: str | Path, marker_dir: str | Path, cell_id: str) -> str | None:
+    """Why a cell-trial needs no more runs: "done" = row + marker holding its hash (DESIGN §7),
+    "final" = MAX_DISCARDED_TRIES anomaly-discarded tries. None = run it."""
+    try:
+        with Path(raw_dir, f"{cell_id}.csv").open(newline="") as f:
+            digest = row_hash(next(csv.DictReader(f)))
+        if Path(marker_dir, f"{cell_id}.done").read_text().strip() == digest:
+            return "done"
+    except (OSError, StopIteration):
+        pass
+    return "final" if len(discarded_tries(raw_dir, cell_id)) >= MAX_DISCARDED_TRIES else None
 
 
 # sanity: dataclass fields unused warning suppression

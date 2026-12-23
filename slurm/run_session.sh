@@ -67,14 +67,11 @@ PY
 TODO=()
 while read -r C SI SO DUR PRED; do
   ID=$(cell_id "$C" "$SI" "$SO")
-  # done = marker AND row AND matching hash; anything else is redone (run_cell clears stale state)
-  if [[ -f "$MARK/$ID.done" && -f "$RAW/$ID.csv" ]] && python3 - "$RAW/$ID.csv" "$MARK/$ID.done" <<'PY' 2>/dev/null
-import csv, sys
-from bench.schema import row_hash
-row = next(csv.DictReader(open(sys.argv[1])))
-sys.exit(open(sys.argv[2]).read().strip() != row_hash(row))
-PY
-  then echo "skip $ID (done)"; continue; fi
+  # done = marker AND row AND matching hash; final = 3 anomaly-discarded tries (bench.schema).
+  # Anything else is (re)run; run_cell clears stale state.
+  state=$(python3 -c 'import sys; from bench.schema import cell_done; print(cell_done(*sys.argv[1:]) or "")' \
+    "$RAW" "$MARK" "$ID")
+  if [[ -n "$state" ]]; then echo "skip $ID ($state)"; continue; fi
   TODO+=("$C $SI $SO $DUR $PRED")
 done <<< "$CELLS"
 (( ${#TODO[@]} )) || { echo "session $MODEL/$HW/$DTYPE t$TRIAL: all cells done"; exit 0; }
@@ -84,6 +81,7 @@ echo "session $MODEL/$HW/$DTYPE trial=$TRIAL node=$(hostname) driver=$have pendi
 # Loopback must bypass the node's Squid proxy; weights come from the staged cache, offline.
 export no_proxy=127.0.0.1,localhost NO_PROXY=127.0.0.1,localhost
 export HF_HUB_OFFLINE=1 VLLM_NO_USAGE_STATS=1 PYTHONNOUSERSITE=1
+TRIARCH_APPTAINER_VERSION=$(apptainer --version); export TRIARCH_APPTAINER_VERSION  # for env.md
 # compile/JIT caches default to $HOME (quota); keep them on scratch, shared across sessions
 CACHE="$TRIARCH_SCRATCH/cache"
 export VLLM_CACHE_ROOT="$CACHE/vllm" TRITON_CACHE_DIR="$CACHE/triton" FLASHINFER_WORKSPACE_BASE="$CACHE"
@@ -95,11 +93,14 @@ while ss -Htln "sport = :$PORT" | grep -q .; do PORT=$(( PORT + 1 )); done
 SERVER_LOG="$TRIARCH_SCRATCH/logs/server-$SLURM_JOB_ID.log"
 setsid "${IN_IMAGE[@]}" python3 -m bench.run_cell serve --model "$MODEL" --dtype "$DTYPE" \
   --port "$PORT" > "$SERVER_LOG" 2>&1 &
-SERVER=$!  # alive while the server runs; after setsid it is also the process-group id (vllm
-           # spawns EngineCore children), but the group exists only once setsid has run
+SERVER=$!  # the apptainer starter; after setsid it is also the process-group id
+# TERM only the starter: it forwards the signal to vllm and unmounts the image once vllm has
+# exited. A TERM to the whole group also kills the squashfuse helper, and vllm's exit handlers
+# then fault on the vanished mount (Errno 107, then Bus error). The group KILL is for a hang.
 stop_server() {
-  kill -TERM -- "-$SERVER" 2>/dev/null || return 0
-  for _ in {1..30}; do kill -0 -- "-$SERVER" 2>/dev/null || return 0; sleep 1; done
+  kill -TERM "$SERVER" 2>/dev/null || return 0
+  for _ in {1..60}; do kill -0 "$SERVER" 2>/dev/null || return 0; sleep 1; done
+  echo "server ignored TERM for 60 s; killing its process group" >&2
   kill -KILL -- "-$SERVER" 2>/dev/null || true
 }
 trap stop_server EXIT
@@ -135,10 +136,12 @@ for cell in "${TODO[@]}"; do
   fi
   echo "run $ID (est ${DUR}s, $(remaining)s left)"
   # run_cell measures, validates in-job, writes $ROW.tmp -> atomic mv -> $MARKER with row hash.
+  # An anomaly-discarded try lands in $RAW/discarded/ with no marker: annotated, re-run later.
   if "${IN_IMAGE[@]}" python3 -m bench.run_cell --model "$MODEL" --hw "$HW" --dtype "$DTYPE" \
       --concurrency "$C" --seq-in "$SI" --seq-out "$SO" --trial "$TRIAL" --port "$PORT" \
       --row "$RAW/$ID.csv" --marker "$MARK/$ID.done" --pred-tok-s "$PRED" >> "$LOGS/$ID.log" 2>&1; then
     tail -2 "$LOGS/$ID.log"
+    [[ -f "$MARK/$ID.done" ]] || annotate "$ID" "$(tail -1 "$LOGS/$ID.log")"
   else
     rc=$?
     annotate "$ID" "rc=$rc $(tail -1 "$LOGS/$ID.log")"
