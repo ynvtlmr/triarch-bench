@@ -1,7 +1,7 @@
 model,dtype,profile,metric,a100,a100_C,h200,h200_C,l40s,l40s_C,winner,robust_pm20
-qwen3-0.6b,bf16,batch,tok_s,9045.12,64,16424.1,64,373.05,1,h200,
-qwen3-0.6b,bf16,batch,tok_per_usd,1.6363e+07,64,1.60236e+07,64,1.29133e+06,1,a100,False
-qwen3-0.6b,bf16,batch,tok_per_j,24.8457,64,29.4774,64,1.59988,1,h200,
-qwen3-0.6b,bf16,interactive,tok_s,9045.12,64,16424.1,64,373.05,1,h200,
-qwen3-0.6b,bf16,interactive,tok_per_usd,1.6363e+07,64,1.60236e+07,64,1.29133e+06,1,a100,False
-qwen3-0.6b,bf16,interactive,tok_per_j,24.8457,64,29.4774,64,1.59988,1,h200,
+qwen3-0.6b,bf16,batch,tok_s,9045.12,64,16424.1,64,6143.04,64,h200,
+qwen3-0.6b,bf16,batch,tok_per_usd,1.6363e+07,64,1.60236e+07,64,2.12644e+07,64,l40s,False
+qwen3-0.6b,bf16,batch,tok_per_j,24.8457,64,29.4774,64,19.9102,64,h200,
+qwen3-0.6b,bf16,interactive,tok_s,9045.12,64,16424.1,64,6143.04,64,h200,
+qwen3-0.6b,bf16,interactive,tok_per_usd,1.6363e+07,64,1.60236e+07,64,2.12644e+07,64,l40s,False
+qwen3-0.6b,bf16,interactive,tok_per_j,24.8457,64,29.4774,64,19.9102,64,h200,
