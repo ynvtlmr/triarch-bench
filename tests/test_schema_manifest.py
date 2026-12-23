@@ -76,6 +76,14 @@ def test_power_over_tdp_rejected():
     assert any(v.column == "power_p99_w" for v in validate_row(r, tdp_w=700.0))
 
 
+def test_power_p99_slack_is_ten_percent():
+    """A8: A100 tries read p99 515-528 W under the 500 W cap; 10% over the cap still fails."""
+    r = copy.copy(GOOD) | {"idle_power_w": "60.0", "mean_power_w": "406.0"}
+    assert validate_row(r | {"power_p99_w": "528.0"}, tdp_w=500.0) == []
+    over = validate_row(r | {"power_p99_w": "551.0"}, tdp_w=500.0)
+    assert any(v.column == "power_p99_w" for v in over)
+
+
 def test_kv_preemptions_on_ok_row_rejected():
     r = copy.copy(GOOD)
     r["num_kv_preemptions"] = "3"

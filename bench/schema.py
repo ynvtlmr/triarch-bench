@@ -109,6 +109,9 @@ def _num(row: dict, key: str) -> float:
     return float(row[key])
 
 
+P99_POWER_SLACK = 1.10
+
+
 def validate_row(row: dict, tdp_w: float | None = None) -> list[Violation]:
     """All sanity invariants from PREFLIGHT §12/§13 + PLAN_REVIEW #4/#13/#14. Empty list = valid."""
     v: list[Violation] = []
@@ -152,11 +155,12 @@ def validate_row(row: dict, tdp_w: float | None = None) -> list[Violation]:
                 )
             )
 
-    # power window (D11): idle <= mean <= p99 <= TDP (+3% sensor slack)
+    # power window (D11): idle <= mean <= p99 <= TDP. A8: +10% slack, since 100 ms NVML samples
+    # under the A100 nodes' 500 W cap read up to 528 W; the cap holds over a longer window
     idle, mean, p99 = (_num(row, k) for k in ("idle_power_w", "mean_power_w", "power_p99_w"))
     if not idle <= mean <= p99:
         v.append(Violation("mean_power_w", f"power ordering broken: {idle} <= {mean} <= {p99}"))
-    if tdp_w is not None and p99 > tdp_w * 1.03:
+    if tdp_w is not None and p99 > tdp_w * P99_POWER_SLACK:
         v.append(Violation("power_p99_w", f"p99 power {p99} exceeds TDP {tdp_w}"))
 
     # engine telemetry sanity (PLAN_REVIEW #3/#13)
