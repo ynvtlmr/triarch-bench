@@ -5,7 +5,7 @@ author:
   - Independent researcher, Vancouver, Canada; ynvtlmr@gmail.com; ORCID 0009-0008-1395-3958
 date: "Preprint draft, {{build_date}}"
 abstract: |
-  We measure LLM inference throughput, cost and energy for eight open-weight models on three NVIDIA accelerators with different memory systems: A100-80GB with HBM2e at 2.04 TB/s, H200 with HBM3e at 4.8 TB/s, and L40S with GDDR6 at 0.864 TB/s. All three run one pinned vLLM container under one driver. A first-principles roofline predictor sees only datasheet specifications and model architecture, and its four global constants are fit on two GPUs and scored on the third. The sweep, the held-out split, the folds and the prior predictions were published as a GitHub release on 2026-07-07, before the first measurement. On the headline fold, which holds out the GDDR6 L40S, the structured predictor's mean absolute percentage error is {{mape:LOGO-l40s:mape_r3}} over {{mape:LOGO-l40s:n_eval}} cells, against {{mape:LOGO-l40s:mape_r1}} for the uncalibrated roofline and {{mape:LOGO-l40s:mape_bw}} for scaling a measured GPU by peak bandwidth. The L40S noise floor from a daily sentinel cell is {{floor:l40s}}. The pre-registered verdict is {{verdict}}. Under the discard rule in force before a post-seal amendment, it is {{sens:pre_a6:verdict}}. We also report where the L40S wins tokens per dollar across a ±20% price band, which GPU wins tokens per joule, and what FP8 buys on Hopper and Ada.
+  We measure LLM inference throughput, cost and energy for eight open-weight models on three NVIDIA accelerators with different memory systems: A100-80GB with HBM2e at 2.04 TB/s, H200 with HBM3e at 4.8 TB/s, and L40S with GDDR6 at 0.864 TB/s. All three run one pinned vLLM container under one driver. A first-principles roofline predictor sees only datasheet specifications and model architecture, and its global constants are fit on two GPUs and scored on the third. The sweep, the held-out split, the folds and the prior predictions were published as a GitHub release on 2026-07-07, before the first measurement. The sealed predictions, made with unfitted prior constants, miss the 15% bound on every GPU, with throughput errors of {{sealed:l40s}} on the L40S, {{sealed:a100}} on the A100 and {{sealed:h200}} on the H200. The pre-registered test fits the constants first. On the headline fold, which holds out the GDDR6 L40S, the fitted predictor's mean absolute percentage error is {{mape:LOGO-l40s:mape_r3}} over {{mape:LOGO-l40s:n_eval}} cells, against {{mape:LOGO-l40s:mape_r1}} for the uncalibrated roofline and {{mape:LOGO-l40s:mape_bw}} for scaling a measured GPU by peak bandwidth. The L40S noise floor from a daily sentinel cell is {{floor:l40s}}. The pre-registered verdict is {{verdict}}. Under the discard rule in force before a post-seal amendment, it is {{sens:pre_a6:verdict}}. One of the four sealed constants, a bandwidth ramp, fit to zero on every fold, so three constants carry the result. Three post-seal analyses extend it. Fits on 20 cells of the two calibration GPUs predict the L40S with a median error of {{budget:l40s:20:mape_median}}. Choosing the GPU with the most predicted tokens per dollar loses {{choice:predictor:mean_loss_all}} of the achievable value on average, against {{choice:bandwidth:mean_loss_all}} for choosing by peak bandwidth. On four more GPUs, predicted before any of them ran, the throughput error ranges over {{tier_e_range}}. We also report where the L40S wins tokens per dollar across a ±20% price band, which GPU wins tokens per joule, and what FP8 buys on Hopper and Ada.
 
   **Keywords:** LLM inference; GPU benchmarking; roofline model; performance prediction; leave-one-GPU-out validation; pre-registration; energy efficiency; memory bandwidth; vLLM.
 keywords: [LLM inference, GPU benchmarking, roofline model, performance prediction, leave-one-GPU-out validation, pre-registration, energy efficiency, memory bandwidth, vLLM]
@@ -13,7 +13,7 @@ keywords: [LLM inference, GPU benchmarking, roofline model, performance predicti
 
 # Introduction
 
-Choosing an inference GPU usually means renting each candidate and measuring. Roofline tools offer a shortcut. Given a datasheet and a model's architecture, they estimate decode throughput from the bytes each step must move [@williams2009roofline; @li2023llmanalysis; @yuan2024llmviewer; @bambhaniya2024genz]. Simulators such as Vidur profile operators on the target device first [@agrawal2024vidur]. The shortcut has not been tested on a GPU whose measurements played no part in calibration, with the protocol fixed before any measurement existed.
+Choosing an inference GPU usually means renting each candidate and measuring. Roofline tools offer a shortcut. Given a datasheet and a model's architecture, they estimate decode throughput from the bytes each step must move [@williams2009roofline; @li2023llmanalysis; @yuan2024llmviewer; @bambhaniya2024genz]. Simulators such as Vidur profile operators on the target device first [@agrawal2024vidur]. Recent studies score such estimates on GPUs left out of the fit [@argerich2026wattgpu; @yao2026kernelsight; @moslem2026serving]. We know of none that published its predictions, its sweep and its pass threshold before the first measurement.
 
 This paper runs that test on three NVIDIA accelerators that share one software stack and one driver but differ in memory system. The H200 has 2.35 times the peak bandwidth of the A100-80GB and 5.56 times that of the L40S. A predictor with only global constants is fit on two GPUs and scored on the third. The headline fold holds out the L40S, the only GDDR6 part and the GPU a cost-sensitive buyer most wants predicted.
 
@@ -27,11 +27,15 @@ The study answers five questions:
 - **RQ3, secondary.** What does FP8 buy on Hopper, which has FP8 tensor cores, and on Ada, where the predictor assumes weight-only FP8 kernels?
 - **RQ4.** Does the GPU that wins tokens per joule also win tokens per dollar?
 
-The contributions are a pre-registered leave-one-GPU-out test of a datasheet-only roofline against two baselines and a daily noise floor; a same-container dataset of {{n_cells}} measured cells with NVML energy and per-sample power and clock traces, listing every discarded try with its cause; and a pipeline in which `make repro` regenerates every derived table and figure from the raw CSVs and `make paper` fills this paper's numbers from them.
+The contributions are a pre-registered leave-one-GPU-out test of a datasheet-only roofline against two baselines and a daily noise floor; a same-container dataset of {{n_cells}} measured cells with NVML energy and per-sample power and clock traces, listing every discarded try with its cause; a post-seal study of how few calibration cells the predictor needs, what its GPU choices cost in tokens per dollar, and how it does on four more GPUs predicted before they ran; and a pipeline in which `make repro` regenerates every derived table and figure from the raw CSVs and `make paper` fills this paper's numbers from them.
 
 # Related work
 
-**Performance prediction.** Vidur simulates LLM serving from operator profiles taken on the target GPU and reports under 9% latency error [@agrawal2024vidur]. Habitat predicts training iteration time on a target GPU by scaling each operation measured on a GPU the user owns, with 11.8% mean error across six GPUs [@yu2021habitat]. LLMCompass evaluates hardware designs for LLM inference with 10.9% mean operator-latency error [@zhang2024llmcompass]. GenZ, a first-order analytical model of distributed inference platforms, reports a maximum geomean error of 5.82% [@bambhaniya2024genz]. These errors come from different workloads, metrics and splits, so they are not comparable with each other or with ours. llm-analysis and LLM-Viewer compute latency and memory from specifications, and llm-analysis calls its numbers lower bounds [@li2023llmanalysis; @yuan2024llmviewer]. Our rung 3 uses the same roofline arithmetic [@williams2009roofline] and the memory-bandwidth-utilization framing known as MBU [@databricks2023mbu]. What we add is the protocol: global constants, a held-out GPU, and thresholds published before the data.
+**Performance prediction.** Vidur simulates LLM serving from operator profiles taken on the target GPU and reports under 9% latency error [@agrawal2024vidur]. Habitat predicts training iteration time on a target GPU by scaling each operation measured on a GPU the user owns, with 11.8% mean error across six GPUs [@yu2021habitat]. LLMCompass evaluates hardware designs for LLM inference with 10.9% mean operator-latency error [@zhang2024llmcompass]. GenZ, a first-order analytical model of distributed inference platforms, reports a maximum geomean error of 5.82% [@bambhaniya2024genz]. These errors come from different workloads, metrics and splits, so they are not comparable with each other or with ours. llm-analysis and LLM-Viewer compute latency and memory from specifications, and llm-analysis calls its numbers lower bounds [@li2023llmanalysis; @yuan2024llmviewer]. Our rung 3 uses the same roofline arithmetic [@williams2009roofline] and the memory-bandwidth-utilization framing known as MBU [@databricks2023mbu]. 
+
+**Prediction on unseen GPUs.** Four 2026 preprints are the closest work. WattGPU trains gradient-boosted trees on public specifications and holds out one of eight GPUs at a time, with median errors of 24.9% offline and 8.5% under a server load for inter-token latency, and 3.4% and 13.5% for power [@argerich2026wattgpu]. KernelSight-LM learns per-kernel efficiencies on profiled GPUs and predicts a held-out GB200 with median errors of 3.0% for throughput and 12.8% for TPOT [@yao2026kernelsight]. ServeCast calibrates on the target GPU and transfers across models, not GPUs [@incerto2026servecast]. Moslem and Kelleher correct a roofline bound for TPOT with factors learned from 3,286 public runs, and fix each method before measuring each of five test batches on eleven GPUs [@moslem2026serving]. Corrections learned from the public runs alone had a median error of 63.0% on three GPUs absent from training. Adding 530 of their own runs cut it to 11.5%, and one measured run on the target GPU brought the rescaled bound below 7% on every NVIDIA batch.
+
+Holding out a GPU, a roofline with fitted efficiencies, and blind tests are therefore not new here. We add four things. The predictions, the sweep and the pass threshold were public and timestamped before the first run. The predictor has three constants, fit in one container under one driver, and needs no run on the target GPU. We measure how few calibration cells those constants need. We score the predictions on the purchase decision, in tokens per dollar lost, and measure energy on the same cells.
 
 **Measurement and energy.** MLPerf Inference fixes scenarios and rules for measuring inference across systems [@reddi2020mlperf]. ML.ENERGY measures inference energy for 40 model architectures across 6 tasks [@chung2025mlenergy], and Samsi et al. measured LLaMA inference energy on V100 and A100 GPUs [@samsi2023words]. POLCA uses the power patterns of LLM inference to oversubscribe cluster power [@patel2023polca]. Yang et al. found that nvidia-smi samples power over about 25% of the runtime on A100 and H100 [@yang2024nvidiasmi], which is why we integrate the energy counter instead of averaging sampled power. All runs use vLLM [@kwon2023vllm] with chunked prefill [@agrawal2024sarathi].
 
@@ -115,15 +119,27 @@ Fits use only sealed train cells. The random slice scores the 54 held-out cells 
 ## Predictor ladder
 
 For a cell with concurrency B, input length S~in~ and output length S~out~, the mean decode context is S̄ = S~in~ + S~out~/2. A model with L layers, h~kv~ KV heads of dimension d~h~ and N parameters stores k = 2 L h~kv~ d~h~ b~kv~ bytes of KV cache per token, with b~kv~ = 2 for BF16. A decode step reads the decode weights W~d~, the parameter bytes W minus any untied input embedding, and the KV cache of all B sequences. With peak bandwidth β and dense compute F,
-$$t_{\text{mem}} = \frac{W_d + B\,\bar S\,k}{\beta\,\eta(B)}, \qquad t_{\text{cmp}} = \frac{2NB + 4B\,\bar S\,L\,h\,d_h}{F\,\mu},$$
-$$t_{\text{step}} = \max(t_{\text{mem}}, t_{\text{cmp}}) + \tau, \qquad t_{\text{pf}} = \max\!\left(\frac{2NS_{in}B}{F\,\mu},\ \frac{W}{\beta\,\eta(B)}\right) + \tau,$$
+$$t_{\text{mem}} = \frac{W_d + B\,\bar S\,k}{\beta\,\eta}, \qquad t_{\text{cmp}} = \frac{2NB + 4B\,\bar S\,L\,h\,d_h}{F\,\mu},$$
+$$t_{\text{step}} = \max(t_{\text{mem}}, t_{\text{cmp}}) + \tau, \qquad t_{\text{pf}} = \max\!\left(\frac{2NS_{in}B}{F\,\mu},\ \frac{W}{\beta\,\eta}\right) + \tau,$$
 where h is the number of query heads and t~pf~ is the prefill of B prompts with a weight-read floor. Each wave of B requests costs one prefill and S~out~ decode steps, so
 $$X = \frac{B\,S_{out}}{t_{\text{pf}} + S_{out}\,t_{\text{step}}}.$$
-Rung 1 sets η = μ = 1 and τ = 0, the uncalibrated roofline. Rung 2 fits η = η~max~ and μ = μ~eff~. Rung 3 fits four constants: a bandwidth ramp η(B) = η~max~ B / (B + b~½~), μ~eff~ and a per-step overhead τ. No constant is fit per GPU. The sealed priors are η~max~ = 0.75, μ~eff~ = 0.50, b~½~ = 2 and τ = 25 µs. For FP8, weights take one byte, the KV cache stays BF16, and F is the FP8 compute in Table 1. Predicted TPOT is t~step~.
+Rung 1 sets η = μ = 1 and τ = 0, the uncalibrated roofline. Rung 2 fits η = η~max~ and μ = μ~eff~. Rung 3 adds a per-step overhead τ, which gives three constants. No constant is fit per GPU. The sealed priors are η~max~ = 0.75, μ~eff~ = 0.50 and τ = 25 µs.
+
+The sealed rung 3 had a fourth constant, a bandwidth ramp η(B) = η~max~ B / (B + b~½~) with prior b~½~ = 2. On every slice b~½~ fit to its lower bound of 0.001, which makes the ramp 1 within 0.1% at every concurrency. We dropped it after the seal. Dropping it changes no slice's MAPE for throughput or TPOT by more than {{no_ramp_shift}} points. The verdict and the rung-3 columns of Table 4 keep the sealed form, and the post-seal analyses use the three-constant form. For FP8, weights take one byte, the KV cache stays BF16, and F is the FP8 compute in Table 1. Predicted TPOT is t~step~.
 
 ## Fitting, scoring and profiles
 
 Rungs 2 and 3 are fit by soft-L1 least squares on log(predicted / measured) composite throughput, rounded to four significant digits, and a slice with fewer than two cells per constant is not fit. Slices are scored by MAPE = (100/n) Σ |p~i~ / m~i~ − 1| on throughput and on TPOT. The bandwidth-ratio baseline predicts a cell from the same cell on the other GPUs, scaled by datasheet bandwidth and averaged geometrically, and rung 3 is also reported on that subset. Tokens per dollar is throughput × 3600 / price, taken at each GPU's best concurrency at S~in~ = 512, S~out~ = 128. RQ2's break-even ratio R is the L40S's tokens per dollar over the best rival's on the same cell. An L40S win is robust if it survives its price rising 20% and the rival's falling 20%, which needs R above 1.5. FP8 speedups are set against the decode-bytes ratio and the compute ratio.
+
+## Post-seal analyses
+
+Three analyses were designed after the seal and after most of the sweep had run, so they are exploratory and do not enter the verdict. They use the three-constant rung 3.
+
+**Calibration budget.** For each held-out GPU we draw n train cells at random from the other two, fit, and score every cell of the held-out GPU. We repeat this 50 times for each n from 8 to 80 with a fixed seed.
+
+**GPU choice.** For each workload measured on all three GPUs, a rule picks the GPU with the most predicted tokens per dollar, and we record the share of measured tokens per dollar lost to that pick. The predictor scores each GPU with the fit that held it out. The rival rules use the uncalibrated roofline, peak bandwidth, or the GPU that wins most often, which is known only in hindsight. We repeat the comparison at the eight corners of the ±20% price band.
+
+**Blind test on four more GPUs.** We froze the all-train constants and published predictions as a GitHub release ([pending: release link, due before the first run on these GPUs]{.slot}) for the BF16 cells of Qwen3-0.6B, 4B and 8B on an RTX PRO 6000 Blackwell Server Edition, an H100-80GB SXM, an L40 and an RTX A5000 before running any of them. Each GPU has up to five workloads per model, C = 1, 4, 16 and 64 at S~in~ = 512 and C = 16 at S~in~ = 2048, with S~out~ = 128 and two trials. The claim, fixed with the predictions, is a throughput MAPE below 15% on each GPU. The L40 has the L40S's bandwidth and half its datasheet BF16 compute, so the pair separates the two terms. The drivers differ from the study's, and the repository records each one.
 
 ## Use of AI tools
 
@@ -133,7 +149,7 @@ The author designed the study. Claude, an AI model by Anthropic, was used to wri
 
 The v0.2-seal release, published at 2026-07-07T21:41:03Z, fixed the manifest, the held-out split, the folds, the Tier-D grid, the rung-1 and rung-3 prior predictions, the container digest and the decision thresholds, and the manifest still hashes to the sealed value. Four corrections to the predictor's accounting from an internal design review were committed before the seal.
 
-After the seal we amended the measurement protocol eight times and the analysis once. None changed the predictor, the manifest, the folds or the thresholds. For each we give the trigger, the evidence, and whether study rows existed when it was decided. All are dated 2026-12-23 except A1. Before A2 the only study rows were an end-to-end check of the Qwen3-0.6B baseline cell on each GPU, which gave one H200 / A100 ratio and one discarded L40S try.
+After the seal we amended the measurement protocol eight times and the analysis twice. None changed the sealed predictor, the manifest, the folds or the thresholds that decide the verdict. For each we give the trigger, the evidence, and whether study rows existed when it was decided. All are dated 2026-12-23 except A1. Before A2 the only study rows were an end-to-end check of the Qwen3-0.6B baseline cell on each GPU, which gave one H200 / A100 ratio and one discarded L40S try.
 
 - **A1, 2026-12-22, A100 venue. Before any study row.** Five of the six sealed `sharing` DGX nodes were down, and A100 requests landed on PCIe cards with driver 545.23.08 and a 300 W cap. A100 cells moved to SXM4-80GB nodes on the `gpu` partition with driver 570.86.15, so all three GPUs share one driver. Node d1029 enforces 500 W against a 400 W TDP, and power validation uses each node's enforced limit.
 - **A2, discarded tries are re-run. After the check rows.** The L40S check try was discarded for an SM clock CV of 0.064 yet got a done-marker, so its trial would never have been re-run.
@@ -144,8 +160,9 @@ After the seal we amended the measurement protocol eight times and the analysis 
 - **A7, sentinel and extra trials. During the sweep, before any sentinel ran.** The design named a daily sentinel but left its cell, scheduling and affected cells undefined.
 - **A8, 10% slack on p99 power. During the sweep, after about 790 rows.** The row check allowed p99 power 3% above the enforced limit. On A100, 30 tries of 23 cells read 515-528 W against the 500 W cap and failed, and re-running until a try passed would have kept only low-power tries. The cap holds over a longer window than the 100 ms samples, and counter energy matches sampled power within 2.5%. Nine cells that passed on a retry keep that try.
 - **Analysis note, `warmup-not-converged` rows are fitted. After about 350 study rows.** The first analysis code excluded them, against the design, which excludes only `kv-thrash`. They were 37 of about 350 rows, mostly long-sequence cells whose request waves make 5 s buckets swing. Section 7.2 also reports the verdict without them.
+- **A9, three-constant rung 3 and post-seal analyses. After about 1,400 study rows.** The ramp constant fit to its bound on every slice, so the post-seal analyses drop it. A9 also adds the calibration budget, the GPU-choice analysis and the blind test on four more GPUs. The sealed four-constant fit still decides the verdict.
 
-The design planned measured STREAM bandwidth as a predictor input. We declined that change, so the predictor stays sealed on datasheet bandwidth and STREAM appears only in Section 8. The seal has no Zenodo DOI; its attestation is the GitHub release timestamp and git history. The interactive latency profile uses p90 inter-token latency, because rows record p50 and p90. Host power was not measured, so the planned PUE 1.3 facility energy was dropped. llm-analysis 0.2.2 installs only on Python 3.11 or older, so its predictions are generated there and committed.
+The design planned measured STREAM bandwidth as a predictor input. We declined that change, so the predictor stays sealed on datasheet bandwidth and STREAM appears only in Section 8. The seal has no Zenodo DOI; its attestation is the release page, which shows the publication date and the manifest's SHA-256. The interactive latency profile uses p90 inter-token latency, because rows record p50 and p90. Host power was not measured, so the planned PUE 1.3 facility energy was dropped. llm-analysis 0.2.2 installs only on Python 3.11 or older, so its predictions are generated there and committed.
 
 # Threats to validity
 
@@ -153,7 +170,7 @@ The design planned measured STREAM bandwidth as a predictor input. We declined t
 
 **Construct.** NVML energy is the GPU's own board-level estimate. Fixed-length synthetic prompts without prefix sharing give the predictor exact lengths that real traffic lacks. In closed loop, time to first token includes queue wait, so we make no cross-GPU TTFT claim.
 
-**External and statistical.** Only one GPU uses GDDR6, and one fold can succeed by luck; the Tier-D A6000 is the guard. Results cover single-GPU serving with one engine version, one driver and dated on-demand prices. The noise floor needs sentinels from at least two days. MoE models, an open-loop latency sweep and an SGLang cross-check were deferred.
+**External and statistical.** Only one GPU uses GDDR6, and one fold can succeed by luck; the Tier-D A6000 and the four-GPU blind test are the guards. The calibration-budget and GPU-choice analyses were chosen after we had seen the fits. The GPU-choice result depends on one dated price snapshot. Results cover single-GPU serving with one engine version, one driver and dated on-demand prices. The noise floor needs sentinels from at least two days. MoE models, an open-loop latency sweep and an SGLang cross-check were deferred.
 
 # Results
 
@@ -181,9 +198,13 @@ Table: MAPE of composite throughput by slice and rung (R1 to R3), the bandwidth-
 
 ![Rung-3 predicted against measured composite throughput for each leave-one-GPU-out fold; the band is ±15%. Source: `plots/pred_vs_measured.png`.](plots/pred_vs_measured.png){width=60%}
 
+**The sealed predictions.** The manifest's rung-3 predictions use the prior constants and no measurement. Their throughput MAPE is {{sealed:l40s}} on the L40S, {{sealed:a100}} on the A100 and {{sealed:h200}} on the H200, and their TPOT MAPE is {{sealed:l40s:tpot_ms}}, {{sealed:a100:tpot_ms}} and {{sealed:h200:tpot_ms}}. None is below 15% for throughput. The pre-registered decision applies to constants fit on the other GPUs, so every score below comes after fitting.
+
 On the headline fold rung 3 scores {{mape:LOGO-l40s:mape_r3}} against an L40S noise floor of {{floor:l40s}}. Rung 1 scores {{mape:LOGO-l40s:mape_r1}}, and the bandwidth-ratio baseline scores {{mape:LOGO-l40s:mape_bw}} on {{mape:LOGO-l40s:n_bw}} shared cells. The random slice, which only interpolates, scores {{mape:random-20%:mape_r3}}. llm-analysis 0.2.2, run out of the box at its default efficiency of 1, scores {{mape:LOGO-l40s:mape_la}}; it reports lower-bound latencies, so it predicts throughput too high. The pre-registered gate that rung 3 beat rung 1 and the baseline on every slice evaluates to {{beats_all}}.
 
-The claim covers composite throughput, not decode latency. For TPOT, rung 3 scores {{mape:LOGO-l40s:mape_r3:tpot_ms}} on the held-out L40S, {{mape:LOGO-h200:mape_r3:tpot_ms}} on the H200 and {{mape:LOGO-a100:mape_r3:tpot_ms}} on the A100. The bandwidth-ratio baseline scores {{mape:LOGO-l40s:mape_bw:tpot_ms}}, {{mape:LOGO-h200:mape_bw:tpot_ms}} and {{mape:LOGO-a100:mape_bw:tpot_ms}} on the cells it covers, so on the A100 scaling a measured GPU by bandwidth predicts decode latency better than rung 3 does.
+That gate compares point estimates. Resampling whole models 2,000 times, rung-3 error minus baseline error is {{lead:l40s}} on the L40S, {{lead:h200}} on the H200 and {{lead:a100}} on the A100. A negative value favors rung 3. An interval that includes zero means that lead is within the noise of eight models.
+
+The claim covers composite throughput, not decode latency. For TPOT, rung 3 scores {{mape:LOGO-l40s:mape_r3:tpot_ms}} on the held-out L40S, {{mape:LOGO-h200:mape_r3:tpot_ms}} on the H200 and {{mape:LOGO-a100:mape_r3:tpot_ms}} on the A100. The bandwidth-ratio baseline scores {{mape:LOGO-l40s:mape_bw:tpot_ms}}, {{mape:LOGO-h200:mape_bw:tpot_ms}} and {{mape:LOGO-a100:mape_bw:tpot_ms}} on the cells it covers, so on the A100 scaling a measured GPU by bandwidth predicts decode latency better than rung 3 does, by {{lead:a100:tpot_ms}}.
 
 On the {{sens:pre_a6:cells}} cells whose trials the pre-A6 rule also keeps, the headline fold has {{sens:pre_a6:n}} cells, rung 3 scores {{sens:pre_a6:mape}}, and the verdict is {{sens:pre_a6:verdict}}; the baseline gate {{sens:pre_a6:gate}}. On the {{sens:converged:cells}} cells whose warmup converged, rung 3 scores {{sens:converged:mape}} over {{sens:converged:n}} headline cells, the verdict is {{sens:converged:verdict}}, and the gate {{sens:converged:gate}}.
 
@@ -193,7 +214,7 @@ Table: Rung-3 error on the headline fold by model, median over cells. A positive
 
 {{table:constants}}
 
-Table: Global constants: sealed priors, the all-train fit frozen for Tier-D, and the headline-fold fit on A100 and H200 only. Source: `constants.json`.
+Table: Global constants: sealed priors, the fit on all train cells, and the headline-fold fit on A100 and H200 only. The last row is the ramp constant of the sealed rung 3, which sits at its lower bound. Sources: `constants.json` and `no_ramp.csv`.
 
 ## RQ1: bandwidth scaling between H200 and A100
 
@@ -247,14 +268,48 @@ A speedup near the bytes bound with a compute ratio of 1 is a memory win. A spee
 
 [pending: Tier-D A6000 predictions with frozen constants and their measured results, due at milestone M7.]{.slot}
 
+## Calibration budget
+
+{{table:budget}}
+
+Table: Throughput MAPE in percent on each held-out GPU against the number of calibration cells drawn from the other two, as median / 90th percentile over 50 draws. The last row fits every train cell once. Source: `calibration_budget.csv`.
+
+With 20 cells the median error is {{budget:l40s:20:mape_median}} on the L40S, {{budget:a100:20:mape_median}} on the A100 and {{budget:h200:20:mape_median}} on the H200. With 8 cells the worst of 50 draws reaches {{budget:l40s:8:mape_max}}, {{budget:a100:8:mape_max}} and {{budget:h200:8:mape_max}}.
+
+## GPU choice by tokens per dollar
+
+::: wide
+{{table:choice}}
+
+Table: Cost of choosing a GPU by each rule over {{choice:predictor:n_all}} workloads measured on all three GPUs. Loss is the share of measured tokens per dollar given up by the pick. A clear winner beats the runner-up by more than 1.5 times, which holds for {{choice:predictor:n_clear}} workloads. The last column is the highest mean loss over the corners of the ±20% price band. Source: `gpu_choice_summary.csv`.
+:::
+
+The predictor picks the best GPU on {{choice:predictor:hit_all}} of workloads and loses {{choice:predictor:mean_loss_all}} of tokens per dollar on average. Choosing by peak bandwidth picks the best GPU on {{choice:bandwidth:hit_all}} and loses {{choice:bandwidth:mean_loss_all}}. The predictor's worst pick loses {{choice:predictor:max_loss_all}}.
+
+## Blind test on four more GPUs
+
+::: wide
+{{table:tier_e}}
+
+Table: MAPE on four GPUs outside the study, against predictions published before any of them ran. The bandwidth-ratio baseline scales the three study GPUs' measurements of the same cell. Source: `tier_e.csv`.
+:::
+
+::: {.branch group="tier_e" when="holds" if="every GPU's throughput MAPE is below 15%"}
+The claim holds on all four GPUs, with throughput errors of {{tier_e_range}}.
+:::
+
+::: {.branch group="tier_e" when="fails" if="at least one GPU's throughput MAPE is 15% or more"}
+The claim fails on at least one GPU. Throughput errors range over {{tier_e_range}}.
+:::
+
 # Discussion
 
 ::: {.branch group="verdict" when="go" if="LOGO-L40S rung-3 MAPE is below 15%"}
-**The pre-registered verdict.** The structured roofline predicted the held-out L40S within the pre-registered bound, {{mape:LOGO-l40s:mape_r3}} over {{mape:LOGO-l40s:n_eval}} cells. Four constants fit on two HBM GPUs transferred to a GDDR6 part with 2.36 to 5.56 times less bandwidth. The Tier-D A6000 run tests whether that holds on a fourth GPU.
+**The pre-registered verdict.** The structured roofline predicted the held-out L40S within the pre-registered bound, {{mape:LOGO-l40s:mape_r3}} over {{mape:LOGO-l40s:n_eval}} cells. Global constants fit on two HBM GPUs transferred to a GDDR6 part with 2.36 to 5.56 times less bandwidth. The Tier-D A6000 run tests whether that holds on a fourth GPU.
 :::
 
 ::: {.branch group="verdict" when="pivot" if="LOGO-L40S rung-3 MAPE is from 15% to 25%"}
-**The pre-registered verdict.** The held-out L40S error, {{mape:LOGO-l40s:mape_r3}}, falls in the pre-registered 15 to 25% band, so the result is a map of where first-principles rooflines strain on GDDR6. If the median signed error in Table 5 is positive and near the STREAM expectation below, the bandwidth term explains most of the miss, and a per-memory-technology efficiency would fix it at the cost of the global-constant claim. If it is negative or changes sign with concurrency, the per-step overhead or the bandwidth ramp is the term to examine, and Figure 2 shows which concurrency range drives it.
+**The pre-registered verdict.** The held-out L40S error, {{mape:LOGO-l40s:mape_r3}}, falls in the pre-registered 15 to 25% band, so the result is a map of where first-principles rooflines strain on GDDR6. If the median signed error in Table 5 is positive and near the STREAM expectation below, the bandwidth term explains most of the miss, and a per-memory-technology efficiency would fix it at the cost of the global-constant claim. If it is negative or changes sign with concurrency, the per-step overhead is the term to examine, and Figure 2 shows which concurrency range drives it.
 :::
 
 ::: {.branch group="verdict" when="decomposition" if="LOGO-L40S rung-3 MAPE is above 25%"}
@@ -264,8 +319,10 @@ A speedup near the bytes bound with a compute ratio of 1 is a memory win. A spee
 **Measured bandwidth.** A STREAM memory-copy probe on one node per GPU type, run on 2026-12-22 before any inference row, reached 85.0% of datasheet bandwidth on the A100, 87.7% on the H200 and 75.5% on the L40S. One utilization constant fit on the HBM pair should therefore predict memory-bound L40S cells about 14% fast, since 86.4 / 75.5 = 1.14. We wrote this expectation down before scoring the L40S fold, though it was not part of the seal. Table 5 gives the measured signed error by model.
 
 ::: {.branch group="baselines" when="yes" if="rung 3 beats rung 1 and the bandwidth-ratio baseline on every slice"}
-**Against the baselines.** For throughput, rung 3 beats both the uncalibrated roofline and the bandwidth-ratio baseline on every slice. Its bandwidth ramp and per-step overhead carry information that neither the raw datasheet nor a measured GPU scaled by bandwidth contains.
+**Against the baselines.** For throughput, rung 3 has a lower error than the uncalibrated roofline and the bandwidth-ratio baseline on every slice. The lead over the bandwidth ratio is large on the L40S and H200. On the A100 it is {{lead:a100}}, and for A100 TPOT the bandwidth ratio wins. Rung 3's per-step overhead carries information that neither the raw datasheet nor a measured GPU scaled by bandwidth contains. The sealed bandwidth ramp carries none, since it fit to zero on every slice.
 :::
+
+**What the per-step overhead is.** The fit puts τ at {{overhead_ms:random-20%}} on all train cells and {{overhead_ms:LOGO-l40s}} on the headline fold, against a prior of 0.025 ms for kernel launches. It is an empirical constant. It absorbs whatever each decode step costs beyond reading memory and computing, such as scheduling, sampling and host CPU work, and we did not measure those parts separately. For Qwen3-0.6B it is {{overhead_share:h200:qwen3-0.6b}} of the predicted step on the H200 and {{overhead_share:l40s:qwen3-0.6b}} on the L40S, against {{overhead_share:h200:qwen3-14b}} and {{overhead_share:l40s:qwen3-14b}} for Qwen3-14B. Small models on fast GPUs therefore test this constant, a property of the serving software and host, more than the roofline. Refitting without it (rung 2) raises the held-out error to {{mape:LOGO-l40s:mape_r2}} on the L40S, {{mape:LOGO-a100:mape_r2}} on the A100 and {{mape:LOGO-h200:mape_r2}} on the H200. A different engine version or host CPU would need its own value.
 
 ::: {.branch group="baselines" when="no" if="rung 3 fails to beat rung 1 or the bandwidth-ratio baseline on at least one slice"}
 **Against the baselines.** Rung 3 does not beat both baselines on every slice; Table 4 shows where. On those slices a measured GPU scaled by peak bandwidth already predicts better, and the pre-registered gate fails.
@@ -309,7 +366,7 @@ Re-measuring needs the pinned image, the models at their revisions, and Slurm; `
 
 # Conclusion
 
-Before measuring, we published a falsifiable claim. Four global constants and a datasheet predict LLM serving throughput on a GPU held out from calibration within 15%. On the GDDR6 L40S, held out from a fit on two HBM GPUs, the structured predictor's error is {{mape:LOGO-l40s:mape_r3}} for composite throughput and {{mape:LOGO-l40s:mape_r3:tpot_ms}} for TPOT, and the pre-registered verdict is {{verdict}}, or {{sens:pre_a6:verdict}} under the pre-A6 discard rule. At the reference workload the L40S wins tokens per dollar robustly for {{rq2_wins}}, and the cost and energy winners differ for {{rq4_diff}} model and dtype groups. The next test is the RTX A6000, predicted with frozen constants before it runs.
+Before measuring, we published a falsifiable claim. Global constants and a datasheet predict LLM serving throughput on a GPU held out from calibration within 15%. The sealed predictor had four constants, and the data needed three. The sealed prior values missed the bound on every GPU, so the claim holds for fitted constants only. On the GDDR6 L40S, held out from a fit on two HBM GPUs, the structured predictor's error is {{mape:LOGO-l40s:mape_r3}} for composite throughput and {{mape:LOGO-l40s:mape_r3:tpot_ms}} for TPOT, and the pre-registered verdict is {{verdict}}, or {{sens:pre_a6:verdict}} under the pre-A6 discard rule. At the reference workload the L40S wins tokens per dollar robustly for {{rq2_wins}}, and the cost and energy winners differ for {{rq4_diff}} model and dtype groups. Twenty calibration cells from two GPUs give a median L40S error of {{budget:l40s:20:mape_median}}. Choosing GPUs by the predictor loses {{choice:predictor:mean_loss_all}} of tokens per dollar on average.
 
 # Data availability {.unnumbered}
 

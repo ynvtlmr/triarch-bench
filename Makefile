@@ -1,5 +1,5 @@
-.PHONY: predict manifest test lint type ci bench analyze plots llm-analysis repro freeze-tier-d paper \
-	readme
+.PHONY: predict manifest test lint type ci bench analyze plots llm-analysis repro freeze-tier-d freeze-tier-e \
+	paper readme
 
 predict:
 	uv run python -m predictor --write-exclusions
@@ -49,6 +49,11 @@ llm-analysis:
 # after M6; commit and push both before `slurm/submit_sessions.py --tier-d`. Refuses to overwrite.
 freeze-tier-d:
 	uv run python -m analysis.tier_d freeze
+
+# Tier-E (amendment A9): freeze the blind-test predictions for four unseen GPUs in data/tier_e/;
+# commit and push before `slurm/submit_sessions.py --tier-e`. Refuses to overwrite.
+freeze-tier-e:
+	uv run python -m analysis.tier_e freeze
 
 # M8 repro gate: regenerate every derived artifact from the committed CSVs; any byte change or
 # new untracked output fails.

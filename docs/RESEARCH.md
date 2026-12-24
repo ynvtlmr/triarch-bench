@@ -24,6 +24,16 @@ Sources:
 - H200: NVIDIA H200 datasheet — https://www.nvidia.com/en-us/data-center/h200/
 - L40S: NVIDIA L40S datasheet — https://resources.nvidia.com/en-us-l40s/l40s-datasheet-28413
 
+Tier-E blind test GPUs (amendment A9), read 2026-12-23. Dense BF16 is NVIDIA's figure without sparsity,
+or half its figure with sparsity:
+
+| GPU | Bandwidth | Dense BF16 TFLOP/s | Memory | Power | Source and derivation |
+|---|---|---|---|---|---|
+| H100-80GB SXM | 3,350 GB/s | 989.5 | 80 GB | 700 W | https://www.nvidia.com/en-us/data-center/h100/ (1,979 with sparsity) |
+| RTX PRO 6000 Blackwell Server | 1,597 GB/s | 500 | 96 GB | 600 W | https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/ lists 1 PFLOP with no sparsity label. Its FP4 figure, 4 PFLOPS, matches the Workstation page's 4,000 TOPS "using sparsity", so we read the row as sparse and take half |
+| L40 | 864 GB/s | 181.05 | 48 GB | 300 W | L40 datasheet (181.05, or 362.1 with sparsity) |
+| RTX A5000 | 768 GB/s | 111.1 | 24 GB | 230 W | RTX A5000 datasheet (222.2 with sparsity, footnote 6) |
+
 Bandwidth ratios driving RQ1: H200/A100 = **2.35×**, H200/L40S = **5.56×**, A100/L40S = **2.36×**.
 
 ## 2. Explorer cluster (measured)

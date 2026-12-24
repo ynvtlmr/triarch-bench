@@ -18,18 +18,28 @@ from collections import Counter, defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 
-from analysis.fit import HEADLINE, PARAMS, SLICES
+from analysis.fit import HEADLINE, NO_RAMP, SLICES
 from analysis.tables import GPUS, REF_WORKLOAD
+from analysis.tier_e import CLAIM_PCT, PREDICTIONS
+from analysis.tier_e import RULES as TIER_E_RULES
 from bench.sentinel import dispersion
+from predictor.specs import TIER_E_HW
 
 SLOT = re.compile(r"\{\{([^{}]+)\}\}")
 BRANCH = re.compile(
     r'^::: \{\.branch group="(\w+)" when="(\w+)" if="([^"]*)"\}\n(.*?)\n:::$', re.M | re.S
 )
+RULE_NAME = {
+    "predictor": "Predictor",
+    "roofline": "Uncalibrated roofline",
+    "bandwidth": "Peak bandwidth",
+    "always": "Most frequent winner",
+}
 OFAT_C = (1, 2, 4, 8, 16, 32, 64)
 SYMBOL = {"mbu_max": "η~max~", "mfu_eff": "μ~eff~", "b_half": "b~½~", "t_overhead_s": "τ"}
 VERDICT = {"go": "GO", "pivot": "PIVOT", "decomposition": "ERROR DECOMPOSITION"}
 P = "pending"
+TIER_E = Path("data/tier_e")
 KIND = {
     "annotated": "Annotated rows",
     "discarded": "Discarded tries",
@@ -94,7 +104,7 @@ def _table(header: Sequence[str], rows: Sequence[Sequence[object]]) -> str:
 
 
 class Filler:
-    def __init__(self, derived: Path, manifest: Path, today: str):
+    def __init__(self, derived: Path, manifest: Path, today: str, tier_e: Path = TIER_E):
         self.today = today
         self.mape = {(r["slice"], r["metric"]): r for r in _read(derived / "mape_battery.csv")}
         self.cells = {_key(r): r for r in _read(derived / "cells.csv")}
@@ -108,6 +118,14 @@ class Filler:
         self.rq2 = {_key({**r, "hw": "l40s"}): r for r in _read(derived / "rq2_crossover.csv")}
         self.rq4 = {(r["model"], r["dtype"]): r for r in _read(derived / "rq4_energy_vs_cost.csv")}
         self.fp8 = _read(derived / "fp8_decomposition.csv")
+        self.no_ramp = {r["slice"]: r for r in _read(derived / "no_ramp.csv")}
+        self.sealed = {r["hw"]: r for r in _read(derived / "sealed_priors.csv")}
+        self.lead = {(r["held_out"], r["metric"]): r for r in _read(derived / "baseline_lead.csv")}
+        self.overhead = {(r["hw"], r["model"]): r for r in _read(derived / "overhead.csv")}
+        self.budget = _read(derived / "calibration_budget.csv")
+        self.choice = {r["rule"]: r for r in _read(derived / "gpu_choice_summary.csv")}
+        self.tier_e = _read(derived / "tier_e.csv")
+        self.tier_e_plan = Counter(r["hw"] for r in _read(tier_e / PREDICTIONS))
         cj = derived / "constants.json"
         self.consts = json.loads(cj.read_text()) if cj.exists() else {}
         self.man = {_key(r): r for r in _read(manifest) if r["hw"] in GPUS}
@@ -162,6 +180,22 @@ class Filler:
         if main is None or None in got:
             return None
         return "same" if all(v == VERDICT[main] for v in got) else "different"
+
+    def tier_e_mape(self, hw: str, rule: str, metric: str = "tok_s") -> float | None:
+        err = [
+            abs(float(r[f"pred_{rule}"]) / float(r["measured"]) - 1)
+            for r in self.tier_e
+            if r["hw"] == hw and r["metric"] == metric
+        ]
+        return 100 * statistics.fmean(err) if err else None
+
+    def state_tier_e(self) -> str | None:
+        """Whether every GPU of the blind test met its bound; None until all cells are in."""
+        done = Counter(r["hw"] for r in self.tier_e if r["metric"] == "tok_s")
+        if not self.tier_e_plan or done != self.tier_e_plan:
+            return None
+        errs = [self.tier_e_mape(hw, "r3") for hw in self.tier_e_plan]
+        return "holds" if all(e is not None and e < CLAIM_PCT for e in errs) else "fails"
 
     # --- inline slots ---------------------------------------------------------------------------
     @staticmethod
@@ -261,6 +295,51 @@ class Filler:
         n = sum(r["same"] == "False" for r in self.rq4.values())
         return f"{n} of {len(self.rq4)}"
 
+    def s_no_ramp_shift(self) -> str:
+        """Largest change in any slice's MAPE, in points, when rung 3 loses its ramp."""
+        diffs = [
+            abs(float(r[f"mape_no_ramp_{m}"]) - float(r[f"mape_sealed_{m}"]))
+            for r in self.no_ramp.values()
+            for m in ("tok_s", "tpot_ms")
+        ]
+        return f"{max(diffs):.2f}" if diffs else self.pend("no_ramp.csv")
+
+    def s_sealed(self, hw: str, metric: str = "tok_s") -> str:
+        r = self.sealed.get(hw)
+        return _pct(r[f"mape_{metric}"]) if r else self.pend("sealed_priors.csv")
+
+    def s_lead(self, hw: str, metric: str = "tok_s") -> str:
+        r = self.lead.get((hw, metric))
+        if r is None:
+            return self.pend("baseline_lead.csv")
+        diff, lo, hi = (f"{float(r[c]):+.1f}".replace("-", "−") for c in ("diff", "lo95", "hi95"))
+        return f"{diff} points (95% interval {lo} to {hi})"
+
+    def s_overhead_ms(self, slice_: str) -> str:
+        r = self.no_ramp.get(slice_)
+        return f"{1000 * float(r['t_overhead_s']):.2f} ms" if r else self.pend("no_ramp.csv")
+
+    def s_overhead_share(self, hw: str, model: str) -> str:
+        r = self.overhead.get((hw, model))
+        return f"{100 * float(r['overhead_share']):.0f}%" if r else self.pend("overhead.csv")
+
+    def s_budget(self, hw: str, n: str, col: str) -> str:
+        r = next((r for r in self.budget if (r["held_out"], r["n_cells"]) == (hw, n)), None)
+        return _pct(r[col]) if r else self.pend("calibration_budget.csv")
+
+    def s_choice(self, rule: str, col: str) -> str:
+        r = self.choice.get(rule)
+        if r is None or r[col] == "":
+            return self.pend("gpu_choice_summary.csv")
+        return r[col] if col.startswith("n_") else _pct(100 * float(r[col]))
+
+    def s_tier_e_range(self) -> str:
+        errs = [self.tier_e_mape(hw, "r3") for hw in self.tier_e_plan]
+        got = [e for e in errs if e is not None]
+        if self.state_tier_e() is None:
+            return self.pend("tier_e.csv")
+        return f"{min(got):.1f}% to {max(got):.1f}%"
+
     # --- tables ---------------------------------------------------------------------------------
     def s_table(self, name: str) -> str:
         return getattr(self, f"t_{name}")()
@@ -349,19 +428,79 @@ class Filler:
             k = (fits.get(slice_) or {}).get(f"rung{rung}") or {}
             return fmt(name, k.get(name))
 
+        def three(slice_: str, name: str) -> str:
+            v = self.no_ramp.get(slice_, {}).get(name)
+            return fmt(name, float(v) if v else None)
+
         rows = [
             [
-                f"Rung {rung}, {SYMBOL[n]}",
+                f"Rung 2, {SYMBOL[n]}",
                 fmt(n, prior.get(n)),
-                fitted("random-20%", rung, n),
-                fitted(HEADLINE, rung, n),
+                fitted("random-20%", 2, n),
+                fitted(HEADLINE, 2, n),
             ]
-            for rung in (2, 3)
-            for n in PARAMS[rung]
+            for n in ("mbu_max", "mfu_eff")
         ]
+        rows += [
+            [
+                f"Rung 3, {SYMBOL[n]}",
+                fmt(n, prior.get(n)),
+                three("random-20%", n),
+                three(HEADLINE, n),
+            ]
+            for n in NO_RAMP
+        ]
+        rows.append(
+            [
+                "Dropped ramp, b~½~",
+                fmt("b_half", prior.get("b_half")),
+                fitted("random-20%", 3, "b_half"),
+                fitted(HEADLINE, 3, "b_half"),
+            ]
+        )
         return _table(
             ["Constant", "Sealed prior", "Fit, all train cells", "Fit, A100 and H200"], rows
         )
+
+    def t_budget(self) -> str:
+        by = {(r["held_out"], int(r["n_cells"])): r for r in self.budget}
+        full = {g: max((n for h, n in by if h == g), default=0) for g in GPUS}
+        sizes = sorted({n for h, n in by if n != full[h]})
+
+        def cell(r: dict[str, str]) -> str:
+            return f"{float(r['mape_median']):.1f} / {float(r['mape_p90']):.1f}"
+
+        rows = [[str(n), *(cell(by[g, n]) if (g, n) in by else P for g in GPUS)] for n in sizes]
+        whole = [
+            f"{float(by[g, n]['mape_median']):.1f} (n = {n})" if n else P for g, n in full.items()
+        ]
+        return _table(["Cells fitted", *(f"Held-out {g}" for g in GPUS)], [*rows, ["All", *whole]])
+
+    def t_choice(self) -> str:
+        cols = ("hit_all", "mean_loss_all", "max_loss_all", "hit_clear", "mean_loss_max_pm20")
+        rows = []
+        for rule, name in RULE_NAME.items():
+            r = self.choice.get(rule)
+            vals = [_pct(100 * float(r[c])) if r and r[c] else P for c in cols]
+            rows.append([name, *vals])
+        hdr = ["Rule", "Best GPU picked", "Mean loss", "Worst loss", "Best GPU, clear winners"]
+        return _table([*hdr, "Highest mean loss, ±20% prices"], rows)
+
+    def t_tier_e(self) -> str:
+        done = Counter(r["hw"] for r in self.tier_e if r["metric"] == "tok_s")
+        rows = []
+        for hw, n in self.tier_e_plan.items():
+            errs = [self.tier_e_mape(hw, r, m) for m in ("tok_s", "tpot_ms") for r in TIER_E_RULES]
+            rows.append(
+                [
+                    TIER_E_HW[hw].name,
+                    f"{done[hw]} of {n}",
+                    *(_pct("" if e is None else e) for e in errs),
+                ]
+            )
+        names = ("predictor", "roofline", "BW ratio")
+        hdr = [f"{m}, {n}" for m in ("Tokens/s", "TPOT") for n in names]
+        return _table(["GPU", "Cells", *hdr], rows or [[P] * 8])
 
     def t_rq1(self) -> str:
         ratios = self.ratios()
@@ -444,7 +583,7 @@ class Filler:
         return fn(*args)
 
     def fill(self, text: str) -> str:
-        groups = ("verdict", "baselines", "rq4", "sensitivity")
+        groups = ("verdict", "baselines", "rq4", "sensitivity", "tier_e")
         states = {g: getattr(self, f"state_{g}")() for g in groups}
 
         def branch(m: re.Match) -> str:
@@ -464,10 +603,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--paper", type=Path, default=Path("report/paper.md"))
     p.add_argument("--derived", type=Path, default=Path("data/derived"))
     p.add_argument("--manifest", type=Path, default=Path("data/manifest.csv"))
+    p.add_argument("--tier-e", type=Path, default=TIER_E)
     p.add_argument("--out", type=Path, default=Path("report/build/paper.md"))
     a = p.parse_args(argv)
     today = datetime.date.today().isoformat()
-    text = Filler(a.derived, a.manifest, today).fill(a.paper.read_text())
+    text = Filler(a.derived, a.manifest, today, a.tier_e).fill(a.paper.read_text())
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(text)
     n_pending, n_draft = text.count("[pending"), text.count("::: draft")

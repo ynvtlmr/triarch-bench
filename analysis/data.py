@@ -19,12 +19,12 @@ from pathlib import Path
 from bench.a6 import PRE_A6_DIR, power_capped, pre_a6_rule_pass
 from bench.schema import MAX_DISCARDED_TRIES, validate_csv
 from predictor.manifest import TIER_D_HW
-from predictor.specs import HARDWARE
+from predictor.specs import HARDWARE, TIER_E_HW
 
 # Amendment A1: the A100 venue (d1028/d1029) enforces 500 W. Used for validation only when a
 # row has no .env.md stating its node's power.limit.
 A1_ENFORCED_W = {"a100": 500.0}
-ROW_HW = {**HARDWARE, "a6000": TIER_D_HW}  # GPUs a raw row may name: study GPUs + Tier-D
+ROW_HW = {**HARDWARE, "a6000": TIER_D_HW, **TIER_E_HW}  # GPUs a raw row may name
 
 KEY_COLS = ("model", "hw", "dtype", "concurrency", "seq_in", "seq_out")
 Key = tuple[str, str, str, int, int, int]

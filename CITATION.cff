@@ -13,7 +13,7 @@ license: MIT
 abstract: >-
   Pre-registered measurements of LLM inference throughput, cost and energy for eight
   open-weight models on NVIDIA A100-80GB, H200 and L40S under one pinned vLLM container and
-  one driver, with a datasheet-only roofline predictor scored by leave-one-GPU-out MAPE. The
+  one driver, with a roofline predictor of serving throughput whose global constants are fit on two GPUs and scored on the third. The
   sweep manifest, held-out split, folds and prior predictions were sealed in release
   v0.2-seal on 2026-07-07, before the first measurement. The repository holds the raw rows,
   per-try power and clock traces, environment records, derived tables and the code that

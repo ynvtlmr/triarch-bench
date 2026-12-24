@@ -234,3 +234,22 @@ def test_tier_d_submits_only_against_committed_predictions(tmp_path, monkeypatch
     assert {r["est_trial_duration_s"] for r in subset} == {"300"}
     pred.write_text(text.replace(",300\n", ",301\n"))
     refused()  # modified after the commit
+
+
+def test_tier_e_submits_two_trials_apart_from_the_sweep(tmp_path, monkeypatch, capsys):
+    """Amendment A9: committed predictions only, own scratch directory, no sweep session."""
+    pred = tmp_path / "predictions.csv"
+    monkeypatch.setattr(sub, "TIER_E_PREDICTIONS", pred)
+    with pytest.raises(SystemExit, match="refusing --tier-e"):
+        _run(monkeypatch, capsys, tmp_path, [], "--tier-e")
+    monkeypatch.setattr(sub, "require_committed", lambda *_: None)
+    header = [*sub.KEY_COLS, "tag", "feasibility", "est_trial_duration_s"]
+    cells = [
+        ["qwen3-8b", g, "bf16", "1", "512", "128", "tier-e", "feasible", "300"]
+        for g in sub.TIER_E_GPUS
+    ]
+    pred.write_text("".join(",".join(r) + "\n" for r in [header, *cells]))
+    jobs = [j for j in _run(monkeypatch, capsys, tmp_path, [], "--tier-e") if j[:6] == "sbatch"]
+    assert len(jobs) == sub.QOS_SUBMIT_FALLBACK["sharing"]
+    assert all(f"{tmp_path}/tier_e/logs/" in j and f"MANIFEST={pred}" in j for j in jobs)
+    assert jobs[0].endswith("run_session.sh qwen3-8b h100 bf16 1")

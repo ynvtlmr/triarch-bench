@@ -8,7 +8,7 @@
       "orcid": "0009-0008-1395-3958"
     }
   ],
-  "description": "Pre-registered measurements of LLM inference throughput, cost and energy for eight open-weight models on NVIDIA A100-80GB, H200 and L40S under one pinned vLLM container and one driver, with a datasheet-only roofline predictor scored by leave-one-GPU-out MAPE. The sweep manifest, held-out split, folds and prior predictions were sealed in GitHub release v0.2-seal on 2026-07-07T21:41:03Z (manifest SHA-256 37b9d8ca537af760ed50de26f5fa9c2bbbb404b64bcfa369b1b7fc4c5a37c356), before the first measurement. The archive holds the raw rows, per-try power and clock traces, environment records, derived tables, figures and the code that regenerates every table and figure with make repro.",
+  "description": "Pre-registered measurements of LLM inference throughput, cost and energy for eight open-weight models on NVIDIA A100-80GB, H200 and L40S under one pinned vLLM container and one driver, with a roofline predictor of serving throughput whose global constants are fit on two GPUs and scored on the third. The sweep manifest, held-out split, folds and prior predictions were sealed in GitHub release v0.2-seal on 2026-07-07T21:41:03Z (manifest SHA-256 37b9d8ca537af760ed50de26f5fa9c2bbbb404b64bcfa369b1b7fc4c5a37c356), before the first measurement. The archive holds the raw rows, per-try power and clock traces, environment records, derived tables, figures and the code that regenerates every table and figure with make repro.",
   "access_right": "open",
   "license": "MIT",
   "keywords": [

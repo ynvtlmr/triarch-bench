@@ -19,31 +19,31 @@ Preprints.org DOI, or "pending" if the release goes out first].
 ## Results
 
 <!-- claims:start -->
-**Interim.** Generated from the data committed so far, 1,257 trials over 677 cells, with 772 trials of the M5 sweep still missing. These numbers change until the final data commit.
+**Interim.** Generated from the data committed so far, 1,466 trials over 677 cells, with 565 trials of the M5 sweep still missing. These numbers change until the final data commit.
 
 | Model | Dtype | Best tok/s | Best tok/$ (millions) | Robust to ±20% prices | Best tok/J (= tok/s/W) | L40S held-out MAPE (cells) |
 | --- | --- | --- | --- | --- | --- | --- |
-| qwen3-0.6b | BF16 | H200, 16,457 | L40S, 21.26 | no | H200, 30.67 | 11.6% (33) |
+| qwen3-0.6b | BF16 | H200, 16,491 | L40S, 21.26 | no | H200, 30.94 | 11.6% (33) |
 | qwen3-1.7b | BF16 | H200, 12,924 | L40S, 13.47 | no | H200, 20.71 | 7.5% (33) |
 | qwen3-4b | BF16 | H200, 7,509 | H200, 7.33 | no | H200, 11.16 | 6.0% (33) |
-| qwen3-8b | BF16 | H200, 4,980 | H200, 4.86 | no | H200, 7.18 | 5.0% (26) |
+| qwen3-8b | BF16 | H200, 4,980 | H200, 4.86 | no | H200, 7.18 | 5.1% (26) |
 | qwen3-8b | FP8 | H200, 6,827 | H200, 6.66 | no | H200, 10.09 | 8.6% (33) |
-| qwen3-14b | BF16 | H200, 2,964 | H200, 2.89 | no | H200, 4.27 | 5.1% (18) |
-| qwen3-14b | FP8 | H200, 4,211 | H200, 4.11 | no | H200, 6.09 | 7.1% (25) |
+| qwen3-14b | BF16 | H200, 2,963 | H200, 2.89 | no | H200, 4.26 | 5.2% (18) |
+| qwen3-14b | FP8 | H200, 4,211 | H200, 4.11 | no | H200, 6.09 | 7.0% (25) |
 | qwen3-32b | BF16 | H200, 1,350 | H200, 1.32 | yes | H200, 1.94 | does not fit |
 | mistral-7b | BF16 | H200, 5,199 | H200, 5.07 | no | H200, 7.49 | 7.0% (18) |
-| phi-3.5-mini | BF16 | H200, 4,608 | L40S, 4.93 | no | H200, 6.65 | 7.4% (18) |
+| phi-3.5-mini | BF16 | H200, 4,588 | L40S, 4.93 | no | H200, 6.62 | 7.4% (18) |
 
 Best: the highest value over concurrency at 512 input and 128 output tokens, batch profile. Tokens per dollar use the median on-demand prices in `data/prices.yaml`; robust means the winner leads every rival by more than 1.5x, so no price change within ±20% flips it. Tokens per joule come from NVML GPU energy and equal tokens per second per watt. L40S held-out MAPE is the rung-3 tok/s error on the model's L40S cells when the predictor is fit on A100 and H200 only.
 
 | Slice | Cells | Rung 3 | Rung 1, uncalibrated | Bandwidth ratio |
 | --- | --- | --- | --- | --- |
-| random-20% | 54 | 6.8% | 84.6% | 27.0% |
-| LOGO-a100 | 189 | 9.2% | 86.7% | 10.7% |
-| LOGO-h200 | 251 | 9.7% | 125.7% | 37.8% |
-| **LOGO-l40s** | 237 | 7.5% | 46.8% | 31.3% |
-| LOMO-phi | 54 | 7.3% | 67.1% | 26.1% |
-| LOMO-mistral | 54 | 5.4% | 46.3% | 16.1% |
+| random-20% | 54 | 6.7% | 84.5% | 27.0% |
+| LOGO-a100 | 189 | 9.4% | 86.8% | 10.8% |
+| LOGO-h200 | 251 | 9.8% | 125.2% | 37.5% |
+| **LOGO-l40s** | 237 | 7.5% | 46.9% | 31.2% |
+| LOMO-phi | 54 | 7.5% | 66.9% | 26.1% |
+| LOMO-mistral | 54 | 5.4% | 46.3% | 16.2% |
 
 Predictor MAPE on composite tok/s for each held-out slice of the pre-registered battery. Bandwidth ratio scales the same cell measured on another GPU by peak memory bandwidth. Pre-registered verdict (GO below 15%, PIVOT 15 to 25%): GO, 7.5% on LOGO-l40s.
 <!-- claims:end -->
@@ -62,8 +62,8 @@ Predictor MAPE on composite tok/s for each held-out slice of the pre-registered 
 - `data/llm_analysis/predictions.csv`: the llm-analysis 0.2.2 baseline, committed because it only
   installs on Python 3.11 or older.
 - The sealed inputs, unchanged since v0.2-seal: `data/manifest.csv` (SHA-256
-  `37b9d8ca537af760ed50de26f5fa9c2bbbb404b64bcfa369b1b7fc4c5a37c356`), `predictor/specs.py`,
-  `drivers.lock` and `data/derived/excluded_cells.csv`.
+  `37b9d8ca537af760ed50de26f5fa9c2bbbb404b64bcfa369b1b7fc4c5a37c356`), the three study GPUs in `predictor/specs.py`,
+  and `data/derived/excluded_cells.csv`.
 - Code: `predictor/` (roofline ladder), `bench/` (cell runner, telemetry, schema), `analysis/`
   (fits, battery, tables, figures), `slurm/` (session submitter and watchdog) and `report/` (the
   paper and the scripts that fill its numbers).
@@ -101,6 +101,12 @@ decided.
 - **A7, sentinel and extra trials.** One Qwen3-8B BF16 sentinel session per GPU per day gives the
   noise floor. If a GPU's sentinel spread exceeds 5%, cells measured on an off day get trials 4
   and 5.
+- **A8, 10% slack on p99 power.** The row check allowed p99 power 3% above the enforced limit, which
+  failed 30 A100 tries at 515 to 528 W against a 500 W cap. The slack is now 10%.
+- **A9, three-constant rung 3 and post-seal analyses.** The sealed bandwidth ramp fit to its bound on
+  every slice, so the post-seal analyses drop it; the sealed form still decides the verdict. A9 adds
+  the sealed priors' own score, the interval on the lead over the bandwidth baseline, the per-step
+  overhead's share, the calibration budget, the GPU-choice analysis and a blind test on more GPUs.
 - **Analysis note, `warmup-not-converged` rows are fitted,** as the design specifies. The paper
   also reports the verdict on converged-only cells.
 

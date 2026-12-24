@@ -18,7 +18,7 @@ from pathlib import Path
 from bench.sentinel import SENTINEL, dispersion, extra_trial_cells, off_days, sentinel_days
 from predictor.model import PRIOR
 
-from . import tables, tier_d
+from . import post_seal, tables, tier_d, tier_e
 from .data import load
 from .fit import HEADLINE, PARAMS, SLICES, constants_doc, llm_analysis_preds, run_slice, verdict
 
@@ -49,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=Path("data/derived"))
     p.add_argument("--plots", type=Path, default=Path("plots"))
     p.add_argument("--tier-d", type=Path, default=Path("data/tier_d"), help="frozen Tier-D dir")
+    p.add_argument("--tier-e", type=Path, default=Path("data/tier_e"), help="blind test dir")
     p.add_argument("--llm-analysis", type=Path, default=Path("data/llm_analysis/predictions.csv"))
     p.add_argument("--no-plots", action="store_true")
     a = p.parse_args(argv)
@@ -191,6 +192,33 @@ def main(argv: list[str] | None = None) -> int:
     write_csv(a.out / "fp8_decomposition.csv", fp8)
     k_src = "fitted all-train" if fit_all.k3 else "prior (no fit yet)"
     out += [f"== FP8 vs BF16 decomposition (rung-3 constants: {k_src})", *lines]
+
+    # --- post-seal analyses (amendment A9): exploratory, outside the M6 verdict -----------------
+    choice, choice_summary, choice_lines = post_seal.gpu_choice(cells, prices)
+    write_csv(a.out / "gpu_choice_summary.csv", choice_summary)
+    for name, title, (rows, lines) in (
+        (
+            "sealed_priors",
+            "the sealed rung-3 priors, unfitted, MAPE %",
+            post_seal.sealed_priors(cells),
+        ),
+        (
+            "baseline_lead",
+            "rung-3 MAPE minus the bandwidth baseline's, 95% interval over models",
+            post_seal.baseline_lead(results),
+        ),
+        ("overhead", "per-step overhead", post_seal.overhead(cells, results)),
+        ("no_ramp", "rung 3 without its ramp, MAPE %", post_seal.no_ramp(cells, results)),
+        (
+            "calibration_budget",
+            f"calibration budget: held-out tok/s MAPE %, {post_seal.DRAWS} random draws",
+            post_seal.calibration_budget(cells),
+        ),
+        ("gpu_choice", "GPU choice by tokens per dollar", (choice, choice_lines)),
+        ("tier_e", "Tier-E blind test on four unseen GPUs", tier_e.score(a.tier_e)),
+    ):
+        write_csv(a.out / f"{name}.csv", rows)
+        out += [f"== post-seal: {title}", *lines]
 
     if not a.no_plots:
         from . import plots

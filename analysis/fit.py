@@ -24,6 +24,9 @@ from predictor.specs import HARDWARE
 from .data import Cell, Key, _key
 
 PARAMS = {2: ("mbu_max", "mfu_eff"), 3: ("mbu_max", "mfu_eff", "b_half", "t_overhead_s")}
+# Amendment A9: the sealed rung-3 ramp fits to its lower bound on every slice, so the post-seal
+# analyses drop it. b_half = 0 turns the ramp off; predictor.model keeps it to reproduce the seal.
+NO_RAMP = ("mbu_max", "mfu_eff", "t_overhead_s")
 # Wide bounds: per-step overhead for tiny models measured ~4 ms off-study (prior 25 us).
 BOUNDS = {
     "mbu_max": (0.01, 1.0),
@@ -62,19 +65,20 @@ def _round(x: float) -> float:
     return float(f"{x:.{SIG_DIGITS}g}")
 
 
-def fit(train: TrainSet, rung: int) -> Constants | None:
+def fit(train: TrainSet, rung: int, ramp: bool = True) -> Constants | None:
     """Robust (soft-L1) least squares on log(pred/measured) of composite tok/s. None = too few
-    cells (fewer than 2 per fitted constant)."""
+    cells (fewer than 2 per fitted constant). ramp=False fits rung 3 without its ramp (NO_RAMP)."""
     if not isinstance(train, TrainSet):
         raise TypeError("fit() takes a TrainSet; build it with train_set()")
-    names = PARAMS[rung]
+    names = PARAMS[rung] if ramp else NO_RAMP
+    base = PRIOR if ramp else replace(PRIOR, b_half=0.0)
     if len(train.cells) < 2 * len(names):
         return None
     lo = np.log([BOUNDS[n][0] for n in names])
     hi = np.log([BOUNDS[n][1] for n in names])
 
     def consts(x) -> Constants:
-        return replace(PRIOR, **dict(zip(names, np.exp(x).tolist(), strict=True)))
+        return replace(base, **dict(zip(names, np.exp(x).tolist(), strict=True)))
 
     def resid(x):
         k = consts(x)
@@ -82,7 +86,7 @@ def fit(train: TrainSet, rung: int) -> Constants | None:
 
     best = None
     for t0 in OVERHEAD_STARTS if rung == 3 else (PRIOR.t_overhead_s,):
-        start = replace(PRIOR, t_overhead_s=t0)
+        start = replace(base, t_overhead_s=t0)
         x0 = np.clip(np.log([getattr(start, n) for n in names]), lo, hi)
         r = least_squares(resid, x0, bounds=(lo, hi), loss="soft_l1", f_scale=0.05)
         if best is None or r.cost < best.cost:

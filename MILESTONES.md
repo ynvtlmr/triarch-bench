@@ -105,6 +105,17 @@ slice (data with no thesis).
       qualitative effect** (not just post-hoc prose).
 - [ ] FP8-on-Ada result characterized (memory-win vs compute-win decomposition) — finding, not assumption.
 
+### M7b — Post-seal extensions *(amendment A9; after the L40S sweep and Tier-D)*
+**Deliverable:** calibration budget, GPU choice, and the Tier-E blind test on GPUs outside the study.
+**Gates:**
+- [x] Rung 3 without its ramp gives the same MAPE as the sealed form on every slice (`no_ramp.csv`).
+- [x] `calibration_budget.csv`, `gpu_choice.csv` and `gpu_choice_summary.csv` regenerate in `make plots`.
+- [ ] Each Tier-E GPU probed: device name, driver, power limit, ECC, BF16 in the pinned image.
+- [ ] Sweep complete, then `make freeze-tier-e`; `data/tier_e/` committed, pushed AND published as a
+      GitHub release before any Tier-E run.
+- [ ] Cluster clone synced; `submit_sessions.py --tier-e --submit` until every cell has 2 trials.
+- [ ] `tier_e.csv` scored against the freeze; the paper reports the result whether the claim holds or fails.
+
 ### M8 — Repro + publish
 **Deliverable:** public repo + report + preprint.
 **Gates:**
@@ -262,6 +273,20 @@ existed when it was decided.
   the 100 ms samples, and each kept row's counter energy matches mean sampled power times window within
   2.5%. The slack is now 10% (`bench/schema.py` `P99_POWER_SLACK`, 550 W on A100). The 9 late-passing
   cells keep the try that passed. No other GPU had a power failure.
+- **A9 (2026-12-23): three-constant rung 3 and post-seal analyses.** Decided after about 1,400 study
+  rows and after the fits had been seen, so everything here is exploratory and none of it enters the M6
+  verdict. (1) `b_half`, the sealed bandwidth-ramp constant, fits to its lower bound (0.001) on all six
+  slices. Without it no slice's MAPE moves by more than 0.01 points. The post-seal analyses use the
+  three-constant form (`fit(..., ramp=False)`). `predictor/model.py` keeps the ramp because the sealed
+  manifest predictions use its prior, and Tier-D stays on the sealed form. (2) `analysis/post_seal.py`
+  adds the calibration budget and the GPU-choice analysis. (3) Tier-E, a blind test, predicts BF16 cells
+  of Qwen3-0.6B, 4B and 8B on GPUs outside the study (`predictor.specs.TIER_E_HW`) with the all-train
+  three-constant fit. Predictions and both baselines are frozen in `data/tier_e/` and published as a
+  GitHub release before any run. Claim: output tok/s MAPE below 15% on each GPU. Two trials per cell, since the median
+  trial-to-trial difference in the sweep is 0.2 to 0.4%. Rows live in `data/tier_e/raw`, never in
+  `data/raw`, and never enter a fit. Drivers differ from the study's 570.86.15 and are locked per GPU in
+  `drivers.lock`. The probes below ran before the freeze; their matmul and copy rates were seen but are
+  not inputs. Specs stay on the published datasheet figures.
 - **Analysis note (2026-12-23): `warmup-not-converged` rows are fitted.** DESIGN §4 makes them an
   annotation, and only `kv-thrash` is excluded from fits (§3). The first M6 code had excluded them; on
   2026-12-23 they were 37 of about 350 rows, mostly long-sequence cells whose request waves make 5 s

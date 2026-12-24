@@ -28,6 +28,15 @@ HARDWARE: dict[str, Hardware] = {
     "l40s": Hardware("L40S", 864.0, 362.05, 733.0, 362.05, 48.0, 350.0, 1.04),
 }
 
+# Blind test GPUs (amendment A9), never fitted. Sources in docs/RESEARCH.md §1. BF16 is NVIDIA's
+# published figure without sparsity, or half its figure with sparsity. No price: 0.0 is unused.
+TIER_E_HW: dict[str, Hardware] = {
+    "blackwell": Hardware("RTX PRO 6000 Server", 1597.0, 500.0, None, None, 96.0, 600.0, 0.0),
+    "h100": Hardware("H100-80GB SXM", 3350.0, 989.5, None, None, 80.0, 700.0, 0.0),
+    "l40": Hardware("L40", 864.0, 181.05, None, None, 48.0, 300.0, 0.0),
+    "a5000": Hardware("RTX A5000", 768.0, 111.1, None, None, 24.0, 230.0, 0.0),
+}
+
 
 @dataclass(frozen=True)
 class Model:

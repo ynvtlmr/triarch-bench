@@ -60,23 +60,7 @@ checked; the fields below are the ones those pages and the template name.
 
 ### Abstract
 
-This is the paper's abstract with its number slots named. `make paper` fills them; copy the
-paragraph from `report/build/paper.md` after the final build rather than from here.
-
-> We measure LLM inference throughput, cost and energy for eight open-weight models on three NVIDIA
-> accelerators with different memory systems: A100-80GB with HBM2e at 2.04 TB/s, H200 with HBM3e at
-> 4.8 TB/s, and L40S with GDDR6 at 0.864 TB/s. All three run one pinned vLLM container under one
-> driver. A first-principles roofline predictor sees only datasheet specifications and model
-> architecture, and its four global constants are fit on two GPUs and scored on the third. The
-> sweep, the held-out split, the folds and the prior predictions were published as a GitHub
-> release on 2026-07-07, before the first measurement. On the headline fold, which holds out the
-> GDDR6 L40S, the structured predictor's mean absolute percentage error is [LOGO-L40S rung-3 MAPE]
-> over [cells] cells, against [rung-1 MAPE] for the uncalibrated roofline and [bandwidth-ratio
-> MAPE] for scaling a measured GPU by peak bandwidth. The L40S noise floor from a daily sentinel
-> cell is [L40S sentinel CV]. The pre-registered verdict is [verdict]. Under the discard rule in
-> force before a post-seal amendment, it is [pre-A6 verdict]. We also report where the L40S wins
-> tokens per dollar across a ±20% price band, which GPU wins tokens per joule, and what FP8 buys
-> on Hopper and Ada.
+Copy the abstract from `report/build/paper.md` after the final `make paper`, which fills its numbers.
 
 ### Data availability statement
 
