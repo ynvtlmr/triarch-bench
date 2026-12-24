@@ -191,6 +191,7 @@ annotated,qwen3-4b/l40s/bf16/42/688/128,2,qwen3-4b_l40s_bf16_c42_i688_o128_t2.cs
 annotated,qwen3-4b/l40s/bf16/42/688/128,3,qwen3-4b_l40s_bf16_c42_i688_o128_t3.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 50.2% of samples, SM clock CV 0.191 (1 s medians), raw SM clock CV 0.2112; warmup 120/120 s ended by the cap (tok/s CV 0.121, trailing temperature slope +1.5 C/min)"
 annotated,qwen3-4b/l40s/bf16/48/512/128,1,qwen3-4b_l40s_bf16_c48_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 48.6% of samples, SM clock CV 0.198 (1 s medians), raw SM clock CV 0.2115; warmup 120/120 s ended by the cap (tok/s CV 0.105, trailing temperature slope -0.1 C/min)"
 annotated,qwen3-4b/l40s/bf16/48/512/128,2,qwen3-4b_l40s_bf16_c48_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 48.4% of samples, SM clock CV 0.189 (1 s medians), raw SM clock CV 0.2150; warmup 120/120 s ended by the cap (tok/s CV 0.118, trailing temperature slope +0.5 C/min)"
+annotated,qwen3-4b/l40s/bf16/48/512/128,3,qwen3-4b_l40s_bf16_c48_i512_o128_t3.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 48.1% of samples, SM clock CV 0.183 (1 s medians), raw SM clock CV 0.2057; warmup 120/120 s ended by the cap (tok/s CV 0.108, trailing temperature slope +1.9 C/min)"
 annotated,qwen3-4b/l40s/bf16/64/512/128,1,qwen3-4b_l40s_bf16_c64_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 52.4% of samples, SM clock CV 0.176 (1 s medians), raw SM clock CV 0.2152; warmup 120/120 s ended by the cap (tok/s CV 0.079, trailing temperature slope +0.4 C/min)"
 annotated,qwen3-4b/l40s/bf16/64/512/128,2,qwen3-4b_l40s_bf16_c64_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 51.0% of samples, SM clock CV 0.192 (1 s medians), raw SM clock CV 0.2089; warmup 120/120 s ended by the cap (tok/s CV 0.087, trailing temperature slope -1.4 C/min)"
 annotated,qwen3-4b/l40s/bf16/64/512/128,3,qwen3-4b_l40s_bf16_c64_i512_o128_t3.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 51.3% of samples, SM clock CV 0.191 (1 s medians), raw SM clock CV 0.2096; warmup 120/120 s ended by the cap (tok/s CV 0.082, trailing temperature slope +0.2 C/min)"
@@ -283,26 +284,7 @@ discarded,qwen3-4b/h200/bf16/64/128/128,2,discarded/qwen3-4b_h200_bf16_c64_i128_
 discarded,qwen3-8b/h200/fp8/14/379/512,3,discarded/qwen3-8b_h200_fp8_c14_i379_o512_t3.try1.csv:2,"anomaly-discarded: GPU temperature slope +3.7 C/min > 3.0; raw SM clock CV 0.0327; warmup 30/120 s ended by tok/s CV and temperature slope (tok/s CV 0.010, trailing temperature slope +1.1 C/min)"
 discarded,qwen3-8b/h200/fp8/16/2048/128,2,discarded/qwen3-8b_h200_fp8_c16_i2048_o128_t2.try1.csv:2,"anomaly-discarded: GPU temperature slope +4.4 C/min > 3.0; power-capped: 0x4 on 80.9% of samples, SM clock CV 0.094 (1 s medians), raw SM clock CV 0.1499; warmup 70/120 s ended by tok/s CV (tok/s CV 0.050, trailing temperature slope +1.1 C/min)"
 discarded,qwen3-8b/h200/fp8/46/927/512,2,discarded/qwen3-8b_h200_fp8_c46_i927_o512_t2.try1.csv:2,"anomaly-discarded: GPU temperature slope +3.7 C/min > 3.0; warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 32.4% of samples, SM clock CV 0.113 (1 s medians), raw SM clock CV 0.1247; warmup 120/120 s ended by the cap (tok/s CV 0.051, trailing temperature slope -0.2 C/min)"
-missing,qwen3-4b/l40s/bf16/48/128/128,3,,no ok row yet
-missing,qwen3-4b/l40s/bf16/48/512/128,3,,no ok row yet
-missing,qwen3-4b/l40s/bf16/64/128/128,3,,no ok row yet
-missing,qwen3-8b/l40s/bf16/3/273/128,3,,no ok row yet
-missing,qwen3-8b/l40s/bf16/3/1181/512,3,,no ok row yet
-missing,qwen3-8b/l40s/bf16/9/515/512,3,,no ok row yet
-missing,qwen3-8b/l40s/bf16/14/379/512,3,,no ok row yet
-missing,qwen3-8b/l40s/bf16/53/140/128,3,,no ok row yet
-missing,qwen3-8b/l40s/fp8/3/273/128,3,,no ok row yet
-missing,qwen3-8b/l40s/fp8/3/1181/512,3,,no ok row yet
-missing,qwen3-8b/l40s/fp8/6/733/128,3,,no ok row yet
-missing,qwen3-8b/l40s/fp8/8/128/128,3,,no ok row yet
-missing,qwen3-8b/l40s/fp8/9/515/512,3,,no ok row yet
-missing,qwen3-8b/l40s/fp8/14/379/512,3,,no ok row yet
-missing,qwen3-8b/l40s/fp8/24/128/128,3,,no ok row yet
-missing,qwen3-8b/l40s/fp8/24/512/128,3,,no ok row yet
-missing,qwen3-8b/l40s/fp8/32/128/128,3,,no ok row yet
-missing,qwen3-8b/l40s/fp8/48/128/128,3,,no ok row yet
 missing,qwen3-8b/l40s/fp8/48/512/128,3,,no ok row yet
-missing,qwen3-8b/l40s/fp8/53/140/128,3,,no ok row yet
 missing,qwen3-8b/l40s/fp8/64/128/128,3,,no ok row yet
 superseded,qwen3-0.6b/h200/bf16/8/507/512,1,discarded/pre-A6/qwen3-0.6b_h200_bf16_c8_i507_o512_t1.try1.csv:2,"pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.052 > 0.03; warmup 30/120 s ended by tok/s CV and temperature slope (tok/s CV 0.006, trailing temperature slope -0.3 C/min)"
 superseded,qwen3-0.6b/l40s/bf16/2/512/128,1,discarded/pre-A6/qwen3-0.6b_l40s_bf16_c2_i512_o128_t1.try1.csv:2,"pre-A6 clock-CV discard, superseded by A6: SM clock CV 0.040 > 0.03; warmup 35/120 s ended by temperature slope (tok/s CV 0.001, trailing temperature slope +1.3 C/min)"
