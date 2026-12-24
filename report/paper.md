@@ -172,7 +172,7 @@ The pre-registered Tier-D confirmation on an RTX A6000 was not run. The design p
 
 # Results
 
-Numbers in this section come from `data/derived/` on {{build_date}}, filled by `report/fill.py`. A highlighted "pending" marker names the file that will fill it.
+Numbers in this section come from `data/derived/` on {{build_date}}, filled by `report/fill.py`.
 
 ## Dataset, exclusions and noise
 
@@ -344,11 +344,11 @@ make repro    # fails if any output differs
 make paper    # fills and builds report/paper.pdf
 ```
 
-Re-measuring needs the pinned image, the models at their revisions, and Slurm; `slurm/submit_sessions.py` and `slurm/watchdog.sh` measure exactly the sealed cells. The seal is release [v0.2-seal](https://github.com/ynvtlmr/triarch-bench/releases/tag/v0.2-seal). The code is MIT licensed and this paper is CC BY 4.0. Data commit: [pending: commit that adds the final data/raw]{.slot}.
+Re-measuring needs the pinned image, the models at their revisions, and Slurm; `slurm/submit_sessions.py` and `slurm/watchdog.sh` measure exactly the sealed cells. The seal is release [v0.2-seal](https://github.com/ynvtlmr/triarch-bench/releases/tag/v0.2-seal). The code is MIT licensed and this paper is CC BY 4.0. The sweep finished on 2026-12-24, and `data/raw` holds every row measured.
 
 # Conclusion
 
-Before measuring, we published a falsifiable claim. Global constants and a datasheet predict LLM serving throughput on a GPU held out from calibration within 15%. The sealed predictor had four constants, and the data needed three. The sealed prior values missed the bound on every GPU, so the claim holds for fitted constants only. On the GDDR6 L40S, held out from a fit on two HBM GPUs, the structured predictor's error is {{mape:LOGO-l40s:mape_r3}} for composite throughput and {{mape:LOGO-l40s:mape_r3:tpot_ms}} for TPOT, and the pre-registered verdict is {{verdict}}, or {{sens:pre_a6:verdict}} under the pre-A6 discard rule. At the reference workload the L40S wins tokens per dollar robustly for {{rq2_wins}}, and the cost and energy winners differ for {{rq4_diff}} model and dtype groups. Twenty calibration cells from two GPUs give a median L40S error of {{budget:l40s:20:mape_median}}. Choosing GPUs by the predictor loses {{choice:predictor:mean_loss_all}} of tokens per dollar on average.
+Before measuring, we published a falsifiable claim. Global constants and a datasheet predict LLM serving throughput on a GPU held out from calibration within 15%. The sealed predictor had four constants, and the data needed three. The sealed prior values missed the bound on every GPU, so the claim holds for fitted constants only. On the GDDR6 L40S, held out from a fit on two HBM GPUs, the structured predictor's error is {{mape:LOGO-l40s:mape_r3}} for composite throughput and {{mape:LOGO-l40s:mape_r3:tpot_ms}} for TPOT, and the pre-registered verdict is {{verdict}}. Under the pre-A6 discard rule it is {{sens:pre_a6:verdict}}. At the reference workload the L40S wins tokens per dollar robustly for {{rq2_wins}}, and the cost and energy winners differ for {{rq4_diff}} model and dtype groups. Twenty calibration cells from two GPUs give a median L40S error of {{budget:l40s:20:mape_median}}. Choosing GPUs by the predictor loses {{choice:predictor:mean_loss_all}} of tokens per dollar on average.
 
 # Data availability {.unnumbered}
 

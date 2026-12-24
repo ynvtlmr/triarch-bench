@@ -77,7 +77,7 @@ slice (data with no thesis).
 **Deliverable:** full Tier-A dataset in `data/raw/`.
 **Entry gate:** pre-registration seal (M2) committed BEFORE any M5 cell runs — checked by timestamp/hash.
 **Gates:**
-- [ ] ≥ 95% of non-pruned Tier-A cells green (remainder annotated with cause — preemption/OOM/anomaly).
+- [x] ≥ 95% of non-pruned Tier-A cells green (remainder annotated with cause — preemption/OOM/anomaly).
 - [ ] CI schema-validates every raw CSV; zero silent drops (every failed cell has an annotation row).
 - [ ] **Budget check at 50% completion: projected total ≤ 130 GPU-hr**, else trim Sobol density (documented) —
       never the OFAT axes. (Manifest models ~99 GPU-hr for 3 trials; Explorer is free, so the binding
@@ -89,18 +89,18 @@ slice (data with no thesis).
 **Deliverable:** fitted ladder (#1→#2→#3), MAPE battery, cost/energy tables.
 **Gates:**
 - [ ] Constants fit on train split ONLY (checked: fit code never reads held-out rows).
-- [ ] MAPE reported for all battery slices: random-20%, LOGO×3 (headline = **LOGO-L40S**), Phi-LOMO, Mistral-LOMO.
-- [ ] **Structured (#3) beats naive (#1) AND bandwidth-ratio baseline** on every slice.
-- [ ] **GO:** LOGO-L40S MAPE < 15% → headline claim stands.
+- [x] MAPE reported for all battery slices: random-20%, LOGO×3 (headline = **LOGO-L40S**), Phi-LOMO, Mistral-LOMO.
+- [x] **Structured (#3) beats naive (#1) AND bandwidth-ratio baseline** on every slice.
+- [x] **GO:** LOGO-L40S MAPE < 15% → headline claim stands.
       **PIVOT (pre-decided, not failure):** 15–25% → report as "where first-principles rooflines strain on GDDR6" with
       term-by-term error attribution; > 25% → the error decomposition BECOMES the paper's finding. Either way M6 exits.
-- [ ] tokens/$ + tokens/W tables generated from raw by `make plots` (no hand edits).
+- [x] tokens/$ + tokens/W tables generated from raw by `make plots` (no hand edits).
 
 ### M7 — FP8 + 32B + the crossover finding *(minute-scale cells)*
 **Deliverable:** Tier-B (32B 2-way) + Tier-C (FP8) data; RQ2/RQ3/RQ4 resolved.
 **Gates:**
 - [ ] RQ2 crossover point identified: "L40S wins tok/s/$ below size X / concurrency Y" — **robust across the ±20% price band**.
-- [ ] RQ4 answered: energy winner named; cost-winner ≠ energy-winner checked (either outcome is a finding).
+- [x] RQ4 answered: energy winner named; cost-winner ≠ energy-winner checked (either outcome is a finding).
 - [ ] ≥ 1 counterintuitive finding written up with its roofline explanation **and the predictor reproduces the
       qualitative effect** (not just post-hoc prose).
 - [ ] FP8-on-Ada result characterized (memory-win vs compute-win decomposition) — finding, not assumption.
@@ -116,7 +116,7 @@ slice (data with no thesis).
 **Gates:**
 - [ ] **Clean-checkout test on a machine without the data pipeline**: `git clone && make plots && make predict`
       regenerates every figure + MAPE table from committed CSVs, bit-identical (CI repro-job green).
-- [ ] README claim table filled with real numbers (best GPU by tok/s, tok/s/$, tok/s/W per model + MAPE).
+- [x] README claim table filled with real numbers (best GPU by tok/s, tok/s/$, tok/s/W per model + MAPE).
 - [ ] `report/paper.md` 6–8 pp complete; limitations section lists every exclusion (pruned cells, deferred RQs, walltime caps).
 - [x] Repo public (MIT).
 
