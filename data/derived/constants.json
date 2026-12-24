@@ -8,22 +8,22 @@
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.8051,
-        "mfu_eff": 0.5386,
+        "mbu_max": 0.805,
+        "mfu_eff": 0.5388,
         "t_overhead_s": 0.00131
       }
     },
     "LOGO-h200": {
       "n_train_cells": 392,
       "rung2": {
-        "mbu_max": 0.6585,
-        "mfu_eff": 0.7189
+        "mbu_max": 0.6586,
+        "mfu_eff": 0.7185
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.8084,
-        "mfu_eff": 0.6349,
-        "t_overhead_s": 0.001732
+        "mbu_max": 0.8085,
+        "mfu_eff": 0.6348,
+        "t_overhead_s": 0.001733
       }
     },
     "LOGO-l40s": {
@@ -34,48 +34,48 @@
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7673,
-        "mfu_eff": 0.6802,
-        "t_overhead_s": 0.001492
+        "mbu_max": 0.7671,
+        "mfu_eff": 0.6801,
+        "t_overhead_s": 0.001491
       }
     },
     "LOMO-mistral": {
       "n_train_cells": 521,
       "rung2": {
-        "mbu_max": 0.5867,
-        "mfu_eff": 0.7775
+        "mbu_max": 0.5868,
+        "mfu_eff": 0.7774
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7823,
-        "mfu_eff": 0.6252,
-        "t_overhead_s": 0.001445
+        "mbu_max": 0.7822,
+        "mfu_eff": 0.6254,
+        "t_overhead_s": 0.001444
       }
     },
     "LOMO-phi": {
       "n_train_cells": 572,
       "rung2": {
-        "mbu_max": 0.6048,
+        "mbu_max": 0.6049,
         "mfu_eff": 0.7473
       },
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.7882,
-        "mfu_eff": 0.6258,
-        "t_overhead_s": 0.001441
+        "mfu_eff": 0.6259,
+        "t_overhead_s": 0.00144
       }
     },
     "random-20%": {
       "n_train_cells": 623,
       "rung2": {
         "mbu_max": 0.6046,
-        "mfu_eff": 0.7491
+        "mfu_eff": 0.749
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7898,
-        "mfu_eff": 0.6191,
-        "t_overhead_s": 0.00145
+        "mbu_max": 0.7897,
+        "mfu_eff": 0.6192,
+        "t_overhead_s": 0.001449
       }
     }
   },
