@@ -44,9 +44,9 @@ qwen3-32b,bf16,interactive,tok_per_j,0.234988,4,0.958993,16,,,h200,
 qwen3-4b,bf16,batch,tok_s,3238.4,64,7481.4,64,1933.28,64,h200,
 qwen3-4b,bf16,batch,tok_per_usd,5.85842e+06,64,7.29893e+06,64,6.69213e+06,64,h200,False
 qwen3-4b,bf16,batch,tok_per_j,7.48924,64,11.0937,64,6.01675,64,h200,
-qwen3-4b,bf16,interactive,tok_s,2910.2,48,7481.4,64,1426.54,32,h200,
-qwen3-4b,bf16,interactive,tok_per_usd,5.26468e+06,48,7.29893e+06,64,4.93801e+06,32,h200,False
-qwen3-4b,bf16,interactive,tok_per_j,6.9021,48,11.0937,64,4.57542,32,h200,
+qwen3-4b,bf16,interactive,tok_s,2921.05,48,7481.4,64,1426.54,32,h200,
+qwen3-4b,bf16,interactive,tok_per_usd,5.28431e+06,48,7.29893e+06,64,4.93801e+06,32,h200,False
+qwen3-4b,bf16,interactive,tok_per_j,6.97867,48,11.0937,64,4.57542,32,h200,
 qwen3-8b,bf16,batch,tok_s,2091.29,64,4979.89,64,1210.37,64,h200,
 qwen3-8b,bf16,batch,tok_per_usd,3.78325e+06,64,4.85843e+06,64,4.18976e+06,64,h200,False
 qwen3-8b,bf16,batch,tok_per_j,4.62081,64,7.18394,64,3.54866,64,h200,
