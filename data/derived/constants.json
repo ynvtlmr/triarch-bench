@@ -3,8 +3,8 @@
     "LOGO-a100": {
       "n_train_cells": 449,
       "rung2": {
-        "mbu_max": 0.6235,
-        "mfu_eff": 0.6613
+        "mbu_max": 0.6236,
+        "mfu_eff": 0.6611
       },
       "rung3": {
         "b_half": 0.001,
@@ -22,14 +22,14 @@
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.8084,
-        "mfu_eff": 0.6351,
+        "mfu_eff": 0.6352,
         "t_overhead_s": 0.001732
       }
     },
     "LOGO-l40s": {
       "n_train_cells": 405,
       "rung2": {
-        "mbu_max": 0.4908,
+        "mbu_max": 0.4907,
         "mfu_eff": 1.0
       },
       "rung3": {
@@ -42,8 +42,8 @@
     "LOMO-mistral": {
       "n_train_cells": 521,
       "rung2": {
-        "mbu_max": 0.5866,
-        "mfu_eff": 0.7782
+        "mbu_max": 0.5867,
+        "mfu_eff": 0.7776
       },
       "rung3": {
         "b_half": 0.001,
@@ -55,13 +55,13 @@
     "LOMO-phi": {
       "n_train_cells": 572,
       "rung2": {
-        "mbu_max": 0.6046,
-        "mfu_eff": 0.7481
+        "mbu_max": 0.6047,
+        "mfu_eff": 0.7478
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7881,
-        "mfu_eff": 0.6261,
+        "mbu_max": 0.7882,
+        "mfu_eff": 0.6262,
         "t_overhead_s": 0.00144
       }
     },
@@ -69,12 +69,12 @@
       "n_train_cells": 623,
       "rung2": {
         "mbu_max": 0.6044,
-        "mfu_eff": 0.7498
+        "mfu_eff": 0.7495
       },
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.7896,
-        "mfu_eff": 0.6194,
+        "mfu_eff": 0.6195,
         "t_overhead_s": 0.001449
       }
     }
