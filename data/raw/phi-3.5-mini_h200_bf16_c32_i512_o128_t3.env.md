@@ -1,0 +1,21 @@
+# ENV fingerprint (generated — do not edit)
+
+- **timestamp_utc**: 2026-12-24T02:39:55.891217+00:00
+- **node**: d4055
+- **host_cpu**: INTEL(R) XEON(R) GOLD 6548Y+
+- **kernel**: 5.14.0-362.13.1.el9_3.x86_64
+- **slurm_job_id**: 12868636
+- **slurm_cpus_per_task**: 8
+- **slurm_mem**: 65536
+- **image_digest**: sha256:3de11aaf1d2aa1c6245a93e9279cc10af6d0b9f5eb3b34704fbd099a8ac42c7d
+- **apptainer_version**: apptainer version 1.2.5-1.el9
+- **loadavg**: 9.88 10.93 10.46 10/2246 2057944
+- **gpu_name**: NVIDIA H200
+- **driver_version**: 570.86.15
+- **gpu_mem_mib**: 143771 MiB
+- **power_limit_w**: 700.00 W
+- **sm_clock_max_mhz**: 1980 MHz
+- **engine_flags**: `{"bench": ["--backend", "vllm", "--endpoint", "/v1/completions", "--dataset-name", "random", "--random-range-ratio", "0", "--request-rate", "inf", "--ignore-eos", "--temperature", "0", "--percentile-metrics", "ttft,tpot,itl", "--metric-percentiles", "50,90,99", "--disable-tqdm", "--save-result"], "serve": ["--host", "127.0.0.1", "--dtype", "bfloat16", "--kv-cache-dtype", "auto", "--gpu-memory-utilization", "0.90", "--max-model-len", "4096", "--max-num-seqs", "256", "--max-num-batched-tokens", "8192", "--enable-chunked-prefill", "--no-enable-prefix-caching", "--disable-uvicorn-access-log"]}`
+- **engine_flags_hash**: e8112862ac6df096
+- **vllm_version**: 0.24.0+cu129
+- **bench_argv**: vllm bench serve --port 28636 --model /scratch/y.talmor/hf/hub/models--microsoft--Phi-3.5-mini-instruct/snapshots/2fe192450127e6a83f7441aef6e3ca586c338b77 --served-model-name microsoft/Phi-3.5-mini-instruct --max-concurrency 32 --num-prompts 1376 --seed 2234388704 --random-input-len 512 --random-output-len 128 --result-dir /scratch/y.talmor/triarch/raw --result-filename phi-3.5-mini_h200_bf16_c32_i512_o128_t3.bench.json --backend vllm --endpoint /v1/completions --dataset-name random --random-range-ratio 0 --request-rate inf --ignore-eos --temperature 0 --percentile-metrics ttft,tpot,itl --metric-percentiles 50,90,99 --disable-tqdm --save-result

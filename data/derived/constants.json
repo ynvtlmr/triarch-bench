@@ -3,79 +3,79 @@
     "LOGO-a100": {
       "n_train_cells": 449,
       "rung2": {
-        "mbu_max": 0.6238,
-        "mfu_eff": 0.6608
+        "mbu_max": 0.6237,
+        "mfu_eff": 0.6603
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.8065,
-        "mfu_eff": 0.5395,
-        "t_overhead_s": 0.001324
+        "mbu_max": 0.8057,
+        "mfu_eff": 0.5381,
+        "t_overhead_s": 0.001312
       }
     },
     "LOGO-h200": {
       "n_train_cells": 392,
       "rung2": {
         "mbu_max": 0.6585,
-        "mfu_eff": 0.7197
+        "mfu_eff": 0.7184
       },
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.8083,
-        "mfu_eff": 0.6353,
-        "t_overhead_s": 0.001729
+        "mfu_eff": 0.6345,
+        "t_overhead_s": 0.00173
       }
     },
     "LOGO-l40s": {
       "n_train_cells": 405,
       "rung2": {
-        "mbu_max": 0.4909,
+        "mbu_max": 0.4911,
         "mfu_eff": 1.0
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7692,
-        "mfu_eff": 0.6796,
-        "t_overhead_s": 0.0015
+        "mbu_max": 0.769,
+        "mfu_eff": 0.6788,
+        "t_overhead_s": 0.001497
       }
     },
     "LOMO-mistral": {
       "n_train_cells": 521,
       "rung2": {
-        "mbu_max": 0.5868,
-        "mfu_eff": 0.7785
+        "mbu_max": 0.5867,
+        "mfu_eff": 0.7772
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7836,
-        "mfu_eff": 0.6252,
-        "t_overhead_s": 0.00145
+        "mbu_max": 0.7832,
+        "mfu_eff": 0.6244,
+        "t_overhead_s": 0.001445
       }
     },
     "LOMO-phi": {
       "n_train_cells": 572,
       "rung2": {
-        "mbu_max": 0.6049,
-        "mfu_eff": 0.7479
+        "mbu_max": 0.6048,
+        "mfu_eff": 0.747
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7893,
-        "mfu_eff": 0.6257,
-        "t_overhead_s": 0.001446
+        "mbu_max": 0.789,
+        "mfu_eff": 0.6251,
+        "t_overhead_s": 0.001442
       }
     },
     "random-20%": {
       "n_train_cells": 623,
       "rung2": {
         "mbu_max": 0.6046,
-        "mfu_eff": 0.7497
+        "mfu_eff": 0.7487
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7908,
-        "mfu_eff": 0.6193,
-        "t_overhead_s": 0.001456
+        "mbu_max": 0.7905,
+        "mfu_eff": 0.6184,
+        "t_overhead_s": 0.001451
       }
     }
   },
