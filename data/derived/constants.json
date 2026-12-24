@@ -9,7 +9,7 @@
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.8051,
-        "mfu_eff": 0.5388,
+        "mfu_eff": 0.5387,
         "t_overhead_s": 0.00131
       }
     },
@@ -17,12 +17,12 @@
       "n_train_cells": 392,
       "rung2": {
         "mbu_max": 0.6585,
-        "mfu_eff": 0.7183
+        "mfu_eff": 0.7182
       },
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.8086,
-        "mfu_eff": 0.6347,
+        "mfu_eff": 0.6346,
         "t_overhead_s": 0.001733
       }
     },
@@ -43,12 +43,12 @@
       "n_train_cells": 521,
       "rung2": {
         "mbu_max": 0.5866,
-        "mfu_eff": 0.778
+        "mfu_eff": 0.7779
       },
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.7824,
-        "mfu_eff": 0.6254,
+        "mfu_eff": 0.6253,
         "t_overhead_s": 0.001444
       }
     },
@@ -61,20 +61,20 @@
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.7883,
-        "mfu_eff": 0.6258,
-        "t_overhead_s": 0.001441
+        "mfu_eff": 0.6257,
+        "t_overhead_s": 0.00144
       }
     },
     "random-20%": {
       "n_train_cells": 623,
       "rung2": {
         "mbu_max": 0.6043,
-        "mfu_eff": 0.7499
+        "mfu_eff": 0.7498
       },
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.7898,
-        "mfu_eff": 0.6192,
+        "mfu_eff": 0.6191,
         "t_overhead_s": 0.001449
       }
     }

@@ -232,7 +232,7 @@ qwen3-8b,fp8,128,128,32,h200,1.03782,l40s-fragile-win
 qwen3-8b,fp8,512,128,32,h200,0.953459,l40s-fragile-loss
 qwen3-8b,fp8,927,512,46,h200,0.779406,l40s-fragile-loss
 qwen3-8b,fp8,128,128,48,h200,0.949561,l40s-fragile-loss
-qwen3-8b,fp8,512,128,48,h200,0.871847,l40s-fragile-loss
+qwen3-8b,fp8,512,128,48,h200,0.869299,l40s-fragile-loss
 qwen3-8b,fp8,140,128,53,h200,0.953038,l40s-fragile-loss
-qwen3-8b,fp8,128,128,64,h200,0.943358,l40s-fragile-loss
+qwen3-8b,fp8,128,128,64,h200,0.94523,l40s-fragile-loss
 qwen3-8b,fp8,512,128,64,h200,0.874437,l40s-fragile-loss
