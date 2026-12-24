@@ -42,7 +42,7 @@ checked; the fields below are the ones those pages and the template name.
 | Affiliation | Independent researcher | The author is an industry partner, capstone project lead and student mentor at Northeastern University (stated by the author); the note to the editors discloses it. |
 | Country | Canada | Confirmed by the author. The paper's affiliation line reads "Independent researcher, Vancouver, Canada". |
 | Email | ynvtlmr@gmail.com | From the paper. The instructions prefer an institutional email "where possible", or one used on earlier papers. |
-| ORCID | [AUTHOR TO CONFIRM] | Encouraged, not required. None is in the repository. `report/VENUE.md` recommends adding one because the screening checks that authors are genuine scholars. |
+| ORCID | 0009-0008-1395-3958 | Encouraged, not required. In the paper, `CITATION.cff` and `.zenodo.json`. `report/VENUE.md` recommends adding one because the screening checks that authors are genuine scholars. |
 | Corresponding author | Yaniv Talmor, ynvtlmr@gmail.com | Single author. |
 | Author contributions | Optional for a single author. If wanted: "Conceptualization, methodology, software, investigation, formal analysis, writing: Y.T." | The template requires this paragraph only for several authors. |
 | Funding | "This research received no external funding." Confirmed by the author; in the paper. | Compute came from Northeastern University's Explorer cluster, which the acknowledgment credits. |
@@ -96,7 +96,7 @@ paragraph from `report/build/paper.md` after the final build rather than from he
 > decision thresholds were published as GitHub release v0.2-seal on 2026-07-07, before any
 > measurement (https://github.com/ynvtlmr/triarch-bench/releases/tag/v0.2-seal). The full data
 > and code are public at https://github.com/ynvtlmr/triarch-bench and archived on Zenodo at
-> [AT RELEASE: concept DOI]. My ORCID iD is [AUTHOR TO CONFIRM]. The preprint has not been
+> [AT RELEASE: concept DOI]. My ORCID iD is 0009-0008-1395-3958. The preprint has not been
 > published or posted elsewhere.
 
 ## Screening checks
@@ -142,8 +142,3 @@ policy first. The author confirmed it is submitted to Preprints.org only, with n
     `CITATION.cff`, add the DOI to `.zenodo.json` as a related identifier with relation
     `isSupplementTo`, and fill the "Preprint DOI" slot in `report/RELEASE_NOTES.md`. Updates to a
     posted preprint are limited to about one new version every two weeks to a month.
-
-## Items for the author
-
-- [AUTHOR TO CONFIRM] ORCID iD, in the form, the note to the editors and, if wanted, `CITATION.cff`
-  and `.zenodo.json`.

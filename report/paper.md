@@ -2,7 +2,7 @@
 title: "Predicting LLM inference throughput on a GPU the model never saw: a pre-registered roofline study on A100, H200 and L40S"
 author:
   - Yaniv Talmor
-  - Independent researcher, Vancouver, Canada; ynvtlmr@gmail.com
+  - Independent researcher, Vancouver, Canada; ynvtlmr@gmail.com; ORCID 0009-0008-1395-3958
 date: "Preprint draft, {{build_date}}"
 abstract: |
   We measure LLM inference throughput, cost and energy for eight open-weight models on three NVIDIA accelerators with different memory systems: A100-80GB with HBM2e at 2.04 TB/s, H200 with HBM3e at 4.8 TB/s, and L40S with GDDR6 at 0.864 TB/s. All three run one pinned vLLM container under one driver. A first-principles roofline predictor sees only datasheet specifications and model architecture, and its four global constants are fit on two GPUs and scored on the third. The sweep, the held-out split, the folds and the prior predictions were published as a GitHub release on 2026-07-07, before the first measurement. On the headline fold, which holds out the GDDR6 L40S, the structured predictor's mean absolute percentage error is {{mape:LOGO-l40s:mape_r3}} over {{mape:LOGO-l40s:n_eval}} cells, against {{mape:LOGO-l40s:mape_r1}} for the uncalibrated roofline and {{mape:LOGO-l40s:mape_bw}} for scaling a measured GPU by peak bandwidth. The L40S noise floor from a daily sentinel cell is {{floor:l40s}}. The pre-registered verdict is {{verdict}}. Under the discard rule in force before a post-seal amendment, it is {{sens:pre_a6:verdict}}. We also report where the L40S wins tokens per dollar across a ±20% price band, which GPU wins tokens per joule, and what FP8 buys on Hopper and Ada.

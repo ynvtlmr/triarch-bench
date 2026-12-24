@@ -6,6 +6,7 @@ version: "v0.3" # the release tag; update for each release
 authors:
   - family-names: Talmor
     given-names: Yaniv
+    orcid: "https://orcid.org/0009-0008-1395-3958"
 repository-code: "https://github.com/ynvtlmr/triarch-bench"
 url: "https://github.com/ynvtlmr/triarch-bench"
 license: MIT
@@ -36,6 +37,7 @@ preferred-citation:
   authors:
     - family-names: Talmor
       given-names: Yaniv
+      orcid: "https://orcid.org/0009-0008-1395-3958"
   year: 2026 # the posting year; change it if the preprint posts in 2027
   license: CC-BY-4.0
   repository-code: "https://github.com/ynvtlmr/triarch-bench"
