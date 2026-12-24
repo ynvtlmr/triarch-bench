@@ -425,5 +425,3 @@
   roofline   best GPU 53.1% of 179, mean loss 9.9%, worst 52.5% | margin > 1.5: 0.0% of 23 | +-20% price corners: best GPU 40.2% to 86.6%, mean loss at most 17.0%
   bandwidth  best GPU 53.1% of 179, mean loss 9.9%, worst 52.5% | margin > 1.5: 0.0% of 23 | +-20% price corners: best GPU 0.0% to 86.6%, mean loss at most 33.7%
   always     best GPU 53.1% of 179, mean loss 9.9%, worst 52.5% | margin > 1.5: 0.0% of 23 | +-20% price corners: best GPU 53.1% to 100.0%, mean loss at most 9.9%
-== post-seal: Tier-E blind test on four unseen GPUs
-  nothing frozen yet

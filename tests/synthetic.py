@@ -21,14 +21,11 @@ from bench import env_fingerprint, run_cell
 from bench.nvml import PowerStats
 from bench.telemetry import MetricsDelta
 from predictor.model import Constants, predict
-from predictor.specs import TIER_E_HW
 
 # Planted "truth": overhead ~3 ms per step, as the off-study RTX 4090 run suggested.
 TRUE = Constants(mbu_max=0.62, mfu_eff=0.38, b_half=5.0, t_overhead_s=3e-3)
 POWER_W = {"a100": 460.0, "h200": 610.0, "l40s": 300.0, "a6000": 280.0}  # a100 > 400 W (A1)
-POWER_W |= {g: 0.8 * h.tdp_w for g, h in TIER_E_HW.items()}
 LIMIT_W = {"a100": "500.00 W", "h200": "700.00 W", "l40s": "350.00 W", "a6000": "300.00 W"}
-LIMIT_W |= {g: f"{h.tdp_w:.2f} W" for g, h in TIER_E_HW.items()}
 NOISE = 0.02  # per-trial lognormal sigma
 
 

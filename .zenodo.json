@@ -1,7 +1,6 @@
 {
   "upload_type": "software",
   "title": "triarch-bench: cross-accelerator LLM inference benchmark and roofline predictor (A100, H200, L40S)",
-  "version": "v0.3",
   "creators": [
     {
       "name": "Talmor, Yaniv",
@@ -31,5 +30,5 @@
       "scheme": "url"
     }
   ],
-  "notes": "Licenses: the code is MIT. The paper in report/ (paper.md and the PDF and Word files built from it) is CC BY 4.0. This work was completed in part using the Explorer Cluster, supported by Northeastern University's Research Computing team. The author designed the study. Claude, an AI model by Anthropic, was used to write and review analysis and benchmark code and to draft text, under the author's direction and review."
+  "notes": "Licenses: the code is MIT. The paper in report/ (paper.md and the PDF and Word files built from it) is CC BY 4.0. This work was completed in part using the Explorer Cluster, supported by Northeastern University's Research Computing team. The author set the goal, provided the computing access and approved the scope and changes. Claude, an AI model by Anthropic, working as a coding agent, designed the experiment, wrote the code, ran the analysis and drafted the text."
 }

@@ -1,16 +1,15 @@
-# Preprints.org submission package
+# Preprints.org submission notes
 
-Everything the Preprints.org submission asks for, filled from `report/paper.md` and the repository
-where possible. `[AUTHOR TO CONFIRM]` marks a value only the author can give. `[AT RELEASE]` marks a
-value that exists only after the v0.3 release or the final data commit. Nothing here has been
-submitted.
+No submission is planned (decided 2026-12-23), and nothing here was submitted. There is no v0.3 release
+and no Zenodo record. This file records what a submission would need. `[AT RELEASE]` marks a value
+that exists only if a release is made.
 
 Sources, read on 2026-12-23: the Instructions for Authors page, the help-center submission
 guidelines, the "submit a preprint" blog post and the official Preprints.org template (Word and
 LaTeX, dated 2026-06-24). The live form sits behind an MDPI login, so its exact field order was not
 checked; the fields below are the ones those pages and the template name.
 
-## Blocking items before upload
+## What an upload would still need
 
 1. **Final data.** The claims block in `README.md` must start with "Final:", and `make paper` must
    run on the final data commit. The abstract's L40S noise-floor slot fills only once the sentinel
@@ -44,11 +43,11 @@ checked; the fields below are the ones those pages and the template name.
 | Email | ynvtlmr@gmail.com | From the paper. The instructions prefer an institutional email "where possible", or one used on earlier papers. |
 | ORCID | 0009-0008-1395-3958 | Encouraged, not required. In the paper, `CITATION.cff` and `.zenodo.json`. `report/VENUE.md` recommends adding one because the screening checks that authors are genuine scholars. |
 | Corresponding author | Yaniv Talmor, ynvtlmr@gmail.com | Single author. |
-| Author contributions | Optional for a single author. If wanted: "Conceptualization, methodology, software, investigation, formal analysis, writing: Y.T." | The template requires this paragraph only for several authors. |
+| Author contributions | Optional for a single author. Leave it out; the "Use of AI" row says who did what. | The template requires this paragraph only for several authors. |
 | Funding | "This research received no external funding." Confirmed by the author; in the paper. | Compute came from Northeastern University's Explorer cluster, which the acknowledgment credits. |
 | Conflicts of interest | "The author declares no conflicts of interest." Confirmed by the author; in the paper. | Required section, just before the references. Only the author can declare interests, for example employment by or holdings in a GPU vendor or cloud provider. |
 | Data availability statement | See "Data availability statement" below. | Drafted from the repository; the DOI and commit are `[AT RELEASE]`. |
-| Use of AI | "The author designed the study. Claude, an AI model by Anthropic, was used to write and review analysis and benchmark code and to draft text, under the author's direction and review." | Confirmed by the author. Already in the paper's Methodology section, subsection "Use of AI tools", which is where the instructions require it. |
+| Use of AI | "The author set the goal, provided the computing access and approved the scope and changes. Claude, an AI model by Anthropic, working as a coding agent, designed the experiment, wrote the code, ran the analysis and drafted the text." | Already in the paper's Methodology section, subsection "Use of AI tools", which is where the instructions require it. |
 | Acknowledgments | "This work was completed in part using the Explorer Cluster, supported by Northeastern University's Research Computing team." | Confirmed by the author; Northeastern Research Computing's requested wording. Already in the paper. |
 | Ethics approval and informed consent | Not applicable. The study involves no human or animal subjects. | The template's statements for studies without human or animal subjects. |
 | License | CC BY 4.0 | The only license Preprints.org posts under. Submitting grants Preprints.org a perpetual, non-exclusive license to distribute the preprint. |
@@ -97,7 +96,7 @@ It discourages posting the same paper on several preprint servers, so do not als
 Research Square or TechRxiv. If a journal submission is planned, check that journal's preprint
 policy first. The author confirmed it is submitted to Preprints.org only, with no journal submission.
 
-## Steps to submit
+## Steps a submission would take
 
 1. Wait for the final data commit. `data/derived/cell_status.csv` then has no `missing` rows.
 2. In the repository, run the final-data step:

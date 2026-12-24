@@ -20,10 +20,7 @@ from pathlib import Path
 
 from analysis.fit import HEADLINE, NO_RAMP, SLICES
 from analysis.tables import GPUS, REF_WORKLOAD
-from analysis.tier_e import CLAIM_PCT, PREDICTIONS
-from analysis.tier_e import RULES as TIER_E_RULES
 from bench.sentinel import dispersion
-from predictor.specs import TIER_E_HW
 
 SLOT = re.compile(r"\{\{([^{}]+)\}\}")
 BRANCH = re.compile(
@@ -39,7 +36,6 @@ OFAT_C = (1, 2, 4, 8, 16, 32, 64)
 SYMBOL = {"mbu_max": "η~max~", "mfu_eff": "μ~eff~", "b_half": "b~½~", "t_overhead_s": "τ"}
 VERDICT = {"go": "GO", "pivot": "PIVOT", "decomposition": "ERROR DECOMPOSITION"}
 P = "pending"
-TIER_E = Path("data/tier_e")
 KIND = {
     "annotated": "Annotated rows",
     "discarded": "Discarded tries",
@@ -104,7 +100,7 @@ def _table(header: Sequence[str], rows: Sequence[Sequence[object]]) -> str:
 
 
 class Filler:
-    def __init__(self, derived: Path, manifest: Path, today: str, tier_e: Path = TIER_E):
+    def __init__(self, derived: Path, manifest: Path, today: str):
         self.today = today
         self.mape = {(r["slice"], r["metric"]): r for r in _read(derived / "mape_battery.csv")}
         self.cells = {_key(r): r for r in _read(derived / "cells.csv")}
@@ -124,8 +120,6 @@ class Filler:
         self.overhead = {(r["hw"], r["model"]): r for r in _read(derived / "overhead.csv")}
         self.budget = _read(derived / "calibration_budget.csv")
         self.choice = {r["rule"]: r for r in _read(derived / "gpu_choice_summary.csv")}
-        self.tier_e = _read(derived / "tier_e.csv")
-        self.tier_e_plan = Counter(r["hw"] for r in _read(tier_e / PREDICTIONS))
         cj = derived / "constants.json"
         self.consts = json.loads(cj.read_text()) if cj.exists() else {}
         self.man = {_key(r): r for r in _read(manifest) if r["hw"] in GPUS}
@@ -180,22 +174,6 @@ class Filler:
         if main is None or None in got:
             return None
         return "same" if all(v == VERDICT[main] for v in got) else "different"
-
-    def tier_e_mape(self, hw: str, rule: str, metric: str = "tok_s") -> float | None:
-        err = [
-            abs(float(r[f"pred_{rule}"]) / float(r["measured"]) - 1)
-            for r in self.tier_e
-            if r["hw"] == hw and r["metric"] == metric
-        ]
-        return 100 * statistics.fmean(err) if err else None
-
-    def state_tier_e(self) -> str | None:
-        """Whether every GPU of the blind test met its bound; None until all cells are in."""
-        done = Counter(r["hw"] for r in self.tier_e if r["metric"] == "tok_s")
-        if not self.tier_e_plan or done != self.tier_e_plan:
-            return None
-        errs = [self.tier_e_mape(hw, "r3") for hw in self.tier_e_plan]
-        return "holds" if all(e is not None and e < CLAIM_PCT for e in errs) else "fails"
 
     # --- inline slots ---------------------------------------------------------------------------
     @staticmethod
@@ -332,13 +310,6 @@ class Filler:
         if r is None or r[col] == "":
             return self.pend("gpu_choice_summary.csv")
         return r[col] if col.startswith("n_") else _pct(100 * float(r[col]))
-
-    def s_tier_e_range(self) -> str:
-        errs = [self.tier_e_mape(hw, "r3") for hw in self.tier_e_plan]
-        got = [e for e in errs if e is not None]
-        if self.state_tier_e() is None:
-            return self.pend("tier_e.csv")
-        return f"{min(got):.1f}% to {max(got):.1f}%"
 
     # --- tables ---------------------------------------------------------------------------------
     def s_table(self, name: str) -> str:
@@ -486,22 +457,6 @@ class Filler:
         hdr = ["Rule", "Best GPU picked", "Mean loss", "Worst loss", "Best GPU, clear winners"]
         return _table([*hdr, "Highest mean loss, ±20% prices"], rows)
 
-    def t_tier_e(self) -> str:
-        done = Counter(r["hw"] for r in self.tier_e if r["metric"] == "tok_s")
-        rows = []
-        for hw, n in self.tier_e_plan.items():
-            errs = [self.tier_e_mape(hw, r, m) for m in ("tok_s", "tpot_ms") for r in TIER_E_RULES]
-            rows.append(
-                [
-                    TIER_E_HW[hw].name,
-                    f"{done[hw]} of {n}",
-                    *(_pct("" if e is None else e) for e in errs),
-                ]
-            )
-        names = ("predictor", "roofline", "BW ratio")
-        hdr = [f"{m}, {n}" for m in ("Tokens/s", "TPOT") for n in names]
-        return _table(["GPU", "Cells", *hdr], rows or [[P] * 8])
-
     def t_rq1(self) -> str:
         ratios = self.ratios()
         rows = []
@@ -583,7 +538,7 @@ class Filler:
         return fn(*args)
 
     def fill(self, text: str) -> str:
-        groups = ("verdict", "baselines", "rq4", "sensitivity", "tier_e")
+        groups = ("verdict", "baselines", "rq4", "sensitivity")
         states = {g: getattr(self, f"state_{g}")() for g in groups}
 
         def branch(m: re.Match) -> str:
@@ -603,11 +558,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--paper", type=Path, default=Path("report/paper.md"))
     p.add_argument("--derived", type=Path, default=Path("data/derived"))
     p.add_argument("--manifest", type=Path, default=Path("data/manifest.csv"))
-    p.add_argument("--tier-e", type=Path, default=TIER_E)
     p.add_argument("--out", type=Path, default=Path("report/build/paper.md"))
     a = p.parse_args(argv)
     today = datetime.date.today().isoformat()
-    text = Filler(a.derived, a.manifest, today, a.tier_e).fill(a.paper.read_text())
+    text = Filler(a.derived, a.manifest, today).fill(a.paper.read_text())
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(text)
     n_pending, n_draft = text.count("[pending"), text.count("::: draft")

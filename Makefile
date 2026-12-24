@@ -1,5 +1,5 @@
-.PHONY: predict manifest test lint type ci bench analyze plots llm-analysis repro freeze-tier-d freeze-tier-e \
-	paper readme
+.PHONY: predict manifest test lint type ci bench analyze plots llm-analysis repro freeze-tier-d paper \
+	readme
 
 predict:
 	uv run python -m predictor --write-exclusions
@@ -50,11 +50,6 @@ llm-analysis:
 freeze-tier-d:
 	uv run python -m analysis.tier_d freeze
 
-# Tier-E (amendment A9): freeze the blind-test predictions for four unseen GPUs in data/tier_e/;
-# commit and push before `slurm/submit_sessions.py --tier-e`. Refuses to overwrite.
-freeze-tier-e:
-	uv run python -m analysis.tier_e freeze
-
 # M8 repro gate: regenerate every derived artifact from the committed CSVs; any byte change or
 # new untracked output fails.
 repro: predict manifest plots
@@ -63,7 +58,7 @@ repro: predict manifest plots
 	echo "repro OK: data/derived and plots are byte-identical to the commit"
 
 # Paper: fill report/paper.md from data/derived, render HTML with pandoc and print it to PDF in
-# headless Chrome, so no LaTeX engine is needed. report/paper.docx is the Preprints.org upload.
+# headless Chrome, so no LaTeX engine is needed. report/paper.docx is the same text for Word.
 CHROME ?= google-chrome
 # --columns=1000 keeps pipe tables at natural column widths instead of equal-width columns.
 PANDOC_REFS = --citeproc --bibliography=report/references.bib --csl=report/ieee.csl --columns=1000

@@ -43,11 +43,6 @@ sessions read build/tier_d.csv: the sealed Tier-D rows with the frozen rung-3 pr
 duration filled in. run_session.sh's driver-lock prologue holds A6000 nodes to the drivers.lock
 a6000 value (570.86.15, probed on d4056 2026-12-23).
 
-Tier-E (amendment A9). --tier-e submits only the blind test sessions, trials 1 and 2 on the four
-GPUs of predictor.specs.TIER_E_HW, under the same guard on data/tier_e/predictions.csv (make
-freeze-tier-e), which is also their manifest. Rows, markers and logs go to $TRIARCH_SCRATCH/tier_e,
-apart from the sweep's.
-
 Dry-run by default (prints the sbatch lines; with TRIARCH_* env set they are copy-pasteable —
 unset env leaves quoted `$VAR` placeholders that will NOT expand if pasted). --submit to sbatch.
 """
@@ -83,8 +78,7 @@ from bench.sentinel import (  # noqa: E402
 )
 
 TRIALS = (1, 2, 3)
-TIER_E_GPUS = ("h100", "l40", "blackwell", "a5000")  # fewest nodes first
-HW_ORDER = ("l40s", "a100", "h200", "a6000", *TIER_E_GPUS)  # scarcity order; a6000 = Tier-D only
+HW_ORDER = ("l40s", "a100", "h200", "a6000")  # scarcity order; a6000 = Tier-D only
 # A100 and H200 share the gpu partition's 8 submit slots; without a split, A100 sessions that
 # wait on 2 nodes fill all 8 and starve H200 and the sentinels (seen 2026-12-23). gpu-short runs
 # only 2 jobs per user, so it holds at most what it can run, the slower A100 first.
@@ -107,13 +101,8 @@ PARTITION = {
     },
     "l40s": {"partition": "sharing", "gres": "gpu:l40s:1", "time": "01:00:00"},
     "a6000": {"partition": "sharing", "gres": "gpu:a6000:1", "time": "01:00:00"},
-    "h100": {"partition": "sharing", "gres": "gpu:h100:1", "time": "01:00:00"},
-    "l40": {"partition": "sharing", "gres": "gpu:l40:1", "time": "01:00:00"},
-    "blackwell": {"partition": "sharing", "gres": "gpu:rtx6000:1", "time": "01:00:00"},
-    "a5000": {"partition": "sharing", "gres": "gpu:a5000:1", "time": "01:00:00"},
 }
 CAP_S = {"h200": 8 * 3600, "a100": 8 * 3600, "l40s": 3600, "a6000": 3600}
-CAP_S |= dict.fromkeys(TIER_E_GPUS, 3600)
 # A3 addendum: gpu-short has its own QOS (2 running jobs) on the same A100/H200 nodes and
 # drivers, so sessions overflow there when the gpu partition is full
 OVERFLOW = {"a100": "gpu-short", "h200": "gpu-short"}
@@ -122,7 +111,6 @@ GPU_PARTITIONS = {spec["partition"] for spec in PARTITION.values()} | set(OVERFL
 KNOWN_NODES = REPO_ROOT / "slurm" / "known_nodes.txt"
 BUILD = REPO_ROOT / "build"  # manifest subsets for sentinel, extra-trial, Tier-D (gitignored)
 TIER_D_PREDICTIONS = REPO_ROOT / "data" / "tier_d" / "predictions.csv"
-TIER_E_PREDICTIONS = REPO_ROOT / "data" / "tier_e" / "predictions.csv"
 SENTINEL_TIME = "00:45:00"  # boot + 300 s first-cell warmup cap + one ~7 min cell
 ENV_VARS = ("TRIARCH_ROOT", "TRIARCH_SCRATCH", "TRIARCH_IMAGE", "TRIARCH_IMAGE_DIGEST")
 
@@ -325,9 +313,10 @@ def write_manifest(path: Path, rows: list[dict]) -> Path:
     return path
 
 
-def require_committed(predictions: Path, tier: str) -> None:
-    """Predictions are committed before any run they predict: exits unless `predictions` is
-    tracked by git and unmodified."""
+def tier_d_manifest(manifest: Path, predictions: Path) -> Path:
+    """DESIGN §6: the Tier-D predictions are committed before any A6000 run. Exits unless
+    `predictions` is tracked by git and unmodified; else writes build/tier_d.csv, the sealed Tier-D
+    rows with the frozen prediction and trial duration in place of the manifest's zeros."""
     git = ["git", "-C", str(predictions.parent)]
     tracked = (
         predictions.is_file()
@@ -340,15 +329,9 @@ def require_committed(predictions: Path, tier: str) -> None:
     ).stdout
     if not tracked or dirty:
         sys.exit(
-            f"submit_sessions: refusing --{tier}: {predictions} must be committed and unmodified "
-            f"(make freeze-{tier}, then commit and push it)"
+            f"submit_sessions: refusing --tier-d: {predictions} must be committed and unmodified "
+            "(make freeze-tier-d, then commit and push it)"
         )
-
-
-def tier_d_manifest(manifest: Path, predictions: Path) -> Path:
-    """DESIGN §6: writes build/tier_d.csv, the sealed Tier-D rows with the frozen, committed
-    prediction and trial duration in place of the manifest's zeros."""
-    require_committed(predictions, "tier-d")
     with predictions.open(newline="") as f:
         frozen = {tuple(r[k] for k in KEY_COLS): r for r in csv.DictReader(f)}
     rows = []
@@ -458,26 +441,13 @@ def main() -> int:
         action="store_true",
         help="submit only the Tier-D A6000 sessions; needs committed data/tier_d/predictions.csv",
     )
-    ap.add_argument(
-        "--tier-e",
-        action="store_true",
-        help="submit only the blind test sessions; needs committed data/tier_e/predictions.csv",
-    )
     args = ap.parse_args()
-    if args.tier_d and args.tier_e:
-        ap.error("--tier-d and --tier-e are separate runs")
-    if args.tier_e:
-        require_committed(TIER_E_PREDICTIONS, "tier-e")
-        args.manifest = TIER_E_PREDICTIONS
-        args.trial = args.trial or [1, 2]
 
     if not args.manifest.is_file():
         sys.exit(f"submit_sessions: manifest not found: {args.manifest}")
     manifest = tier_d_manifest(args.manifest, TIER_D_PREDICTIONS) if args.tier_d else args.manifest
 
     env = resolve_env(strict=args.submit)
-    if args.tier_e:
-        env["TRIARCH_SCRATCH"] += "/tier_e"
     scratch = Path(env["TRIARCH_SCRATCH"])
     if args.submit:
         # sbatch --output dies at launch if logs/ is missing on fresh scratch (audit D1)

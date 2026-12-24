@@ -1,22 +1,20 @@
-"""Amendment A9: the no-ramp fit, the calibration budget, GPU choice and the Tier-E blind test."""
+"""Amendment A9: the no-ramp fit, the calibration budget and GPU choice."""
 
-import csv
 import dataclasses
-import json
 from pathlib import Path
 
 import pytest
 from synthetic import TRUE, make_row, manifest_cells, write
 
-from analysis import post_seal, tier_e
+from analysis import post_seal
 from analysis.data import load
 from analysis.fit import SLICES, fit, run_slice, train_set
 from analysis.tables import load_prices
-from predictor.model import Constants, predict
-from predictor.specs import HARDWARE, TIER_E_HW
+from predictor.specs import HARDWARE
 
 MANIFEST = Path("data/manifest.csv")
 NO_RAMP_TRUE = dataclasses.replace(TRUE, b_half=0.0)
+MODELS = ("qwen3-0.6b", "qwen3-4b", "qwen3-8b")
 
 
 @pytest.fixture(scope="module")
@@ -24,7 +22,7 @@ def raw(tmp_path_factory):
     raw = tmp_path_factory.mktemp("sweep") / "raw"
     raw.mkdir()
     for cell in manifest_cells(MANIFEST):
-        if cell["model"] in tier_e.MODELS:
+        if cell["model"] in MODELS:
             write(make_row(cell, 1, NO_RAMP_TRUE), raw)
     return raw
 
@@ -74,38 +72,3 @@ def test_gpu_choice_scores_picks_against_measured_value(cells):
     assert max(r["predictor_loss"] for r in rows) < 0.1  # wrong only on near ties
     assert [r["rule"] for r in summary] == list(post_seal.RULES)
     assert summary[0]["max_loss_all"] == max(r["predictor_loss"] for r in rows)
-
-
-def test_tier_e_freezes_once_and_scores_only_its_own_rows(raw, tmp_path, capsys):
-    out = tmp_path / "tier_e"
-    argv = ["freeze", "--raw", str(raw), "--out", str(out)]
-    assert tier_e.main(argv) == 0
-    frozen = {p.name: p.read_bytes() for p in out.iterdir()}
-    k = Constants(**{**json.loads(frozen["frozen.json"])["constants"], "b_half": 0.0})
-    with (out / "predictions.csv").open(newline="") as f:
-        preds = list(csv.DictReader(f))
-    assert {r["hw"] for r in preds} == set(TIER_E_HW)
-    assert not [
-        r
-        for r in preds
-        if r["hw"] == "a5000" and r["concurrency"] == "64" and r["model"] == "qwen3-8b"
-    ]  # does not fit 24 GB
-    for r in preds:
-        w = (int(r["concurrency"]), int(r["seq_in"]), int(r["seq_out"]))
-        want = predict(r["model"], TIER_E_HW[r["hw"]], "bf16", *w, k=k).composite_tok_s
-        assert float(r["pred_r3_tok_s"]) == pytest.approx(want, rel=1e-5)
-    assert tier_e.main(argv) == 1
-    assert "refusing to overwrite" in capsys.readouterr().out
-
-    assert "h100: 0 of 15 cells, claim PENDING" in "\n".join(tier_e.score(out)[1])
-    (out / "raw").mkdir()
-    slow = dataclasses.replace(NO_RAMP_TRUE, mbu_max=0.4, mfu_eff=0.2)
-    for r in preds:
-        for t in (1, 2):
-            write(make_row(r, t, slow if r["hw"] == "l40" else NO_RAMP_TRUE), out / "raw")
-    rows, lines = tier_e.score(out)
-    assert len(rows) == 2 * len(preds)
-    text = "\n".join(lines)
-    assert "h100: 15 of 15 cells, claim HOLDS" in text
-    assert "l40: 15 of 15 cells, claim FAILS" in text
-    assert {n: (out / n).read_bytes() for n in frozen} == frozen

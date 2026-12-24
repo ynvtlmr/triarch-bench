@@ -19,7 +19,7 @@
 | **KernelSight-LM** (arXiv 2606.28565) | kernel-level simulator | no in its Tier A | learned per-kernel efficiency on a roofline | yes, GB200 held out; median error 3.0% throughput, 12.8% TPOT | no | no |
 | **ServeCast** (arXiv 2611.37708) | simulator from microbenchmarks | yes | hybrid | no, transfers across models on one GPU | no | no |
 | **Moslem & Kelleher** (arXiv 2612.25078) | roofline bound with learned corrections, TPOT | no; optional one run | hybrid | **yes, five blind batches on 11 GPUs**, including A100, H100, L40S, A6000 and RTX PRO 6000 | no | methods and hypotheses fixed before each batch; no public timestamp found in the paper |
-| **triarch-bench (this)** | measurement + predictor | **no — datasheet specs + arch params only** | analytical (3 global constants; the sealed form had a 4th that fit to zero) | **yes — LOGO ×3 + frozen-constants Tier-D confirm GPU** | **yes — NVML energy counter, J/token** | **yes — sealed manifest + predictions in public git history before runs** |
+| **triarch-bench (this)** | measurement + predictor | **no — datasheet specs + arch params only** | analytical (3 global constants; the sealed form had a 4th that fit to zero) | **yes — LOGO ×3** (the Tier-D confirmation GPU was pre-registered but not run) | **yes — NVML energy counter, J/token** | **yes — sealed manifest + predictions in public git history before runs** |
 
 The four 2026 preprints were checked against their full text on 2026-12-23 (methods, held-out and
 blind-test sections). After them, leave-one-GPU-out tests,

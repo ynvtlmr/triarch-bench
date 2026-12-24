@@ -1,4 +1,6 @@
-# Where to post the triarch-bench preprint
+# Where a triarch-bench preprint could go
+
+No preprint, release or Zenodo record is planned (decided 2026-12-23). This note records the venue research.
 
 All facts below come from each venue's official pages, read on 2026-12-23. The author's constraints are no arXiv, no endorsement, no institutional affiliation, and CC BY 4.0 for the paper.
 

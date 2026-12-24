@@ -7,7 +7,3 @@ a100=570.86.15        # amendment A1: partition gpu, --constraint=a100@80g (d102
 # was 580.126.20 on the sharing DGX nodes (probed 2026-07-04); on 2026-12-22 five of six were DOWN and
 # sharing A100 requests landed on PCIe cards (driver 545.23.08, 300 W). Those now fail the lock by design.
 a6000=570.86.15       # Tier-D: partition sharing, gres a6000 (d4056, 300 W cap, ECC off) — probed 2026-12-23
-# Tier-E blind test (amendment A9), partition sharing. These differ from the study's driver.
-h100=545.23.08        # d4041, H100 80GB HBM3 (SXM), 700 W, ECC on — probed 2026-12-23
-a5000=545.23.08       # d3194, 230 W, ECC off — probed 2026-12-23
-blackwell=595.58.03   # gres rtx6000 (d4075, d4078), 600 W, ECC on — probed 2026-12-23

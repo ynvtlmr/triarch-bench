@@ -105,25 +105,20 @@ slice (data with no thesis).
       qualitative effect** (not just post-hoc prose).
 - [ ] FP8-on-Ada result characterized (memory-win vs compute-win decomposition) — finding, not assumption.
 
-### M7b — Post-seal extensions *(amendment A9; after the L40S sweep and Tier-D)*
-**Deliverable:** calibration budget, GPU choice, and the Tier-E blind test on GPUs outside the study.
+### M7b — Post-seal extensions *(amendment A9)*
+**Deliverable:** calibration budget and GPU choice.
 **Gates:**
 - [x] Rung 3 without its ramp gives the same MAPE as the sealed form on every slice (`no_ramp.csv`).
 - [x] `calibration_budget.csv`, `gpu_choice.csv` and `gpu_choice_summary.csv` regenerate in `make plots`.
-- [ ] Each Tier-E GPU probed: device name, driver, power limit, ECC, BF16 in the pinned image.
-- [ ] Sweep complete, then `make freeze-tier-e`; `data/tier_e/` committed, pushed AND published as a
-      GitHub release before any Tier-E run.
-- [ ] Cluster clone synced; `submit_sessions.py --tier-e --submit` until every cell has 2 trials.
-- [ ] `tier_e.csv` scored against the freeze; the paper reports the result whether the claim holds or fails.
 
 ### M8 — Repro + publish
-**Deliverable:** public repo + report + preprint.
+**Deliverable:** public repo + report. No v0.3 release, Zenodo record or preprint is planned (decided 2026-12-23).
 **Gates:**
 - [ ] **Clean-checkout test on a machine without the data pipeline**: `git clone && make plots && make predict`
       regenerates every figure + MAPE table from committed CSVs, bit-identical (CI repro-job green).
 - [ ] README claim table filled with real numbers (best GPU by tok/s, tok/s/$, tok/s/W per model + MAPE).
 - [ ] `report/paper.md` 6–8 pp complete; limitations section lists every exclusion (pruned cells, deferred RQs, walltime caps).
-- [ ] Repo public (MIT), arXiv (cs.PF) submitted (endorsement resolved at M0), blog + LessWrong posted, workshop target noted.
+- [x] Repo public (MIT).
 
 ---
 
@@ -161,6 +156,7 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
 - Pre-registration is now fully public-remote: the M2 seal + every M3+ prediction land in publicly
   visible, GitHub-timestamped history before their runs. M2 seal additionally gets a **GitHub release →
   Zenodo versioned DOI** (stronger, human-readable attestation; replaces the OpenTimestamps plan).
+  The GitHub release exists; the Zenodo DOI was never minted and none is planned.
   M5 entry gate: "seal commit visible on the public remote."
 - CI (ruff + pytest + prediction-table regen, `uv sync --frozen`) runs on push.
 
@@ -174,7 +170,7 @@ Explorer availability is nobody's to promise. The plan is made **indifferent to 
 - ✅ **A100-80GB confirmed** via `sharing` DGX d3204 (SXM4-80GB, power.draw OK) — **hidden 80GB pool** beyond the
   2 drained `a100@80g` nodes → availability red→yellow. Driver there = 580.126.20 (≠570.86.15) → **heterogeneous
   drivers**: cu128 pin unaffected; per-run driver provenance + per-GPU driver-homogeneity rule added.
-- 🔴 **arXiv cs.PF endorsement REQUIRED** (confirmed via form) — user requesting code + endorser (NEU faculty);
+- Closed 2026-12-23, no preprint is planned: **arXiv cs.PF endorsement required** (confirmed via form) — user requesting code + endorser (NEU faculty);
   fallback primary-cs.LG pending dropdown test. License at submission: CC BY 4.0, NOT CC0.
 - 📝 Ops lesson recorded: heavy copies + long work on Explorer go through **sbatch/detached**, never bare ssh/login-node.
 
@@ -191,6 +187,7 @@ existed when it was decided.
   validation uses the node's enforced limit, and the energy tables report it. The predictor (`specs.py`,
   400 W) and the sealed manifest are unchanged. Probe data: `docs/RESEARCH.md` §2.
 - **Preprint venue (2026-12-22):** the M8 preprint goes to a venue that needs no endorsement, not arXiv cs.PF.
+  Superseded 2026-12-23: no preprint is planned.
 - **A2 (2026-12-23): discarded trials are re-run.** The M4 L40S row was `anomaly-discarded` (SM clock CV 0.064)
   yet got a done-marker, so the trial would never have been re-run. Now an anomaly-discarded try gets no
   marker: it is kept as evidence in `data/raw/discarded/<cell>.try<N>.csv`, annotated, and re-run. After 3
@@ -279,14 +276,12 @@ existed when it was decided.
   slices. Without it no slice's MAPE moves by more than 0.01 points. The post-seal analyses use the
   three-constant form (`fit(..., ramp=False)`). `predictor/model.py` keeps the ramp because the sealed
   manifest predictions use its prior, and Tier-D stays on the sealed form. (2) `analysis/post_seal.py`
-  adds the calibration budget and the GPU-choice analysis. (3) Tier-E, a blind test, predicts BF16 cells
-  of Qwen3-0.6B, 4B and 8B on GPUs outside the study (`predictor.specs.TIER_E_HW`) with the all-train
-  three-constant fit. Predictions and both baselines are frozen in `data/tier_e/` and published as a
-  GitHub release before any run. Claim: output tok/s MAPE below 15% on each GPU. Two trials per cell, since the median
-  trial-to-trial difference in the sweep is 0.2 to 0.4%. Rows live in `data/tier_e/raw`, never in
-  `data/raw`, and never enter a fit. Drivers differ from the study's 570.86.15 and are locked per GPU in
-  `drivers.lock`. The probes below ran before the freeze; their matmul and copy rates were seen but are
-  not inputs. Specs stay on the published datasheet figures.
+  adds the calibration budget and the GPU-choice analysis. (3) A9 first also planned a
+  blind test on four GPUs outside the study. It was dropped on 2026-12-23, before any prediction was
+  frozen or any cell ran.
+- **Tier-D not run (2026-12-23).** The seven RTX A6000 confirmation cells are in the sealed manifest, but no
+  constants were frozen for them and none ran. The predictor is untested on a fourth GPU, and the paper
+  says so.
 - **Analysis note (2026-12-23): `warmup-not-converged` rows are fitted.** DESIGN §4 makes them an
   annotation, and only `kv-thrash` is excluded from fits (§3). The first M6 code had excluded them; on
   2026-12-23 they were 37 of about 350 rows, mostly long-sequence cells whose request waves make 5 s

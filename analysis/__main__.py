@@ -18,7 +18,7 @@ from pathlib import Path
 from bench.sentinel import SENTINEL, dispersion, extra_trial_cells, off_days, sentinel_days
 from predictor.model import PRIOR
 
-from . import post_seal, tables, tier_d, tier_e
+from . import post_seal, tables, tier_d
 from .data import load
 from .fit import HEADLINE, PARAMS, SLICES, constants_doc, llm_analysis_preds, run_slice, verdict
 
@@ -49,7 +49,6 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=Path("data/derived"))
     p.add_argument("--plots", type=Path, default=Path("plots"))
     p.add_argument("--tier-d", type=Path, default=Path("data/tier_d"), help="frozen Tier-D dir")
-    p.add_argument("--tier-e", type=Path, default=Path("data/tier_e"), help="blind test dir")
     p.add_argument("--llm-analysis", type=Path, default=Path("data/llm_analysis/predictions.csv"))
     p.add_argument("--no-plots", action="store_true")
     a = p.parse_args(argv)
@@ -215,7 +214,6 @@ def main(argv: list[str] | None = None) -> int:
             post_seal.calibration_budget(cells),
         ),
         ("gpu_choice", "GPU choice by tokens per dollar", (choice, choice_lines)),
-        ("tier_e", "Tier-E blind test on four unseen GPUs", tier_e.score(a.tier_e)),
     ):
         write_csv(a.out / f"{name}.csv", rows)
         out += [f"== post-seal: {title}", *lines]
