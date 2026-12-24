@@ -1,14 +1,19 @@
 kind,key,trial,source,cause
 annotated,mistral-7b/a100/bf16/16/2048/128,1,mistral-7b_a100_bf16_c16_i2048_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0175; warmup 120/120 s ended by the cap (tok/s CV 0.200, trailing temperature slope +1.9 C/min)"
 annotated,mistral-7b/a100/bf16/16/2048/128,2,mistral-7b_a100_bf16_c16_i2048_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0187; warmup 120/120 s ended by the cap (tok/s CV 0.203, trailing temperature slope +1.3 C/min)"
+annotated,mistral-7b/a100/bf16/16/2048/128,3,mistral-7b_a100_bf16_c16_i2048_o128_t3.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0165; warmup 120/120 s ended by the cap (tok/s CV 0.208, trailing temperature slope +2.6 C/min)"
 annotated,mistral-7b/a100/bf16/52/1918/512,1,mistral-7b_a100_bf16_c52_i1918_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0196; warmup 120/120 s ended by the cap (tok/s CV 0.506, trailing temperature slope -5.4 C/min)"
 annotated,mistral-7b/a100/bf16/52/1918/512,2,mistral-7b_a100_bf16_c52_i1918_o512_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0148; warmup 120/120 s ended by the cap (tok/s CV 0.493, trailing temperature slope -7.3 C/min)"
+annotated,mistral-7b/a100/bf16/52/1918/512,3,mistral-7b_a100_bf16_c52_i1918_o512_t3.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0194; warmup 120/120 s ended by the cap (tok/s CV 0.500, trailing temperature slope -6.4 C/min)"
 annotated,mistral-7b/a100/bf16/64/512/128,1,mistral-7b_a100_bf16_c64_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0171; warmup 120/120 s ended by the cap (tok/s CV 0.127, trailing temperature slope +1.1 C/min)"
 annotated,mistral-7b/a100/bf16/64/512/128,2,mistral-7b_a100_bf16_c64_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0202; warmup 120/120 s ended by the cap (tok/s CV 0.154, trailing temperature slope +1.1 C/min)"
+annotated,mistral-7b/a100/bf16/64/512/128,3,mistral-7b_a100_bf16_c64_i512_o128_t3.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0180; warmup 120/120 s ended by the cap (tok/s CV 0.127, trailing temperature slope +0.4 C/min)"
 annotated,mistral-7b/h200/bf16/16/2048/128,1,mistral-7b_h200_bf16_c16_i2048_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 79.5% of samples, SM clock CV 0.120 (1 s medians), raw SM clock CV 0.1372; warmup 120/120 s ended by the cap (tok/s CV 0.070, trailing temperature slope +2.7 C/min)"
 annotated,mistral-7b/h200/bf16/16/2048/128,2,mistral-7b_h200_bf16_c16_i2048_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 80.4% of samples, SM clock CV 0.133 (1 s medians), raw SM clock CV 0.1472; warmup 120/120 s ended by the cap (tok/s CV 0.073, trailing temperature slope -1.4 C/min)"
+annotated,mistral-7b/h200/bf16/16/2048/128,3,mistral-7b_h200_bf16_c16_i2048_o128_t3.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 80.1% of samples, SM clock CV 0.133 (1 s medians), raw SM clock CV 0.1464; warmup 120/120 s ended by the cap (tok/s CV 0.071, trailing temperature slope +2.2 C/min)"
 annotated,mistral-7b/h200/bf16/52/1918/512,1,mistral-7b_h200_bf16_c52_i1918_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 98.3% of samples, SM clock CV 0.112 (1 s medians), raw SM clock CV 0.1174; warmup 120/120 s ended by the cap (tok/s CV 0.198, trailing temperature slope +1.1 C/min)"
 annotated,mistral-7b/h200/bf16/52/1918/512,2,mistral-7b_h200_bf16_c52_i1918_o512_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 100.0% of samples, SM clock CV 0.102 (1 s medians), raw SM clock CV 0.1116; warmup 120/120 s ended by the cap (tok/s CV 0.196, trailing temperature slope -4.3 C/min)"
+annotated,mistral-7b/h200/bf16/52/1918/512,3,mistral-7b_h200_bf16_c52_i1918_o512_t3.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 100.0% of samples, SM clock CV 0.108 (1 s medians), raw SM clock CV 0.1188; warmup 120/120 s ended by the cap (tok/s CV 0.216, trailing temperature slope -1.5 C/min)"
 annotated,mistral-7b/l40s/bf16/6/1074/128,1,mistral-7b_l40s_bf16_c6_i1074_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 32.2% of samples, SM clock CV 0.093 (1 s medians), raw SM clock CV 0.1519; warmup 301/300 s ended by the cap (tok/s CV 0.060, trailing temperature slope +0.3 C/min)"
 annotated,mistral-7b/l40s/bf16/16/512/128,1,mistral-7b_l40s_bf16_c16_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 34.8% of samples, SM clock CV 0.148 (1 s medians), raw SM clock CV 0.1843; warmup 120/120 s ended by the cap (tok/s CV 0.065, trailing temperature slope +0.8 C/min)"
 annotated,mistral-7b/l40s/bf16/16/512/128,2,mistral-7b_l40s_bf16_c16_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 35.1% of samples, SM clock CV 0.137 (1 s medians), raw SM clock CV 0.1718; warmup 120/120 s ended by the cap (tok/s CV 0.062, trailing temperature slope +0.5 C/min)"
@@ -59,6 +64,7 @@ annotated,qwen3-14b/h200/fp8/64/512/128,1,qwen3-14b_h200_fp8_c64_i512_o128_t1.cs
 annotated,qwen3-14b/h200/fp8/64/512/128,2,qwen3-14b_h200_fp8_c64_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 98.4% of samples, SM clock CV 0.173 (1 s medians), raw SM clock CV 0.1914; warmup 120/120 s ended by the cap (tok/s CV 0.101, trailing temperature slope -0.2 C/min)"
 annotated,qwen3-14b/l40s/bf16/9/926/128,1,qwen3-14b_l40s_bf16_c9_i926_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 30.0% of samples, SM clock CV 0.173 (1 s medians), raw SM clock CV 0.1963; warmup 301/300 s ended by the cap (tok/s CV 0.084, trailing temperature slope -0.8 C/min)"
 annotated,qwen3-14b/l40s/bf16/9/926/128,2,qwen3-14b_l40s_bf16_c9_i926_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 30.2% of samples, SM clock CV 0.164 (1 s medians), raw SM clock CV 0.1860; warmup 120/120 s ended by the cap (tok/s CV 0.136, trailing temperature slope +1.0 C/min)"
+annotated,qwen3-14b/l40s/bf16/14/426/128,2,qwen3-14b_l40s_bf16_c14_i426_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 25.9% of samples, SM clock CV 0.148 (1 s medians), raw SM clock CV 0.1646; warmup 120/120 s ended by the cap (tok/s CV 0.060, trailing temperature slope -0.2 C/min)"
 annotated,qwen3-14b/l40s/bf16/16/512/128,1,qwen3-14b_l40s_bf16_c16_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 29.9% of samples, SM clock CV 0.177 (1 s medians), raw SM clock CV 0.1976; warmup 120/120 s ended by the cap (tok/s CV 0.073, trailing temperature slope -1.1 C/min)"
 annotated,qwen3-14b/l40s/bf16/16/512/128,2,qwen3-14b_l40s_bf16_c16_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 29.1% of samples, SM clock CV 0.177 (1 s medians), raw SM clock CV 0.1898; warmup 120/120 s ended by the cap (tok/s CV 0.118, trailing temperature slope +0.2 C/min)"
 annotated,qwen3-14b/l40s/bf16/16/512/512,1,qwen3-14b_l40s_bf16_c16_i512_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 8.5% of samples, SM clock CV 0.086 (1 s medians), raw SM clock CV 0.1037; warmup 120/120 s ended by the cap (tok/s CV 0.102, trailing temperature slope -2.2 C/min)"
@@ -66,6 +72,7 @@ annotated,qwen3-14b/l40s/bf16/16/512/512,2,qwen3-14b_l40s_bf16_c16_i512_o512_t2.
 annotated,qwen3-14b/l40s/bf16/16/2048/128,1,qwen3-14b_l40s_bf16_c16_i2048_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 57.0% of samples, SM clock CV 0.276 (1 s medians), raw SM clock CV 0.2864; warmup 120/120 s ended by the cap (tok/s CV 0.678, trailing temperature slope +2.0 C/min)"
 annotated,qwen3-14b/l40s/bf16/16/2048/128,2,qwen3-14b_l40s_bf16_c16_i2048_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 56.1% of samples, SM clock CV 0.264 (1 s medians), raw SM clock CV 0.2815; warmup 120/120 s ended by the cap (tok/s CV 0.671, trailing temperature slope -0.9 C/min)"
 annotated,qwen3-14b/l40s/bf16/31/1150/512,1,qwen3-14b_l40s_bf16_c31_i1150_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 23.0% of samples, SM clock CV 0.182 (1 s medians), raw SM clock CV 0.2008; warmup 120/120 s ended by the cap (tok/s CV 0.314, trailing temperature slope -3.0 C/min)"
+annotated,qwen3-14b/l40s/bf16/31/1150/512,2,qwen3-14b_l40s_bf16_c31_i1150_o512_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 23.0% of samples, SM clock CV 0.177 (1 s medians), raw SM clock CV 0.1965; warmup 120/120 s ended by the cap (tok/s CV 0.315, trailing temperature slope -0.6 C/min)"
 annotated,qwen3-14b/l40s/bf16/32/512/128,1,qwen3-14b_l40s_bf16_c32_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 39.7% of samples, SM clock CV 0.222 (1 s medians), raw SM clock CV 0.2411; warmup 120/120 s ended by the cap (tok/s CV 0.260, trailing temperature slope -0.9 C/min)"
 annotated,qwen3-14b/l40s/bf16/32/512/128,2,qwen3-14b_l40s_bf16_c32_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 39.9% of samples, SM clock CV 0.221 (1 s medians), raw SM clock CV 0.2372; warmup 120/120 s ended by the cap (tok/s CV 0.265, trailing temperature slope -0.8 C/min)"
 annotated,qwen3-14b/l40s/bf16/57/157/512,1,qwen3-14b_l40s_bf16_c57_i157_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 8.5% of samples, SM clock CV 0.108 (1 s medians), raw SM clock CV 0.1062; warmup 120/120 s ended by the cap (tok/s CV 0.109, trailing temperature slope +1.1 C/min)"
@@ -79,18 +86,23 @@ annotated,qwen3-14b/l40s/fp8/16/512/512,2,qwen3-14b_l40s_fp8_c16_i512_o512_t2.cs
 annotated,qwen3-14b/l40s/fp8/16/2048/128,1,qwen3-14b_l40s_fp8_c16_i2048_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 59.0% of samples, SM clock CV 0.250 (1 s medians), raw SM clock CV 0.2827; warmup 120/120 s ended by the cap (tok/s CV 0.369, trailing temperature slope +0.7 C/min)"
 annotated,qwen3-14b/l40s/fp8/16/2048/128,2,qwen3-14b_l40s_fp8_c16_i2048_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 58.7% of samples, SM clock CV 0.215 (1 s medians), raw SM clock CV 0.2589; warmup 120/120 s ended by the cap (tok/s CV 0.343, trailing temperature slope -1.0 C/min)"
 annotated,qwen3-14b/l40s/fp8/31/1150/512,1,qwen3-14b_l40s_fp8_c31_i1150_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 23.0% of samples, SM clock CV 0.163 (1 s medians), raw SM clock CV 0.1982; warmup 120/120 s ended by the cap (tok/s CV 0.317, trailing temperature slope +0.1 C/min)"
+annotated,qwen3-14b/l40s/fp8/31/1150/512,2,qwen3-14b_l40s_fp8_c31_i1150_o512_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 22.9% of samples, SM clock CV 0.163 (1 s medians), raw SM clock CV 0.1836; warmup 120/120 s ended by the cap (tok/s CV 0.312, trailing temperature slope -0.3 C/min)"
 annotated,qwen3-14b/l40s/fp8/48/512/128,1,qwen3-14b_l40s_fp8_c48_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 49.5% of samples, SM clock CV 0.239 (1 s medians), raw SM clock CV 0.2765; warmup 120/120 s ended by the cap (tok/s CV 0.174, trailing temperature slope +1.5 C/min)"
+annotated,qwen3-14b/l40s/fp8/48/512/128,2,qwen3-14b_l40s_fp8_c48_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 50.3% of samples, SM clock CV 0.248 (1 s medians), raw SM clock CV 0.2803; warmup 120/120 s ended by the cap (tok/s CV 0.195, trailing temperature slope +1.4 C/min)"
 annotated,qwen3-14b/l40s/fp8/57/157/512,1,qwen3-14b_l40s_fp8_c57_i157_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 9.8% of samples, SM clock CV 0.093 (1 s medians), raw SM clock CV 0.1095; warmup 120/120 s ended by the cap (tok/s CV 0.063, trailing temperature slope +0.1 C/min)"
 annotated,qwen3-14b/l40s/fp8/57/157/512,2,qwen3-14b_l40s_fp8_c57_i157_o512_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 9.1% of samples, SM clock CV 0.073 (1 s medians), raw SM clock CV 0.1063; warmup 120/120 s ended by the cap (tok/s CV 0.060, trailing temperature slope +0.1 C/min)"
 annotated,qwen3-14b/l40s/fp8/64/512/128,1,qwen3-14b_l40s_fp8_c64_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 56.3% of samples, SM clock CV 0.264 (1 s medians), raw SM clock CV 0.2987; warmup 120/120 s ended by the cap (tok/s CV 0.334, trailing temperature slope +0.8 C/min)"
 annotated,qwen3-14b/l40s/fp8/64/512/128,2,qwen3-14b_l40s_fp8_c64_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 55.8% of samples, SM clock CV 0.237 (1 s medians), raw SM clock CV 0.2713; warmup 120/120 s ended by the cap (tok/s CV 0.283, trailing temperature slope +0.3 C/min)"
 annotated,qwen3-32b/a100/bf16/3/1510/128,1,qwen3-32b_a100_bf16_c3_i1510_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0124; warmup 120/120 s ended by the cap (tok/s CV 0.065, trailing temperature slope -1.0 C/min)"
+annotated,qwen3-32b/a100/bf16/3/1510/128,2,qwen3-32b_a100_bf16_c3_i1510_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0099; warmup 120/120 s ended by the cap (tok/s CV 0.066, trailing temperature slope +0.3 C/min)"
 annotated,qwen3-32b/a100/bf16/8/512/128,1,qwen3-32b_a100_bf16_c8_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0116; warmup 120/120 s ended by the cap (tok/s CV 0.118, trailing temperature slope -0.1 C/min)"
 annotated,qwen3-32b/a100/bf16/8/512/128,2,qwen3-32b_a100_bf16_c8_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0094; warmup 120/120 s ended by the cap (tok/s CV 0.117, trailing temperature slope -0.9 C/min)"
 annotated,qwen3-32b/a100/bf16/9/926/128,1,qwen3-32b_a100_bf16_c9_i926_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0176; warmup 120/120 s ended by the cap (tok/s CV 0.205, trailing temperature slope +1.5 C/min)"
+annotated,qwen3-32b/a100/bf16/9/926/128,2,qwen3-32b_a100_bf16_c9_i926_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0159; warmup 121/120 s ended by the cap (tok/s CV 0.163, trailing temperature slope +3.7 C/min)"
 annotated,qwen3-32b/a100/bf16/16/512/128,1,qwen3-32b_a100_bf16_c16_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0146; warmup 120/120 s ended by the cap (tok/s CV 0.228, trailing temperature slope +2.2 C/min)"
 annotated,qwen3-32b/a100/bf16/16/512/128,2,qwen3-32b_a100_bf16_c16_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0142; warmup 120/120 s ended by the cap (tok/s CV 0.146, trailing temperature slope +3.7 C/min)"
 annotated,qwen3-32b/a100/bf16/16/512/512,1,qwen3-32b_a100_bf16_c16_i512_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0108; warmup 120/120 s ended by the cap (tok/s CV 0.168, trailing temperature slope +0.2 C/min)"
+annotated,qwen3-32b/a100/bf16/16/512/512,2,qwen3-32b_a100_bf16_c16_i512_o512_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0092; warmup 120/120 s ended by the cap (tok/s CV 0.168, trailing temperature slope -0.2 C/min)"
 annotated,qwen3-32b/h200/bf16/9/926/128,1,qwen3-32b_h200_bf16_c9_i926_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 41.2% of samples, SM clock CV 0.114 (1 s medians), raw SM clock CV 0.1243; warmup 120/120 s ended by the cap (tok/s CV 0.082, trailing temperature slope -1.7 C/min)"
 annotated,qwen3-32b/h200/bf16/16/512/128,2,qwen3-32b_h200_bf16_c16_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 42.1% of samples, SM clock CV 0.116 (1 s medians), raw SM clock CV 0.1271; warmup 120/120 s ended by the cap (tok/s CV 0.103, trailing temperature slope +0.5 C/min)"
 annotated,qwen3-32b/h200/bf16/16/512/512,1,qwen3-32b_h200_bf16_c16_i512_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 13.6% of samples, SM clock CV 0.069 (1 s medians), raw SM clock CV 0.0776; warmup 120/120 s ended by the cap (tok/s CV 0.087, trailing temperature slope +2.2 C/min)"
@@ -100,15 +112,21 @@ annotated,qwen3-32b/h200/bf16/16/2048/128,2,qwen3-32b_h200_bf16_c16_i2048_o128_t
 annotated,qwen3-32b/h200/bf16/32/512/128,1,qwen3-32b_h200_bf16_c32_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 53.3% of samples, SM clock CV 0.138 (1 s medians), raw SM clock CV 0.1463; warmup 120/120 s ended by the cap (tok/s CV 0.092, trailing temperature slope +0.2 C/min)"
 annotated,qwen3-32b/h200/bf16/32/512/128,2,qwen3-32b_h200_bf16_c32_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 54.1% of samples, SM clock CV 0.142 (1 s medians), raw SM clock CV 0.1465; warmup 120/120 s ended by the cap (tok/s CV 0.109, trailing temperature slope +4.6 C/min)"
 annotated,qwen3-32b/h200/bf16/57/157/512,1,qwen3-32b_h200_bf16_c57_i157_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 100.0% of samples, SM clock CV 0.055 (1 s medians), raw SM clock CV 0.0569; warmup 120/120 s ended by the cap (tok/s CV 0.083, trailing temperature slope +0.6 C/min)"
+annotated,qwen3-32b/h200/bf16/57/157/512,2,qwen3-32b_h200_bf16_c57_i157_o512_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 100.0% of samples, SM clock CV 0.061 (1 s medians), raw SM clock CV 0.0600; warmup 120/120 s ended by the cap (tok/s CV 0.085, trailing temperature slope -0.6 C/min)"
 annotated,qwen3-32b/h200/bf16/64/512/128,1,qwen3-32b_h200_bf16_c64_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 100.0% of samples, SM clock CV 0.087 (1 s medians), raw SM clock CV 0.0999; warmup 120/120 s ended by the cap (tok/s CV 0.188, trailing temperature slope -0.6 C/min)"
 annotated,qwen3-32b/h200/bf16/64/512/128,2,qwen3-32b_h200_bf16_c64_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 100.0% of samples, SM clock CV 0.105 (1 s medians), raw SM clock CV 0.1141; warmup 120/120 s ended by the cap (tok/s CV 0.205, trailing temperature slope -0.6 C/min)"
 annotated,qwen3-4b/a100/bf16/16/1765/512,1,qwen3-4b_a100_bf16_c16_i1765_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0068; warmup 120/120 s ended by the cap (tok/s CV 0.081, trailing temperature slope +3.0 C/min)"
+annotated,qwen3-4b/a100/bf16/16/1765/512,2,qwen3-4b_a100_bf16_c16_i1765_o512_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0062; warmup 120/120 s ended by the cap (tok/s CV 0.065, trailing temperature slope +1.4 C/min)"
 annotated,qwen3-4b/a100/bf16/28/1202/512,1,qwen3-4b_a100_bf16_c28_i1202_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0093; warmup 120/120 s ended by the cap (tok/s CV 0.118, trailing temperature slope -0.4 C/min)"
+annotated,qwen3-4b/a100/bf16/28/1202/512,2,qwen3-4b_a100_bf16_c28_i1202_o512_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0102; warmup 120/120 s ended by the cap (tok/s CV 0.125, trailing temperature slope +1.9 C/min)"
 annotated,qwen3-4b/a100/bf16/42/688/128,1,qwen3-4b_a100_bf16_c42_i688_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0094; warmup 120/120 s ended by the cap (tok/s CV 0.061, trailing temperature slope +0.7 C/min)"
+annotated,qwen3-4b/a100/bf16/42/688/128,2,qwen3-4b_a100_bf16_c42_i688_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0098; warmup 120/120 s ended by the cap (tok/s CV 0.052, trailing temperature slope -0.4 C/min)"
 annotated,qwen3-4b/a100/bf16/48/512/128,1,qwen3-4b_a100_bf16_c48_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0108; warmup 120/120 s ended by the cap (tok/s CV 0.085, trailing temperature slope -4.2 C/min)"
 annotated,qwen3-4b/l40s/bf16/16/1765/512,1,qwen3-4b_l40s_bf16_c16_i1765_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 18.8% of samples, SM clock CV 0.107 (1 s medians), raw SM clock CV 0.1408; warmup 120/120 s ended by the cap (tok/s CV 0.108, trailing temperature slope +0.1 C/min)"
 annotated,qwen3-4b/l40s/bf16/16/2048/128,1,qwen3-4b_l40s_bf16_c16_i2048_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 56.5% of samples, SM clock CV 0.208 (1 s medians), raw SM clock CV 0.2322; warmup 120/120 s ended by the cap (tok/s CV 0.128, trailing temperature slope +5.1 C/min)"
+annotated,qwen3-4b/l40s/bf16/16/2048/128,2,qwen3-4b_l40s_bf16_c16_i2048_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 55.3% of samples, SM clock CV 0.197 (1 s medians), raw SM clock CV 0.2227; warmup 120/120 s ended by the cap (tok/s CV 0.124, trailing temperature slope +2.0 C/min)"
 annotated,qwen3-4b/l40s/bf16/28/1202/512,1,qwen3-4b_l40s_bf16_c28_i1202_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 20.7% of samples, SM clock CV 0.127 (1 s medians), raw SM clock CV 0.1520; warmup 120/120 s ended by the cap (tok/s CV 0.151, trailing temperature slope +1.1 C/min)"
+annotated,qwen3-4b/l40s/bf16/32/512/128,2,qwen3-4b_l40s_bf16_c32_i512_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 45.1% of samples, SM clock CV 0.152 (1 s medians), raw SM clock CV 0.1847; warmup 120/120 s ended by the cap (tok/s CV 0.060, trailing temperature slope -0.0 C/min)"
 annotated,qwen3-4b/l40s/bf16/42/688/128,1,qwen3-4b_l40s_bf16_c42_i688_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 51.1% of samples, SM clock CV 0.204 (1 s medians), raw SM clock CV 0.2268; warmup 120/120 s ended by the cap (tok/s CV 0.115, trailing temperature slope +2.4 C/min)"
 annotated,qwen3-4b/l40s/bf16/48/512/128,1,qwen3-4b_l40s_bf16_c48_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 48.6% of samples, SM clock CV 0.198 (1 s medians), raw SM clock CV 0.2115; warmup 120/120 s ended by the cap (tok/s CV 0.105, trailing temperature slope -0.1 C/min)"
 annotated,qwen3-4b/l40s/bf16/64/512/128,1,qwen3-4b_l40s_bf16_c64_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 52.4% of samples, SM clock CV 0.176 (1 s medians), raw SM clock CV 0.2152; warmup 120/120 s ended by the cap (tok/s CV 0.079, trailing temperature slope +0.4 C/min)"
@@ -117,6 +135,8 @@ annotated,qwen3-8b/a100/bf16/21/1369/128,1,qwen3-8b_a100_bf16_c21_i1369_o128_t1.
 annotated,qwen3-8b/a100/bf16/46/927/512,1,qwen3-8b_a100_bf16_c46_i927_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0147; warmup 120/120 s ended by the cap (tok/s CV 0.182, trailing temperature slope +0.2 C/min)"
 annotated,qwen3-8b/a100/bf16/64/512/128,1,qwen3-8b_a100_bf16_c64_i512_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; raw SM clock CV 0.0167; warmup 120/120 s ended by the cap (tok/s CV 0.153, trailing temperature slope -1.2 C/min)"
 annotated,qwen3-8b/h200/bf16/21/1369/128,1,qwen3-8b_h200_bf16_c21_i1369_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 73.8% of samples, SM clock CV 0.114 (1 s medians), raw SM clock CV 0.1265; warmup 120/120 s ended by the cap (tok/s CV 0.056, trailing temperature slope +5.4 C/min)"
+annotated,qwen3-8b/h200/bf16/21/1369/128,2,qwen3-8b_h200_bf16_c21_i1369_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 74.1% of samples, SM clock CV 0.118 (1 s medians), raw SM clock CV 0.1334; warmup 120/120 s ended by the cap (tok/s CV 0.067, trailing temperature slope +4.5 C/min)"
+annotated,qwen3-8b/h200/bf16/29/1659/128,2,qwen3-8b_h200_bf16_c29_i1659_o128_t2.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 78.8% of samples, SM clock CV 0.124 (1 s medians), raw SM clock CV 0.1437; mean running batch 26.0 < 0.9*C; warmup 120/120 s ended by the cap (tok/s CV 0.184, trailing temperature slope -2.8 C/min)"
 annotated,qwen3-8b/h200/fp8/16/2048/128,1,qwen3-8b_h200_fp8_c16_i2048_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 80.9% of samples, SM clock CV 0.101 (1 s medians), raw SM clock CV 0.1526; warmup 120/120 s ended by the cap (tok/s CV 0.050, trailing temperature slope +3.6 C/min)"
 annotated,qwen3-8b/h200/fp8/29/1659/128,1,qwen3-8b_h200_fp8_c29_i1659_o128_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 78.6% of samples, SM clock CV 0.157 (1 s medians), raw SM clock CV 0.1699; warmup 120/120 s ended by the cap (tok/s CV 0.063, trailing temperature slope -0.1 C/min)"
 annotated,qwen3-8b/l40s/bf16/16/512/512,1,qwen3-8b_l40s_bf16_c16_i512_o512_t1.csv:2,"warmup-not-converged: warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 9.2% of samples, SM clock CV 0.076 (1 s medians), raw SM clock CV 0.0893; warmup 120/120 s ended by the cap (tok/s CV 0.063, trailing temperature slope -0.9 C/min)"
@@ -157,42 +177,9 @@ discarded,qwen3-14b/h200/fp8/16/128/128,2,discarded/qwen3-14b_h200_fp8_c16_i128_
 discarded,qwen3-14b/h200/fp8/64/128/128,2,discarded/qwen3-14b_h200_fp8_c64_i128_o128_t2.try1.csv:2,"anomaly-discarded: GPU temperature slope +3.0 C/min > 3.0; raw SM clock CV 0.1386; warmup 40/120 s ended by temperature slope (tok/s CV 0.026, trailing temperature slope -0.1 C/min)"
 discarded,qwen3-4b/h200/bf16/36/159/128,1,discarded/qwen3-4b_h200_bf16_c36_i159_o128_t1.try1.csv:2,"anomaly-discarded: GPU temperature slope +7.0 C/min > 3.0; raw SM clock CV 0.0121; warmup 40/120 s ended by temperature slope (tok/s CV 0.006, trailing temperature slope +1.3 C/min)"
 discarded,qwen3-4b/h200/bf16/64/128/128,2,discarded/qwen3-4b_h200_bf16_c64_i128_o128_t2.try1.csv:2,"anomaly-discarded: GPU temperature slope +3.3 C/min > 3.0; raw SM clock CV 0.0274; warmup 65/120 s ended by temperature slope (tok/s CV 0.006, trailing temperature slope +0.8 C/min)"
-missing,mistral-7b/a100/bf16/1/297/512,3,,no ok row yet
-missing,mistral-7b/a100/bf16/1/512/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/2/512/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/2/796/512,3,,no ok row yet
-missing,mistral-7b/a100/bf16/4/512/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/5/183/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/6/1074/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/8/512/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/9/431/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/16/128/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/16/512/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/16/512/512,3,,no ok row yet
-missing,mistral-7b/a100/bf16/16/2048/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/21/645/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/23/175/512,3,,no ok row yet
-missing,mistral-7b/a100/bf16/32/512/128,3,,no ok row yet
-missing,mistral-7b/a100/bf16/52/1918/512,3,,no ok row yet
-missing,mistral-7b/a100/bf16/64/512/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/1/297/512,3,,no ok row yet
-missing,mistral-7b/h200/bf16/1/512/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/2/512/128,3,,no ok row yet
+discarded,qwen3-8b/h200/fp8/16/2048/128,2,discarded/qwen3-8b_h200_fp8_c16_i2048_o128_t2.try1.csv:2,"anomaly-discarded: GPU temperature slope +4.4 C/min > 3.0; power-capped: 0x4 on 80.9% of samples, SM clock CV 0.094 (1 s medians), raw SM clock CV 0.1499; warmup 70/120 s ended by tok/s CV (tok/s CV 0.050, trailing temperature slope +1.1 C/min)"
+discarded,qwen3-8b/h200/fp8/46/927/512,2,discarded/qwen3-8b_h200_fp8_c46_i927_o512_t2.try1.csv:2,"anomaly-discarded: GPU temperature slope +3.7 C/min > 3.0; warmup tok/s CV >= 0.05 at the cap; power-capped: 0x4 on 32.4% of samples, SM clock CV 0.113 (1 s medians), raw SM clock CV 0.1247; warmup 120/120 s ended by the cap (tok/s CV 0.051, trailing temperature slope -0.2 C/min)"
 missing,mistral-7b/h200/bf16/2/796/512,3,,no ok row yet
-missing,mistral-7b/h200/bf16/4/512/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/5/183/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/6/1074/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/8/512/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/9/431/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/16/128/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/16/512/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/16/512/512,3,,no ok row yet
-missing,mistral-7b/h200/bf16/16/2048/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/21/645/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/23/175/512,3,,no ok row yet
-missing,mistral-7b/h200/bf16/32/512/128,3,,no ok row yet
-missing,mistral-7b/h200/bf16/52/1918/512,3,,no ok row yet
-missing,mistral-7b/h200/bf16/64/512/128,3,,no ok row yet
 missing,mistral-7b/l40s/bf16/1/297/512,3,,no ok row yet
 missing,mistral-7b/l40s/bf16/1/512/128,3,,no ok row yet
 missing,mistral-7b/l40s/bf16/2/512/128,3,,no ok row yet
@@ -211,16 +198,11 @@ missing,mistral-7b/l40s/bf16/23/175/512,3,,no ok row yet
 missing,mistral-7b/l40s/bf16/32/512/128,3,,no ok row yet
 missing,mistral-7b/l40s/bf16/52/1918/512,3,,no ok row yet
 missing,mistral-7b/l40s/bf16/64/512/128,3,,no ok row yet
-missing,phi-3.5-mini/a100/bf16/1/512/128,3,,no ok row yet
 missing,phi-3.5-mini/a100/bf16/2/319/512,3,,no ok row yet
-missing,phi-3.5-mini/a100/bf16/2/512/128,3,,no ok row yet
 missing,phi-3.5-mini/a100/bf16/2/610/512,3,,no ok row yet
 missing,phi-3.5-mini/a100/bf16/4/248/128,3,,no ok row yet
-missing,phi-3.5-mini/a100/bf16/4/512/128,3,,no ok row yet
 missing,phi-3.5-mini/a100/bf16/6/1903/128,3,,no ok row yet
-missing,phi-3.5-mini/a100/bf16/8/512/128,3,,no ok row yet
 missing,phi-3.5-mini/a100/bf16/13/138/512,3,,no ok row yet
-missing,phi-3.5-mini/a100/bf16/16/128/128,3,,no ok row yet
 missing,phi-3.5-mini/a100/bf16/16/512/128,3,,no ok row yet
 missing,phi-3.5-mini/a100/bf16/16/512/512,3,,no ok row yet
 missing,phi-3.5-mini/a100/bf16/16/2048/128,3,,no ok row yet
@@ -352,17 +334,17 @@ missing,qwen3-0.6b/l40s/bf16/16/512/512,3,,no ok row yet
 missing,qwen3-0.6b/l40s/bf16/16/2048/128,3,,no ok row yet
 missing,qwen3-0.6b/l40s/bf16/17/218/128,3,,no ok row yet
 missing,qwen3-0.6b/l40s/bf16/21/1160/512,3,,no ok row yet
-missing,qwen3-0.6b/l40s/bf16/24/128/128,2/3,,no ok row yet
-missing,qwen3-0.6b/l40s/bf16/24/512/128,2/3,,no ok row yet
+missing,qwen3-0.6b/l40s/bf16/24/128/128,3,,no ok row yet
+missing,qwen3-0.6b/l40s/bf16/24/512/128,3,,no ok row yet
 missing,qwen3-0.6b/l40s/bf16/25/1920/512,3,,no ok row yet
 missing,qwen3-0.6b/l40s/bf16/30/129/128,3,,no ok row yet
-missing,qwen3-0.6b/l40s/bf16/32/128/128,2/3,,no ok row yet
+missing,qwen3-0.6b/l40s/bf16/32/128/128,3,,no ok row yet
 missing,qwen3-0.6b/l40s/bf16/32/512/128,3,,no ok row yet
 missing,qwen3-0.6b/l40s/bf16/44/900/128,3,,no ok row yet
-missing,qwen3-0.6b/l40s/bf16/48/128/128,2/3,,no ok row yet
-missing,qwen3-0.6b/l40s/bf16/48/512/128,2/3,,no ok row yet
+missing,qwen3-0.6b/l40s/bf16/48/128/128,3,,no ok row yet
+missing,qwen3-0.6b/l40s/bf16/48/512/128,3,,no ok row yet
 missing,qwen3-0.6b/l40s/bf16/63/300/512,3,,no ok row yet
-missing,qwen3-0.6b/l40s/bf16/64/128/128,2/3,,no ok row yet
+missing,qwen3-0.6b/l40s/bf16/64/128/128,3,,no ok row yet
 missing,qwen3-0.6b/l40s/bf16/64/512/128,3,,no ok row yet
 missing,qwen3-1.7b/a100/bf16/1/512/128,3,,no ok row yet
 missing,qwen3-1.7b/a100/bf16/1/734/512,3,,no ok row yet
@@ -431,7 +413,7 @@ missing,qwen3-1.7b/h200/bf16/51/549/128,3,,no ok row yet
 missing,qwen3-1.7b/h200/bf16/64/128/128,3,,no ok row yet
 missing,qwen3-1.7b/h200/bf16/64/512/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/1/512/128,3,,no ok row yet
-missing,qwen3-1.7b/l40s/bf16/1/734/512,2/3,,no ok row yet
+missing,qwen3-1.7b/l40s/bf16/1/734/512,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/2/168/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/2/512/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/2/1104/128,3,,no ok row yet
@@ -441,7 +423,7 @@ missing,qwen3-1.7b/l40s/bf16/4/512/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/4/1859/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/5/200/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/6/614/512,3,,no ok row yet
-missing,qwen3-1.7b/l40s/bf16/8/128/128,2/3,,no ok row yet
+missing,qwen3-1.7b/l40s/bf16/8/128/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/8/512/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/10/935/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/12/149/512,3,,no ok row yet
@@ -451,17 +433,17 @@ missing,qwen3-1.7b/l40s/bf16/16/512/512,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/16/1222/512,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/16/2048/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/22/401/128,3,,no ok row yet
-missing,qwen3-1.7b/l40s/bf16/24/128/128,2/3,,no ok row yet
-missing,qwen3-1.7b/l40s/bf16/24/333/128,2/3,,no ok row yet
-missing,qwen3-1.7b/l40s/bf16/24/512/128,2/3,,no ok row yet
-missing,qwen3-1.7b/l40s/bf16/32/128/128,2/3,,no ok row yet
+missing,qwen3-1.7b/l40s/bf16/24/128/128,3,,no ok row yet
+missing,qwen3-1.7b/l40s/bf16/24/333/128,3,,no ok row yet
+missing,qwen3-1.7b/l40s/bf16/24/512/128,3,,no ok row yet
+missing,qwen3-1.7b/l40s/bf16/32/128/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/32/512/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/32/1475/512,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/43/255/512,3,,no ok row yet
-missing,qwen3-1.7b/l40s/bf16/48/128/128,2/3,,no ok row yet
-missing,qwen3-1.7b/l40s/bf16/48/512/128,2/3,,no ok row yet
+missing,qwen3-1.7b/l40s/bf16/48/128/128,3,,no ok row yet
+missing,qwen3-1.7b/l40s/bf16/48/512/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/51/549/128,3,,no ok row yet
-missing,qwen3-1.7b/l40s/bf16/64/128/128,2/3,,no ok row yet
+missing,qwen3-1.7b/l40s/bf16/64/128/128,3,,no ok row yet
 missing,qwen3-1.7b/l40s/bf16/64/512/128,3,,no ok row yet
 missing,qwen3-14b/a100/bf16/1/512/128,3,,no ok row yet
 missing,qwen3-14b/a100/bf16/1/724/512,3,,no ok row yet
@@ -525,105 +507,105 @@ missing,qwen3-14b/h200/fp8/57/157/512,3,,no ok row yet
 missing,qwen3-14b/h200/fp8/64/128/128,3,,no ok row yet
 missing,qwen3-14b/h200/fp8/64/512/128,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/1/512/128,3,,no ok row yet
-missing,qwen3-14b/l40s/bf16/1/724/512,2/3,,no ok row yet
+missing,qwen3-14b/l40s/bf16/1/724/512,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/2/512/128,3,,no ok row yet
-missing,qwen3-14b/l40s/bf16/3/274/512,2/3,,no ok row yet
+missing,qwen3-14b/l40s/bf16/3/274/512,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/3/1510/128,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/4/512/128,3,,no ok row yet
-missing,qwen3-14b/l40s/bf16/5/241/128,2/3,,no ok row yet
+missing,qwen3-14b/l40s/bf16/5/241/128,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/8/512/128,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/9/926/128,3,,no ok row yet
-missing,qwen3-14b/l40s/bf16/14/426/128,2/3,,no ok row yet
+missing,qwen3-14b/l40s/bf16/14/426/128,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/16/128/128,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/16/512/128,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/16/512/512,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/16/2048/128,3,,no ok row yet
-missing,qwen3-14b/l40s/bf16/31/1150/512,2/3,,no ok row yet
+missing,qwen3-14b/l40s/bf16/31/1150/512,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/32/512/128,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/57/157/512,3,,no ok row yet
 missing,qwen3-14b/l40s/bf16/64/512/128,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/1/512/128,3,,no ok row yet
-missing,qwen3-14b/l40s/fp8/1/724/512,2/3,,no ok row yet
+missing,qwen3-14b/l40s/fp8/1/724/512,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/2/512/128,3,,no ok row yet
-missing,qwen3-14b/l40s/fp8/3/274/512,2/3,,no ok row yet
+missing,qwen3-14b/l40s/fp8/3/274/512,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/3/1510/128,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/4/512/128,3,,no ok row yet
-missing,qwen3-14b/l40s/fp8/5/241/128,2/3,,no ok row yet
-missing,qwen3-14b/l40s/fp8/8/128/128,2/3,,no ok row yet
+missing,qwen3-14b/l40s/fp8/5/241/128,3,,no ok row yet
+missing,qwen3-14b/l40s/fp8/8/128/128,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/8/512/128,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/9/926/128,3,,no ok row yet
-missing,qwen3-14b/l40s/fp8/14/426/128,2/3,,no ok row yet
+missing,qwen3-14b/l40s/fp8/14/426/128,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/16/128/128,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/16/512/128,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/16/512/512,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/16/2048/128,3,,no ok row yet
-missing,qwen3-14b/l40s/fp8/24/128/128,2/3,,no ok row yet
-missing,qwen3-14b/l40s/fp8/24/512/128,2/3,,no ok row yet
-missing,qwen3-14b/l40s/fp8/31/1150/512,2/3,,no ok row yet
-missing,qwen3-14b/l40s/fp8/32/128/128,2/3,,no ok row yet
+missing,qwen3-14b/l40s/fp8/24/128/128,3,,no ok row yet
+missing,qwen3-14b/l40s/fp8/24/512/128,3,,no ok row yet
+missing,qwen3-14b/l40s/fp8/31/1150/512,3,,no ok row yet
+missing,qwen3-14b/l40s/fp8/32/128/128,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/32/512/128,3,,no ok row yet
-missing,qwen3-14b/l40s/fp8/48/128/128,2/3,,no ok row yet
-missing,qwen3-14b/l40s/fp8/48/512/128,2/3,,no ok row yet
+missing,qwen3-14b/l40s/fp8/48/128/128,3,,no ok row yet
+missing,qwen3-14b/l40s/fp8/48/512/128,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/57/157/512,3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/64/128/128,2/3,,no ok row yet
 missing,qwen3-14b/l40s/fp8/64/512/128,3,,no ok row yet
 missing,qwen3-32b/a100/bf16/1/512/128,3,,no ok row yet
 missing,qwen3-32b/a100/bf16/2/512/128,3,,no ok row yet
-missing,qwen3-32b/a100/bf16/3/274/512,2/3,,no ok row yet
-missing,qwen3-32b/a100/bf16/3/1510/128,2/3,,no ok row yet
+missing,qwen3-32b/a100/bf16/3/274/512,3,,no ok row yet
+missing,qwen3-32b/a100/bf16/3/1510/128,3,,no ok row yet
 missing,qwen3-32b/a100/bf16/4/512/128,3,,no ok row yet
 missing,qwen3-32b/a100/bf16/8/512/128,3,,no ok row yet
-missing,qwen3-32b/a100/bf16/9/926/128,2/3,,no ok row yet
+missing,qwen3-32b/a100/bf16/9/926/128,3,,no ok row yet
 missing,qwen3-32b/a100/bf16/16/128/128,3,,no ok row yet
 missing,qwen3-32b/a100/bf16/16/512/128,3,,no ok row yet
-missing,qwen3-32b/a100/bf16/16/512/512,2/3,,no ok row yet
+missing,qwen3-32b/a100/bf16/16/512/512,3,,no ok row yet
 missing,qwen3-32b/h200/bf16/1/512/128,3,,no ok row yet
 missing,qwen3-32b/h200/bf16/2/512/128,3,,no ok row yet
-missing,qwen3-32b/h200/bf16/3/274/512,2/3,,no ok row yet
-missing,qwen3-32b/h200/bf16/3/1510/128,2/3,,no ok row yet
+missing,qwen3-32b/h200/bf16/3/274/512,3,,no ok row yet
+missing,qwen3-32b/h200/bf16/3/1510/128,3,,no ok row yet
 missing,qwen3-32b/h200/bf16/4/512/128,3,,no ok row yet
 missing,qwen3-32b/h200/bf16/8/512/128,3,,no ok row yet
-missing,qwen3-32b/h200/bf16/9/926/128,2/3,,no ok row yet
+missing,qwen3-32b/h200/bf16/9/926/128,3,,no ok row yet
 missing,qwen3-32b/h200/bf16/16/128/128,3,,no ok row yet
 missing,qwen3-32b/h200/bf16/16/512/128,3,,no ok row yet
 missing,qwen3-32b/h200/bf16/16/512/512,3,,no ok row yet
 missing,qwen3-32b/h200/bf16/16/2048/128,3,,no ok row yet
 missing,qwen3-32b/h200/bf16/32/512/128,3,,no ok row yet
-missing,qwen3-32b/h200/bf16/57/157/512,2/3,,no ok row yet
+missing,qwen3-32b/h200/bf16/57/157/512,3,,no ok row yet
 missing,qwen3-32b/h200/bf16/64/512/128,3,,no ok row yet
-missing,qwen3-4b/a100/bf16/1/253/512,2/3,,no ok row yet
+missing,qwen3-4b/a100/bf16/1/253/512,3,,no ok row yet
 missing,qwen3-4b/a100/bf16/1/512/128,3,,no ok row yet
-missing,qwen3-4b/a100/bf16/2/409/128,2/3,,no ok row yet
+missing,qwen3-4b/a100/bf16/2/409/128,3,,no ok row yet
 missing,qwen3-4b/a100/bf16/2/512/128,3,,no ok row yet
-missing,qwen3-4b/a100/bf16/2/875/512,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/2/1514/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/3/331/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/4/512/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/4/590/512,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/6/131/512,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/8/128/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/8/512/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/8/788/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/8/1336/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/11/496/512,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/16/128/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/16/512/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/16/512/512,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/16/1765/512,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/16/2048/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/20/199/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/24/128/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/24/512/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/28/1202/512,2/3,,no ok row yet
+missing,qwen3-4b/a100/bf16/2/875/512,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/2/1514/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/3/331/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/4/512/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/4/590/512,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/6/131/512,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/8/128/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/8/512/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/8/788/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/8/1336/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/11/496/512,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/16/128/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/16/512/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/16/512/512,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/16/1765/512,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/16/2048/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/20/199/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/24/128/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/24/512/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/28/1202/512,3,,no ok row yet
 missing,qwen3-4b/a100/bf16/32/128/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/32/512/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/36/159/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/42/688/128,2/3,,no ok row yet
+missing,qwen3-4b/a100/bf16/32/512/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/36/159/128,3,,no ok row yet
+missing,qwen3-4b/a100/bf16/42/688/128,3,,no ok row yet
 missing,qwen3-4b/a100/bf16/48/128/128,2/3,,no ok row yet
 missing,qwen3-4b/a100/bf16/48/512/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/54/260/512,2/3,,no ok row yet
+missing,qwen3-4b/a100/bf16/54/260/512,3,,no ok row yet
 missing,qwen3-4b/a100/bf16/64/128/128,2/3,,no ok row yet
-missing,qwen3-4b/a100/bf16/64/512/128,2/3,,no ok row yet
+missing,qwen3-4b/a100/bf16/64/512/128,3,,no ok row yet
 missing,qwen3-4b/h200/bf16/1/253/512,3,,no ok row yet
 missing,qwen3-4b/h200/bf16/1/512/128,3,,no ok row yet
 missing,qwen3-4b/h200/bf16/2/409/128,3,,no ok row yet
@@ -658,31 +640,31 @@ missing,qwen3-4b/h200/bf16/54/260/512,3,,no ok row yet
 missing,qwen3-4b/h200/bf16/64/128/128,3,,no ok row yet
 missing,qwen3-4b/h200/bf16/64/512/128,3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/1/253/512,2/3,,no ok row yet
-missing,qwen3-4b/l40s/bf16/1/512/128,2/3,,no ok row yet
+missing,qwen3-4b/l40s/bf16/1/512/128,3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/2/409/128,2/3,,no ok row yet
-missing,qwen3-4b/l40s/bf16/2/512/128,2/3,,no ok row yet
+missing,qwen3-4b/l40s/bf16/2/512/128,3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/2/875/512,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/2/1514/128,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/3/331/128,2/3,,no ok row yet
-missing,qwen3-4b/l40s/bf16/4/512/128,2/3,,no ok row yet
+missing,qwen3-4b/l40s/bf16/4/512/128,3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/4/590/512,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/6/131/512,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/8/128/128,2/3,,no ok row yet
-missing,qwen3-4b/l40s/bf16/8/512/128,2/3,,no ok row yet
+missing,qwen3-4b/l40s/bf16/8/512/128,3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/8/788/128,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/8/1336/128,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/11/496/512,2/3,,no ok row yet
-missing,qwen3-4b/l40s/bf16/16/128/128,2/3,,no ok row yet
-missing,qwen3-4b/l40s/bf16/16/512/128,2/3,,no ok row yet
-missing,qwen3-4b/l40s/bf16/16/512/512,2/3,,no ok row yet
+missing,qwen3-4b/l40s/bf16/16/128/128,3,,no ok row yet
+missing,qwen3-4b/l40s/bf16/16/512/128,3,,no ok row yet
+missing,qwen3-4b/l40s/bf16/16/512/512,3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/16/1765/512,2/3,,no ok row yet
-missing,qwen3-4b/l40s/bf16/16/2048/128,2/3,,no ok row yet
+missing,qwen3-4b/l40s/bf16/16/2048/128,3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/20/199/128,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/24/128/128,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/24/512/128,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/28/1202/512,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/32/128/128,2/3,,no ok row yet
-missing,qwen3-4b/l40s/bf16/32/512/128,2/3,,no ok row yet
+missing,qwen3-4b/l40s/bf16/32/512/128,3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/36/159/128,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/42/688/128,2/3,,no ok row yet
 missing,qwen3-4b/l40s/bf16/48/128/128,2/3,,no ok row yet
@@ -717,64 +699,64 @@ missing,qwen3-8b/a100/bf16/46/927/512,2/3,,no ok row yet
 missing,qwen3-8b/a100/bf16/53/140/128,2/3,,no ok row yet
 missing,qwen3-8b/a100/bf16/64/512/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/bf16/1/512/128,3,,no ok row yet
-missing,qwen3-8b/h200/bf16/1/660/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/2/202/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/2/448/128,2/3,,no ok row yet
+missing,qwen3-8b/h200/bf16/1/660/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/2/202/512,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/2/448/128,3,,no ok row yet
 missing,qwen3-8b/h200/bf16/2/512/128,3,,no ok row yet
-missing,qwen3-8b/h200/bf16/3/273/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/3/1181/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/4/512/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/4/1948/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/6/180/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/6/733/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/8/512/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/9/515/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/12/251/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/14/379/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/16/128/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/16/512/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/16/512/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/16/2048/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/21/1369/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/29/311/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/29/1659/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/32/512/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/46/927/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/53/140/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/bf16/64/512/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/1/512/128,2/3,,no ok row yet
+missing,qwen3-8b/h200/bf16/3/273/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/3/1181/512,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/4/512/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/4/1948/512,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/6/180/512,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/6/733/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/8/512/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/9/515/512,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/12/251/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/14/379/512,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/16/128/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/16/512/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/16/512/512,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/16/2048/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/21/1369/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/29/311/512,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/29/1659/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/32/512/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/46/927/512,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/53/140/128,3,,no ok row yet
+missing,qwen3-8b/h200/bf16/64/512/128,3,,no ok row yet
+missing,qwen3-8b/h200/fp8/1/512/128,3,,no ok row yet
 missing,qwen3-8b/h200/fp8/1/660/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/2/202/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/2/448/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/2/512/128,2/3,,no ok row yet
+missing,qwen3-8b/h200/fp8/2/448/128,3,,no ok row yet
+missing,qwen3-8b/h200/fp8/2/512/128,3,,no ok row yet
 missing,qwen3-8b/h200/fp8/3/273/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/3/1181/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/4/512/128,2/3,,no ok row yet
+missing,qwen3-8b/h200/fp8/4/512/128,3,,no ok row yet
 missing,qwen3-8b/h200/fp8/4/1948/512,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/6/180/512,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/6/733/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/8/128/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/8/512/128,2/3,,no ok row yet
+missing,qwen3-8b/h200/fp8/8/512/128,3,,no ok row yet
 missing,qwen3-8b/h200/fp8/9/515/512,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/12/251/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/14/379/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/16/128/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/16/512/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/16/512/512,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/16/2048/128,2/3,,no ok row yet
+missing,qwen3-8b/h200/fp8/16/128/128,3,,no ok row yet
+missing,qwen3-8b/h200/fp8/16/512/128,3,,no ok row yet
+missing,qwen3-8b/h200/fp8/16/512/512,3,,no ok row yet
+missing,qwen3-8b/h200/fp8/16/2048/128,3,,no ok row yet
 missing,qwen3-8b/h200/fp8/21/1369/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/24/128/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/24/512/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/29/311/512,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/29/1659/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/32/128/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/32/512/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/46/927/512,2/3,,no ok row yet
+missing,qwen3-8b/h200/fp8/32/512/128,3,,no ok row yet
+missing,qwen3-8b/h200/fp8/46/927/512,3,,no ok row yet
 missing,qwen3-8b/h200/fp8/48/128/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/48/512/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/53/140/128,2/3,,no ok row yet
 missing,qwen3-8b/h200/fp8/64/128/128,2/3,,no ok row yet
-missing,qwen3-8b/h200/fp8/64/512/128,2/3,,no ok row yet
+missing,qwen3-8b/h200/fp8/64/512/128,3,,no ok row yet
 missing,qwen3-8b/l40s/bf16/1/512/128,2/3,,no ok row yet
 missing,qwen3-8b/l40s/bf16/1/660/128,2/3,,no ok row yet
 missing,qwen3-8b/l40s/bf16/2/202/512,2/3,,no ok row yet
