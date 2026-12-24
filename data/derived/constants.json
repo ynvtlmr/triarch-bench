@@ -3,8 +3,8 @@
     "LOGO-a100": {
       "n_train_cells": 449,
       "rung2": {
-        "mbu_max": 0.6235,
-        "mfu_eff": 0.661
+        "mbu_max": 0.6234,
+        "mfu_eff": 0.6614
       },
       "rung3": {
         "b_half": 0.001,
@@ -17,12 +17,12 @@
       "n_train_cells": 392,
       "rung2": {
         "mbu_max": 0.6585,
-        "mfu_eff": 0.7185
+        "mfu_eff": 0.7184
       },
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.8085,
-        "mfu_eff": 0.6348,
+        "mfu_eff": 0.6347,
         "t_overhead_s": 0.001733
       }
     },
@@ -43,12 +43,12 @@
       "n_train_cells": 521,
       "rung2": {
         "mbu_max": 0.5866,
-        "mfu_eff": 0.7776
+        "mfu_eff": 0.7779
       },
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.7823,
-        "mfu_eff": 0.6255,
+        "mfu_eff": 0.6254,
         "t_overhead_s": 0.001444
       }
     },
@@ -56,11 +56,11 @@
       "n_train_cells": 572,
       "rung2": {
         "mbu_max": 0.6046,
-        "mfu_eff": 0.7478
+        "mfu_eff": 0.7481
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7882,
+        "mbu_max": 0.7883,
         "mfu_eff": 0.6259,
         "t_overhead_s": 0.00144
       }
@@ -69,12 +69,12 @@
       "n_train_cells": 623,
       "rung2": {
         "mbu_max": 0.6043,
-        "mfu_eff": 0.7495
+        "mfu_eff": 0.7498
       },
       "rung3": {
         "b_half": 0.001,
         "mbu_max": 0.7897,
-        "mfu_eff": 0.6193,
+        "mfu_eff": 0.6192,
         "t_overhead_s": 0.001449
       }
     }
