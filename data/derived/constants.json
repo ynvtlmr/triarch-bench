@@ -8,9 +8,9 @@
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.8057,
+        "mbu_max": 0.8056,
         "mfu_eff": 0.5381,
-        "t_overhead_s": 0.001312
+        "t_overhead_s": 0.001311
       }
     },
     "LOGO-h200": {
@@ -21,9 +21,9 @@
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.8083,
-        "mfu_eff": 0.6345,
-        "t_overhead_s": 0.00173
+        "mbu_max": 0.8085,
+        "mfu_eff": 0.6346,
+        "t_overhead_s": 0.001732
       }
     },
     "LOGO-l40s": {
@@ -34,9 +34,9 @@
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.769,
-        "mfu_eff": 0.6788,
-        "t_overhead_s": 0.001497
+        "mbu_max": 0.7683,
+        "mfu_eff": 0.679,
+        "t_overhead_s": 0.001493
       }
     },
     "LOMO-mistral": {
@@ -47,9 +47,9 @@
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7832,
-        "mfu_eff": 0.6244,
-        "t_overhead_s": 0.001445
+        "mbu_max": 0.783,
+        "mfu_eff": 0.6245,
+        "t_overhead_s": 0.001444
       }
     },
     "LOMO-phi": {
@@ -60,9 +60,9 @@
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.789,
+        "mbu_max": 0.7888,
         "mfu_eff": 0.6251,
-        "t_overhead_s": 0.001442
+        "t_overhead_s": 0.00144
       }
     },
     "random-20%": {
@@ -73,9 +73,9 @@
       },
       "rung3": {
         "b_half": 0.001,
-        "mbu_max": 0.7905,
-        "mfu_eff": 0.6184,
-        "t_overhead_s": 0.001451
+        "mbu_max": 0.7903,
+        "mfu_eff": 0.6185,
+        "t_overhead_s": 0.001449
       }
     }
   },

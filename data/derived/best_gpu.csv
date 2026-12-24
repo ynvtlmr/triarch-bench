@@ -2,9 +2,9 @@ model,dtype,profile,metric,a100,a100_C,h200,h200_C,l40s,l40s_C,winner,robust_pm2
 mistral-7b,bf16,batch,tok_s,2044.93,64,5199.47,64,1283.09,64,h200,
 mistral-7b,bf16,batch,tok_per_usd,3.69938e+06,64,5.07266e+06,64,4.44145e+06,64,h200,False
 mistral-7b,bf16,batch,tok_per_j,4.66706,64,7.49289,64,3.88787,64,h200,
-mistral-7b,bf16,interactive,tok_s,1530.1,32,5199.47,64,582.623,16,h200,
-mistral-7b,bf16,interactive,tok_per_usd,2.76802e+06,32,5.07266e+06,64,2.01677e+06,16,h200,True
-mistral-7b,bf16,interactive,tok_per_j,3.88265,32,7.49289,64,1.92482,16,h200,
+mistral-7b,bf16,interactive,tok_s,1530.1,32,5199.47,64,582.377,16,h200,
+mistral-7b,bf16,interactive,tok_per_usd,2.76802e+06,32,5.07266e+06,64,2.01592e+06,16,h200,True
+mistral-7b,bf16,interactive,tok_per_j,3.88265,32,7.49289,64,1.92795,16,h200,
 phi-3.5-mini,bf16,batch,tok_s,2602.77,64,4588.36,64,1423.21,64,h200,
 phi-3.5-mini,bf16,batch,tok_per_usd,4.70853e+06,64,4.47645e+06,64,4.92649e+06,64,l40s,False
 phi-3.5-mini,bf16,batch,tok_per_j,5.66593,64,6.61824,64,4.42844,64,h200,
@@ -50,9 +50,9 @@ qwen3-4b,bf16,interactive,tok_per_j,6.9021,48,11.1596,64,4.57542,32,h200,
 qwen3-8b,bf16,batch,tok_s,2091.29,64,4979.89,64,1210.37,64,h200,
 qwen3-8b,bf16,batch,tok_per_usd,3.78325e+06,64,4.85843e+06,64,4.18976e+06,64,h200,False
 qwen3-8b,bf16,batch,tok_per_j,4.62081,64,7.18394,64,3.54866,64,h200,
-qwen3-8b,bf16,interactive,tok_s,1007.27,16,4979.89,64,538.707,16,h200,
-qwen3-8b,bf16,interactive,tok_per_usd,1.82219e+06,16,4.85843e+06,64,1.86475e+06,16,h200,True
-qwen3-8b,bf16,interactive,tok_per_j,2.58373,16,7.18394,64,1.80189,16,h200,
+qwen3-8b,bf16,interactive,tok_s,1007.63,16,4979.89,64,538.707,16,h200,
+qwen3-8b,bf16,interactive,tok_per_usd,1.82284e+06,16,4.85843e+06,64,1.86475e+06,16,h200,True
+qwen3-8b,bf16,interactive,tok_per_j,2.58236,16,7.18394,64,1.80189,16,h200,
 qwen3-8b,fp8,batch,tok_s,,,6827.49,64,1677.25,64,h200,
 qwen3-8b,fp8,batch,tok_per_usd,,,6.66097e+06,64,5.80585e+06,64,h200,False
 qwen3-8b,fp8,batch,tok_per_j,,,10.0916,64,5.2357,64,h200,
