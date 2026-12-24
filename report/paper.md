@@ -183,6 +183,8 @@ Table: MAPE of composite throughput by slice and rung (R1 to R3), the bandwidth-
 
 On the headline fold rung 3 scores {{mape:LOGO-l40s:mape_r3}} against an L40S noise floor of {{floor:l40s}}. Rung 1 scores {{mape:LOGO-l40s:mape_r1}}, and the bandwidth-ratio baseline scores {{mape:LOGO-l40s:mape_bw}} on {{mape:LOGO-l40s:n_bw}} shared cells. The random slice, which only interpolates, scores {{mape:random-20%:mape_r3}}. llm-analysis 0.2.2, run out of the box at its default efficiency of 1, scores {{mape:LOGO-l40s:mape_la}}; it reports lower-bound latencies, so it predicts throughput too high. The pre-registered gate that rung 3 beat rung 1 and the baseline on every slice evaluates to {{beats_all}}.
 
+The claim covers composite throughput, not decode latency. For TPOT, rung 3 scores {{mape:LOGO-l40s:mape_r3:tpot_ms}} on the held-out L40S, {{mape:LOGO-h200:mape_r3:tpot_ms}} on the H200 and {{mape:LOGO-a100:mape_r3:tpot_ms}} on the A100. The bandwidth-ratio baseline scores {{mape:LOGO-l40s:mape_bw:tpot_ms}}, {{mape:LOGO-h200:mape_bw:tpot_ms}} and {{mape:LOGO-a100:mape_bw:tpot_ms}} on the cells it covers, so on the A100 scaling a measured GPU by bandwidth predicts decode latency better than rung 3 does.
+
 On the {{sens:pre_a6:cells}} cells whose trials the pre-A6 rule also keeps, the headline fold has {{sens:pre_a6:n}} cells, rung 3 scores {{sens:pre_a6:mape}}, and the verdict is {{sens:pre_a6:verdict}}; the baseline gate {{sens:pre_a6:gate}}. On the {{sens:converged:cells}} cells whose warmup converged, rung 3 scores {{sens:converged:mape}} over {{sens:converged:n}} headline cells, the verdict is {{sens:converged:verdict}}, and the gate {{sens:converged:gate}}.
 
 {{table:residuals}}
@@ -262,7 +264,7 @@ A speedup near the bytes bound with a compute ratio of 1 is a memory win. A spee
 **Measured bandwidth.** A STREAM memory-copy probe on one node per GPU type, run on 2026-12-22 before any inference row, reached 85.0% of datasheet bandwidth on the A100, 87.7% on the H200 and 75.5% on the L40S. One utilization constant fit on the HBM pair should therefore predict memory-bound L40S cells about 14% fast, since 86.4 / 75.5 = 1.14. We wrote this expectation down before scoring the L40S fold, though it was not part of the seal. Table 5 gives the measured signed error by model.
 
 ::: {.branch group="baselines" when="yes" if="rung 3 beats rung 1 and the bandwidth-ratio baseline on every slice"}
-**Against the baselines.** Rung 3 beats both the uncalibrated roofline and the bandwidth-ratio baseline on every slice. Its bandwidth ramp and per-step overhead carry information that neither the raw datasheet nor a measured GPU scaled by bandwidth contains.
+**Against the baselines.** For throughput, rung 3 beats both the uncalibrated roofline and the bandwidth-ratio baseline on every slice. Its bandwidth ramp and per-step overhead carry information that neither the raw datasheet nor a measured GPU scaled by bandwidth contains.
 :::
 
 ::: {.branch group="baselines" when="no" if="rung 3 fails to beat rung 1 or the bandwidth-ratio baseline on at least one slice"}
@@ -307,7 +309,7 @@ Re-measuring needs the pinned image, the models at their revisions, and Slurm; `
 
 # Conclusion
 
-Before measuring, we published a falsifiable claim. Four global constants and a datasheet predict LLM serving throughput on a GPU held out from calibration within 15%. On the GDDR6 L40S, held out from a fit on two HBM GPUs, the structured predictor's error is {{mape:LOGO-l40s:mape_r3}}, and the pre-registered verdict is {{verdict}}, or {{sens:pre_a6:verdict}} under the pre-A6 discard rule. At the reference workload the L40S wins tokens per dollar robustly for {{rq2_wins}}, and the cost and energy winners differ for {{rq4_diff}} model and dtype groups. The next test is the RTX A6000, predicted with frozen constants before it runs.
+Before measuring, we published a falsifiable claim. Four global constants and a datasheet predict LLM serving throughput on a GPU held out from calibration within 15%. On the GDDR6 L40S, held out from a fit on two HBM GPUs, the structured predictor's error is {{mape:LOGO-l40s:mape_r3}} for composite throughput and {{mape:LOGO-l40s:mape_r3:tpot_ms}} for TPOT, and the pre-registered verdict is {{verdict}}, or {{sens:pre_a6:verdict}} under the pre-A6 discard rule. At the reference workload the L40S wins tokens per dollar robustly for {{rq2_wins}}, and the cost and energy winners differ for {{rq4_diff}} model and dtype groups. The next test is the RTX A6000, predicted with frozen constants before it runs.
 
 # Data availability {.unnumbered}
 

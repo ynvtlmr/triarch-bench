@@ -171,8 +171,8 @@ class Filler:
     def s_build_date(self) -> str:
         return self.today
 
-    def s_mape(self, slice_: str, col: str) -> str:
-        r = self.mape.get((slice_, "tok_s"))
+    def s_mape(self, slice_: str, col: str, metric: str = "tok_s") -> str:
+        r = self.mape.get((slice_, metric))
         if r is None or r["n_eval"] in ("", "0") or r[col] == "":
             return self.pend("mape_battery.csv")
         return r[col] if col.startswith("n_") else _pct(r[col])

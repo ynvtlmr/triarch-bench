@@ -39,7 +39,7 @@ checked; the fields below are the ones those pages and the template name.
 | Abstract | See "Abstract" below. | From the paper. The template asks for "a single paragraph of about 200 words maximum"; the paper's abstract is about 194 words. |
 | Keywords | LLM inference; GPU benchmarking; roofline model; performance prediction; leave-one-GPU-out validation; pre-registration; energy efficiency; memory bandwidth; vLLM | Drafted from the paper. The template asks for 3 to 10. Must also go on the paper's first page. |
 | Author | Yaniv Talmor | From the paper. |
-| Affiliation | Independent researcher | Confirmed by the author: no institutional affiliation. |
+| Affiliation | Independent researcher | The author is an industry partner, capstone project lead and student mentor at Northeastern University (stated by the author); the note to the editors discloses it. |
 | Country | Canada | Confirmed by the author. The paper's affiliation line reads "Independent researcher, Vancouver, Canada". |
 | Email | ynvtlmr@gmail.com | From the paper. The instructions prefer an institutional email "where possible", or one used on earlier papers. |
 | ORCID | [AUTHOR TO CONFIRM] | Encouraged, not required. None is in the repository. `report/VENUE.md` recommends adding one because the screening checks that authors are genuine scholars. |
@@ -89,7 +89,9 @@ paragraph from `report/build/paper.md` after the final build rather than from he
 
 ### Note to the editors
 
-> I am an independent researcher without an institutional affiliation or email. This preprint
+> I am an industry partner, capstone project lead and student mentor at Northeastern University,
+> and I submit this preprint as an independent researcher. The measurements ran on the
+> university's Explorer cluster, which the paper acknowledges. This preprint
 > reports a pre-registered benchmark: the sweep, held-out split, folds, prior predictions and
 > decision thresholds were published as GitHub release v0.2-seal on 2026-07-07, before any
 > measurement (https://github.com/ynvtlmr/triarch-bench/releases/tag/v0.2-seal). The full data
